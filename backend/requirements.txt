@@ -12,3 +12,4 @@ websockets
 boto3
 firebase-admin
 email-validator
+argon2-cffi
