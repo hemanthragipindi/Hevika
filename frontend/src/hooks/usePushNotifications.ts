@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
-import { useAuthStore } from "../../store/authStore";
+import { useAuthStore } from "../store/authStore";
 import { fcmService } from "../services/fcm";
 
 export const usePushNotifications = () => {
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const isAuthenticated = useAuthStore((state: any) => state.isAuthenticated);
   const [fcmToken, setFcmToken] = useState<string | null>(null);
   const [isSupported, setIsSupported] = useState<boolean>(true);
   const [permissionStatus, setPermissionStatus] = useState<NotificationPermission>(
