@@ -1,0 +1,42 @@
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field
+import os
+
+class Settings(BaseSettings):
+    # This expects DATABASE_URL from .env or environment variable
+    DATABASE_URL: str = Field(..., description="PostgreSQL database URL")
+    DB_ECHO: bool = Field(False, description="Enable SQLAlchemy echo for SQL logging")
+    ENVIRONMENT: str = Field("development", description="Environment (development/production)")
+    
+    # Feature Flags
+    ENABLE_TEST_PAYMENT_FLOWS: bool = Field(False, description="Enable test payment webhooks and mock flows")
+    
+    # AWS S3 Settings
+    AWS_ACCESS_KEY_ID: str | None = Field(None, description="AWS Access Key ID")
+    AWS_SECRET_ACCESS_KEY: str | None = Field(None, description="AWS Secret Access Key")
+    AWS_REGION: str | None = Field(None, description="AWS Region")
+    AWS_S3_BUCKET: str | None = Field(None, description="AWS S3 Bucket Name")
+    
+    # Configure Pydantic to load from .env file
+    # We resolve the path assuming .env is in the backend/ directory
+    model_config = SettingsConfigDict(
+        env_file=os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), ".env"),
+        env_file_encoding="utf-8",
+        extra="ignore"
+    )
+    
+    @property
+    def async_database_url(self) -> str:
+        """
+        Ensures the connection string uses the psycopg driver, 
+        which is the async PostgreSQL driver being used by this project.
+        """
+        if self.DATABASE_URL.startswith("postgresql://"):
+            return self.DATABASE_URL.replace("postgresql://", "postgresql+psycopg://", 1)
+        elif self.DATABASE_URL.startswith("postgres://"):
+            return self.DATABASE_URL.replace("postgres://", "postgresql+psycopg://", 1)
+        elif self.DATABASE_URL.startswith("postgresql+asyncpg://"):
+            return self.DATABASE_URL.replace("postgresql+asyncpg://", "postgresql+psycopg://", 1)
+        return self.DATABASE_URL
+
+settings = Settings()

@@ -1,0 +1,128 @@
+import { useEffect, useRef, useState } from 'react';
+import { notificationApi } from '../services/notificationApi';
+import { useNotificationStore } from '../store/notificationStore';
+import { useAuth } from '../features/auth/hooks/useAuth';
+
+const MAX_RECONNECT_DELAY = 30000;
+const INITIAL_RECONNECT_DELAY = 1000;
+
+export const useNotifications = () => {
+  const { user, isAuthenticated } = useAuth();
+  const { initialize, addNotification, syncUnread, clear, isInitialized } = useNotificationStore();
+  
+  const [isConnected, setIsConnected] = useState(false);
+  
+  const wsRef = useRef<WebSocket | null>(null);
+  const reconnectDelayRef = useRef(INITIAL_RECONNECT_DELAY);
+  const reconnectTimeoutRef = useRef<number | null>(null);
+
+  const connect = async () => {
+    if (!isAuthenticated || !user) return;
+    
+    try {
+      // 1. Get short-lived ticket
+      const ticket = await notificationApi.getWsTicket();
+      
+      // 2. Establish WebSocket
+      // Determine ws protocol based on current location
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const host = window.location.hostname === 'localhost' ? 'localhost:8000' : window.location.host;
+      const wsUrl = `${protocol}//${host}/api/v1/notifications/ws?ticket=${encodeURIComponent(ticket)}`;
+      
+      const ws = new WebSocket(wsUrl);
+      wsRef.current = ws;
+
+      ws.onopen = () => {
+        setIsConnected(true);
+        // Reset reconnect delay on successful connection
+        reconnectDelayRef.current = INITIAL_RECONNECT_DELAY;
+        
+        // If we previously connected and got disconnected, we should sync missed notifications
+        if (isInitialized) {
+          syncUnread();
+        }
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const notification = JSON.parse(event.data);
+          addNotification(notification);
+        } catch (error) {
+          console.error('Failed to parse WebSocket message', error);
+        }
+      };
+
+      ws.onclose = () => {
+        setIsConnected(false);
+        wsRef.current = null;
+        
+        if (isAuthenticated) {
+          // Schedule reconnect with exponential backoff
+          const delay = reconnectDelayRef.current;
+          reconnectTimeoutRef.current = window.setTimeout(() => {
+            connect();
+          }, delay);
+          
+          // Double the delay for next time, up to MAX
+          reconnectDelayRef.current = Math.min(delay * 2, MAX_RECONNECT_DELAY);
+        }
+      };
+      
+      ws.onerror = (error) => {
+        console.error('WebSocket error:', error);
+        // onclose will be called after onerror, handling the reconnect
+      };
+      
+    } catch (error) {
+      console.error('Failed to connect to notifications WebSocket:', error);
+      // Retry getting ticket and connecting
+      if (isAuthenticated) {
+        const delay = reconnectDelayRef.current;
+        reconnectTimeoutRef.current = window.setTimeout(() => {
+          connect();
+        }, delay);
+        reconnectDelayRef.current = Math.min(delay * 2, MAX_RECONNECT_DELAY);
+      }
+    }
+  };
+
+  const disconnect = () => {
+    if (reconnectTimeoutRef.current) {
+      window.clearTimeout(reconnectTimeoutRef.current);
+      reconnectTimeoutRef.current = null;
+    }
+    
+    if (wsRef.current) {
+      wsRef.current.close();
+      wsRef.current = null;
+    }
+    
+    setIsConnected(false);
+    reconnectDelayRef.current = INITIAL_RECONNECT_DELAY;
+  };
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      // First load history via REST
+      if (!isInitialized) {
+        initialize().then(() => {
+          // Then connect WebSocket for real-time updates
+          connect();
+        });
+      } else {
+        // Already initialized, just connect
+        connect();
+      }
+    } else {
+      // User logged out
+      disconnect();
+      clear();
+    }
+
+    return () => {
+      disconnect();
+    };
+  }, [isAuthenticated, user]);
+
+  return { isConnected };
+};

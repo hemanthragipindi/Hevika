@@ -1,0 +1,77 @@
+import { useState, useRef, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuthStore } from '../../../store/authStore';
+import '../styles/dashboard.css';
+
+interface DashboardHeaderProps {
+  onMenuClick: () => void;
+}
+
+export const DashboardHeader = ({ onMenuClick }: DashboardHeaderProps) => {
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const { user, logout } = useAuthStore();
+  const navigate = useNavigate();
+  const profileRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
+        setIsProfileOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
+
+  const getInitials = (name?: string) => {
+    if (!name) return 'U';
+    return name.charAt(0).toUpperCase();
+  };
+
+  // The email is used as a fallback for name if user does not have firstName in current type
+  const displayName = user?.email?.split('@')[0] || 'User';
+
+  return (
+    <header className="dashboard-header">
+      <div className="header-left">
+        <button className="hamburger-btn" onClick={onMenuClick}>
+          ☰
+        </button>
+      </div>
+
+      <div className="header-right">
+        <button className="notification-btn" aria-label="Notifications">
+          🔔
+          <span className="notification-badge"></span>
+        </button>
+
+        <div className="profile-menu" ref={profileRef}>
+          <button 
+            className="profile-trigger"
+            onClick={() => setIsProfileOpen(!isProfileOpen)}
+          >
+            <div className="avatar">
+              {getInitials(displayName)}
+            </div>
+            <span className="profile-name">{displayName}</span>
+            <span>▼</span>
+          </button>
+
+          {isProfileOpen && (
+            <div className="profile-dropdown">
+              <button className="dropdown-item" onClick={() => { setIsProfileOpen(false); navigate('/profile'); }}>My Profile</button>
+              <button className="dropdown-item" onClick={() => { setIsProfileOpen(false); navigate('/settings'); }}>Settings</button>
+              <button className="dropdown-item logout" onClick={handleLogout}>Logout</button>
+            </div>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+};

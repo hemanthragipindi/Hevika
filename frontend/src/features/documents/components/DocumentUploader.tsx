@@ -1,0 +1,166 @@
+import React, { useState, useRef } from 'react';
+import { DocumentType } from '../types';
+import '../styles/documents.css';
+
+interface DocumentUploaderProps {
+  documentTypes: DocumentType[];
+  onUpload: (documentTypeCode: string, file: File) => Promise<void>;
+  isUploading: boolean;
+}
+
+export const DocumentUploader: React.FC<DocumentUploaderProps> = ({ 
+  documentTypes, 
+  onUpload, 
+  isUploading 
+}) => {
+  const [selectedType, setSelectedType] = useState<string>('');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [dragActive, setDragActive] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleDrag = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === 'dragenter' || e.type === 'dragover') {
+      setDragActive(true);
+    } else if (e.type === 'dragleave') {
+      setDragActive(false);
+    }
+  };
+
+  const validateFile = (file: File): boolean => {
+    setError(null);
+    const validTypes = ['application/pdf', 'image/jpeg', 'image/png'];
+    if (!validTypes.includes(file.type)) {
+      setError('Invalid file type. Only PDF, JPG, and PNG are allowed.');
+      return false;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setError('File is too large. Maximum size is 10MB.');
+      return false;
+    }
+    return true;
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      const file = e.dataTransfer.files[0];
+      if (validateFile(file)) {
+        setSelectedFile(file);
+      }
+    }
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      if (validateFile(file)) {
+        setSelectedFile(file);
+      }
+    }
+  };
+
+  const onButtonClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const removeFile = () => {
+    setSelectedFile(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const handleUploadSubmit = async () => {
+    if (!selectedType) {
+      setError('Please select a document type.');
+      return;
+    }
+    if (!selectedFile) {
+      setError('Please select a file to upload.');
+      return;
+    }
+    try {
+      await onUpload(selectedType, selectedFile);
+      // Reset on success
+      setSelectedFile(null);
+      setSelectedType('');
+      setError(null);
+    } catch (err: any) {
+      setError(err.response?.data?.detail || 'Upload failed. Please try again.');
+    }
+  };
+
+  return (
+    <div className="upload-section glass-panel">
+      <h2>Upload Document</h2>
+      
+      <div className="form-group">
+        <label>Document Type</label>
+        <select 
+          value={selectedType}
+          onChange={(e) => setSelectedType(e.target.value)}
+          disabled={isUploading}
+        >
+          <option value="" disabled>Select document type</option>
+          {documentTypes.map(type => (
+            <option key={type.code} value={type.code}>{type.name}</option>
+          ))}
+        </select>
+      </div>
+
+      {!selectedFile ? (
+        <div 
+          className={`dropzone ${dragActive ? 'active' : ''}`}
+          onDragEnter={handleDrag}
+          onDragLeave={handleDrag}
+          onDragOver={handleDrag}
+          onDrop={handleDrop}
+          onClick={onButtonClick}
+        >
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".pdf,.jpg,.jpeg,.png"
+            onChange={handleChange}
+            style={{ display: 'none' }}
+          />
+          <div className="dropzone-icon">📤</div>
+          <div className="dropzone-text">
+            <span className="dropzone-main">Drag & Drop your document</span>
+            <span className="dropzone-sub">or click to browse</span>
+          </div>
+          <span className="dropzone-sub" style={{ marginTop: '0.5rem' }}>PDF, JPG, PNG (Max 10MB)</span>
+        </div>
+      ) : (
+        <div className="file-selected">
+          <div className="file-info">
+            <div className="document-icon">📄</div>
+            <div>
+              <div className="file-name">{selectedFile.name}</div>
+              <div className="file-size">{(selectedFile.size / (1024 * 1024)).toFixed(2)} MB</div>
+            </div>
+          </div>
+          <button className="remove-file" onClick={removeFile} disabled={isUploading}>
+            ✕
+          </button>
+        </div>
+      )}
+
+      {error && <div className="upload-error">{error}</div>}
+
+      <button 
+        className="upload-button"
+        onClick={handleUploadSubmit}
+        disabled={!selectedFile || !selectedType || isUploading}
+      >
+        {isUploading ? 'Uploading...' : 'Upload Document'}
+      </button>
+    </div>
+  );
+};

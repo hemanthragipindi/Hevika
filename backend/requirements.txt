@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+sqlalchemy[asyncio]
+psycopg[binary]
+alembic
+pydantic-settings
+pytest
+pytest-asyncio
+uuid6
+c r y p t o g r a p h y  
+websockets  
+boto3
+ 

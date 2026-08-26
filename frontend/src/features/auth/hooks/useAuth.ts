@@ -1,0 +1,81 @@
+import { useCallback, useState } from 'react';
+import { useAuthStore } from '../../../store/authStore';
+import { authService } from '../../../services/auth';
+import { LoginRequest, RegisterRequest } from '../types';
+
+export const useAuth = () => {
+  const store = useAuthStore();
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitLoading, setIsSubmitLoading] = useState(false);
+
+  const initAuth = useCallback(async () => {
+    const state = useAuthStore.getState();
+    state.setLoading(true);
+    try {
+      // First attempt to rotate token if possible (uses HttpOnly cookie)
+      const tokenResponse = await authService.refreshToken();
+      state.setToken(tokenResponse.access_token);
+      
+      // Then fetch the user profile
+      const user = await authService.getMe();
+      state.setUser(user);
+    } catch (err) {
+      // Refresh failed or no cookie exists, which is normal for an unauthenticated user
+      state.logout();
+    } finally {
+      state.setLoading(false);
+    }
+  }, []);
+
+  const login = async (data: LoginRequest) => {
+    setIsSubmitLoading(true);
+    setError(null);
+    try {
+      const tokenResponse = await authService.login(data);
+      store.setToken(tokenResponse.access_token);
+      const user = await authService.getMe();
+      store.login(tokenResponse.access_token, user);
+      return true;
+    } catch (err: any) {
+      setError(err.response?.data?.detail || 'Invalid email or password');
+      return false;
+    } finally {
+      setIsSubmitLoading(false);
+    }
+  };
+
+  const register = async (data: RegisterRequest) => {
+    setIsSubmitLoading(true);
+    setError(null);
+    try {
+      await authService.register(data);
+      return true;
+    } catch (err: any) {
+      setError(err.response?.data?.detail || 'Registration failed');
+      return false;
+    } finally {
+      setIsSubmitLoading(false);
+    }
+  };
+
+  const logout = async () => {
+    try {
+      await authService.logout();
+    } catch (err) {
+      console.error('Logout failed:', err);
+    } finally {
+      store.logout();
+    }
+  };
+
+  return {
+    ...store,
+    isSubmitLoading,
+    error,
+    setError,
+    initAuth,
+    login,
+    register,
+    logout,
+  };
+};
