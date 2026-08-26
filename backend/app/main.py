@@ -26,7 +26,9 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:5173",
         "http://localhost:3000",
-        "https://hevikafunds.vercel.app"
+        "https://hevikafunds.vercel.app",
+        "https://hevikafunds.in",
+        "https://www.hevikafunds.in",
     ], # Ideally from settings.ALLOWED_ORIGINS
     allow_credentials=True,
     allow_methods=["*"],
