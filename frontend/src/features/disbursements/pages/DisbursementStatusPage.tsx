@@ -2,8 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { DisbursementResponse } from '../types';
 import { disbursementsService } from '../services';
-import { loanOffersService } from '../../loanOffers/services';
-import { LoanOfferResponse } from '../../loanOffers/types';
+import { loanOffersService } from '../../offers/services';
+import { LoanOfferResponse } from '../../offers/types';
 
 export const DisbursementStatusPage: React.FC = () => {
   const { offerId } = useParams<{ offerId: string }>();

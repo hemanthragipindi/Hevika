@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { LoanOfferResponse } from '../types';
+import { LoanOfferResponse } from '../../offers/types';
 import { PublicLender } from '../../lenders/types';
 import { loanOffersService } from '../../offers/services';
 import { lendersService } from '../../lenders/services';

@@ -46,7 +46,7 @@ export default function DashboardPage() {
         setError(null);
 
         // Fetching real data
-        const [walletData, loansData, txData, unreadCount] = await Promise.all([
+        const [walletData, loansData, txData, _unreadCount] = await Promise.all([
           walletService.getWallet().catch(e => { throw new Error('Failed to load wallet'); }),
           loansService.getMyLoans().catch(e => { throw new Error('Failed to load loans'); }),
           walletService.getTransactions().catch(e => { throw new Error('Failed to load transactions'); }),

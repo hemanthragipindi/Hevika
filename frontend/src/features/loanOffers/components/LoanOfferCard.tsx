@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { LoanOfferResponse } from '../types';
+import { LoanOfferResponse } from '../../offers/types';
 import { PublicLender } from '../../lenders/types';
 
 interface LoanOfferCardProps {

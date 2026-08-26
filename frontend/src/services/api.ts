@@ -36,7 +36,7 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    const originalRequest = error.config;
+    const originalRequest = error.config as any;
 
     // Only attempt refresh if 401, it hasn't been retried yet, and we actually had a token
     const token = useAuthStore.getState().accessToken;

@@ -33,7 +33,7 @@ export const authService = {
       refreshPromise = null;
     });
     
-    return refreshPromise;
+    return refreshPromise as Promise<AuthTokens>;
   },
 
   getMe: async (): Promise<UserMeResponse> => {
