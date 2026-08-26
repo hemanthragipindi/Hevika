@@ -10,15 +10,15 @@ export const DocumentStatusBadge: React.FC<DocumentStatusBadgeProps> = ({ status
     switch (status.toUpperCase()) {
       case 'PENDING':
       case 'UNDER_REVIEW':
-        return 'status-under_review';
+        return 'badge-warning';
       case 'VERIFIED':
-        return 'status-verified';
+        return 'badge-success';
       case 'REJECTED':
-        return 'status-rejected';
+        return 'badge-error';
       case 'UPLOADED':
-        return 'status-uploaded';
+        return 'badge-info';
       default:
-        return 'status-pending';
+        return 'badge-neutral';
     }
   };
 

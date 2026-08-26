@@ -8,6 +8,10 @@ class Settings(BaseSettings):
     DB_ECHO: bool = Field(False, description="Enable SQLAlchemy echo for SQL logging")
     ENVIRONMENT: str = Field("development", description="Environment (development/production)")
     
+    # JWT Settings
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(15, description="Access token expiration in minutes")
+    REFRESH_TOKEN_EXPIRE_DAYS: int = Field(7, description="Refresh token expiration in days")
+    
     # Feature Flags
     ENABLE_TEST_PAYMENT_FLOWS: bool = Field(False, description="Enable test payment webhooks and mock flows")
     
@@ -16,6 +20,11 @@ class Settings(BaseSettings):
     AWS_SECRET_ACCESS_KEY: str | None = Field(None, description="AWS Secret Access Key")
     AWS_REGION: str | None = Field(None, description="AWS Region")
     AWS_S3_BUCKET: str | None = Field(None, description="AWS S3 Bucket Name")
+    
+    # Firebase Settings
+    FIREBASE_PROJECT_ID: str | None = Field(None, description="Firebase Project ID")
+    FIREBASE_CLIENT_EMAIL: str | None = Field(None, description="Firebase Client Email")
+    FIREBASE_PRIVATE_KEY: str | None = Field(None, description="Firebase Private Key")
     
     # Configure Pydantic to load from .env file
     # We resolve the path assuming .env is in the backend/ directory

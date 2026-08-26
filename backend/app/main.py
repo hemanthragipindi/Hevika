@@ -3,9 +3,34 @@ import app.db.models # Ensure all models are loaded
 from app.api.router import api_router
 from app.core.exception_handlers import add_exception_handlers
 
+from contextlib import asynccontextmanager
+from app.core.firebase import initialize_firebase
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Initialize Firebase Admin SDK
+    initialize_firebase()
+    yield
+
 app = FastAPI(
     title="Fintech Backend API",
     version="1.0.0",
+    lifespan=lifespan,
+)
+
+from fastapi.middleware.cors import CORSMiddleware
+from app.core.config import settings
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://localhost:3000",
+        "https://hevikafunds.vercel.app"
+    ], # Ideally from settings.ALLOWED_ORIGINS
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 add_exception_handlers(app)

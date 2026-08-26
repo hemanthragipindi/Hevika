@@ -11,8 +11,8 @@ def set_refresh_cookie(response: Response, refresh_token: str):
         value=refresh_token,
         httponly=True,
         secure=settings.ENVIRONMENT == "production",
-        samesite="lax",
-        max_age=7 * 24 * 60 * 60  # 7 days
+        samesite="none" if settings.ENVIRONMENT == "production" else "lax",
+        max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60
     )
 
 router = APIRouter()

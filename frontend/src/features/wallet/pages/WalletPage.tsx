@@ -51,66 +51,63 @@ export const WalletPage: React.FC = () => {
   }
 
   return (
-    <div style={{ padding: '24px', maxWidth: '800px', margin: '0 auto' }}>
-      <h1 style={{ margin: '0 0 32px 0', color: '#f8fafc', fontSize: '1.75rem', fontWeight: 600 }}>My Wallet</h1>
+    <div className="page-container">
+      <div className="section">
+        <h1 className="section-title">My Wallet</h1>
+      </div>
 
-      <div style={{
-        background: 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)',
-        border: '1px solid rgba(255, 255, 255, 0.05)',
-        borderRadius: '16px',
-        padding: '32px',
-        marginBottom: '32px',
-        boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.5)'
-      }}>
-        <div style={{ color: '#94a3b8', fontSize: '1rem', marginBottom: '8px' }}>Available Balance</div>
-        <div style={{ color: '#f8fafc', fontSize: '3.5rem', fontWeight: 700, marginBottom: '8px', letterSpacing: '-1px' }}>
+      <div className="card section">
+        <div style={{ color: 'var(--text-secondary)', fontSize: '1rem', marginBottom: '8px' }}>Available Balance</div>
+        <div style={{ color: 'var(--text-primary)', fontSize: '3.5rem', fontWeight: 700, marginBottom: '8px', letterSpacing: '-1px' }}>
           ₹{wallet.balance.toLocaleString()}
         </div>
-        <div style={{ color: '#94a3b8', fontSize: '0.85rem', marginBottom: '32px' }}>Currency: {wallet.currency} | Status: {wallet.status}</div>
+        <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '32px' }}>Currency: {wallet.currency} | Status: {wallet.status}</div>
         
-        <div style={{ display: 'flex', gap: '16px' }}>
+        <div className="stack-h stack-responsive">
           <button 
             onClick={() => navigate('/wallet/add-money')}
-            style={{ flex: 1, background: '#3b82f6', color: 'white', border: 'none', padding: '16px', borderRadius: '8px', fontWeight: 600, fontSize: '1.1rem', cursor: 'pointer' }}
+            className="btn btn-primary btn-full-width"
+            style={{ padding: '1rem', fontSize: '1.1rem' }}
           >
             + Add Money
           </button>
           <button 
             onClick={() => navigate('/wallet/withdraw')}
-            style={{ flex: 1, background: 'rgba(255, 255, 255, 0.1)', color: '#f8fafc', border: '1px solid rgba(255,255,255,0.2)', padding: '16px', borderRadius: '8px', fontWeight: 600, fontSize: '1.1rem', cursor: 'pointer' }}
+            className="btn btn-secondary btn-full-width"
+            style={{ padding: '1rem', fontSize: '1.1rem' }}
           >
             ↑ Withdraw
           </button>
         </div>
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-        <h3 style={{ margin: 0, color: '#f8fafc', fontSize: '1.25rem' }}>Recent Transactions</h3>
+      <div className="card-header" style={{ marginBottom: '16px' }}>
+        <h3 className="card-title">Recent Transactions</h3>
         <button 
           onClick={() => navigate('/wallet/transactions')}
-          style={{ background: 'transparent', color: '#3b82f6', border: 'none', cursor: 'pointer', fontWeight: 600 }}
+          style={{ background: 'transparent', color: 'var(--primary)', border: 'none', cursor: 'pointer', fontWeight: 600 }}
         >
           View All →
         </button>
       </div>
 
-      <div style={{ background: 'rgba(30, 41, 59, 0.5)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
+      <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
         {transactions.length === 0 ? (
-          <div style={{ padding: '32px', textAlign: 'center', color: '#94a3b8' }}>No transactions yet.</div>
+          <div style={{ padding: '32px', textAlign: 'center', color: 'var(--text-secondary)' }}>No transactions yet.</div>
         ) : (
           transactions.map((tx, idx) => (
             <div key={tx.id} style={{ 
               display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 24px',
-              borderBottom: idx < transactions.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none'
+              borderBottom: idx < transactions.length - 1 ? '1px solid var(--border)' : 'none'
             }}>
               <div>
-                <div style={{ color: '#f8fafc', fontWeight: 600, marginBottom: '4px' }}>{tx.type.replace('_', ' ')}</div>
-                <div style={{ color: '#94a3b8', fontSize: '0.85rem' }}>
+                <div style={{ color: 'var(--text-primary)', fontWeight: 600, marginBottom: '4px' }}>{tx.type.replace('_', ' ')}</div>
+                <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
                   {new Date(tx.created_at).toLocaleDateString()} • {tx.status}
                 </div>
               </div>
               <div style={{ 
-                color: tx.entry_type === 'CREDIT' ? '#22c55e' : '#f8fafc', 
+                color: tx.entry_type === 'CREDIT' ? 'var(--success)' : 'var(--text-primary)', 
                 fontWeight: 700, fontSize: '1.1rem' 
               }}>
                 {tx.entry_type === 'CREDIT' ? '+' : '-'}₹{tx.amount.toLocaleString()}

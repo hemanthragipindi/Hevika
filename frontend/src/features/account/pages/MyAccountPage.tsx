@@ -8,47 +8,45 @@ export const MyAccountPage: React.FC = () => {
   if (!user) return null;
 
   return (
-    <div className="account-page">
-      <div className="account-header">
-        <h1 className="account-title">My Account</h1>
-        <p className="account-subtitle">Manage your profile, security and preferences</p>
+    <div className="page-container">
+      <div className="section stack-v" style={{ gap: '0.5rem' }}>
+        <h1 className="section-title" style={{ margin: 0 }}>My Account</h1>
+        <p style={{ color: 'var(--text-secondary)', margin: 0 }}>Manage your profile, security and preferences</p>
       </div>
 
-      <div className="account-grid">
+      <div className="grid-responsive" style={{ gridTemplateColumns: '1fr' }}>
         {/* Top Row: Profile & Overview */}
-        <div className="account-section glass top-row-section">
-          <div className="top-row-grid">
-            <div className="top-row-col">
-              <h2 className="section-title">Profile</h2>
-              <div className="profile-info">
-                <div className="profile-avatar">
-                  <span className="avatar-icon">👤</span>
+        <div className="card">
+          <div className="grid-responsive" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '2rem' }}>
+            <div className="stack-v">
+              <h2 className="section-subtitle">Profile</h2>
+              <div className="stack-h" style={{ alignItems: 'center' }}>
+                <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: 'rgba(59, 130, 246, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(59, 130, 246, 0.4)', fontSize: '2rem' }}>
+                  <span>👤</span>
                 </div>
-                <div className="profile-details">
-                  <h3 className="profile-email">{user.email}</h3>
-                  <p className="profile-id">ID: {user.id.substring(0, 8)}...</p>
+                <div className="stack-v" style={{ gap: '2px' }}>
+                  <h3 style={{ fontSize: '1.25rem', fontWeight: 600, margin: 0, color: 'var(--text-primary)' }}>{user.email}</h3>
+                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', fontFamily: 'monospace', margin: 0 }}>ID: {user.id.substring(0, 8)}...</p>
                 </div>
               </div>
             </div>
 
-            <div className="top-row-divider"></div>
-
-            <div className="top-row-col">
-              <h2 className="section-title">Account Overview</h2>
-              <div className="overview-list">
-                <div className="overview-item">
-                  <span className="overview-label">User Type</span>
-                  <span className="overview-value badge">{user.user_type}</span>
+            <div className="stack-v">
+              <h2 className="section-subtitle">Account Overview</h2>
+              <div className="grid-responsive" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '1rem' }}>
+                <div className="stack-v" style={{ gap: '0.25rem' }}>
+                  <span style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>User Type</span>
+                  <span className="status-badge badge-neutral" style={{ width: 'fit-content' }}>{user.user_type}</span>
                 </div>
-                <div className="overview-item">
-                  <span className="overview-label">Status</span>
-                  <span className="overview-value badge-success">Active</span>
+                <div className="stack-v" style={{ gap: '0.25rem' }}>
+                  <span style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Status</span>
+                  <span className="status-badge badge-success" style={{ width: 'fit-content' }}>Active</span>
                 </div>
-                <div className="overview-item">
-                  <span className="overview-label">Roles</span>
-                  <span className="overview-value">
+                <div className="stack-v" style={{ gap: '0.25rem' }}>
+                  <span style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Roles</span>
+                  <span className="stack-h" style={{ gap: '4px', flexWrap: 'wrap' }}>
                     {user.roles.map(role => (
-                      <span key={role} className="role-badge">{role}</span>
+                      <span key={role} className="status-badge badge-info">{role}</span>
                     ))}
                   </span>
                 </div>
@@ -57,74 +55,76 @@ export const MyAccountPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Security Column */}
-        <div className="account-section glass">
-          <h2 className="section-title">Security</h2>
-          
-          <div className="action-list">
-            <div className="action-item disabled">
-              <div className="action-content">
-                <h4 className="action-title">Change Password</h4>
-                <p className="action-desc">Update your login password</p>
+        <div className="grid-responsive">
+          {/* Security Column */}
+          <div className="card stack-v">
+            <h2 className="section-subtitle">Security</h2>
+            
+            <div className="stack-v">
+              <div className="stack-h" style={{ justifyContent: 'space-between', padding: '12px', background: 'var(--bg-tertiary)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', opacity: 0.7 }}>
+                <div className="stack-v" style={{ gap: '2px' }}>
+                  <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 500, color: 'var(--text-primary)' }}>Change Password</h4>
+                  <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Update your login password</p>
+                </div>
+                <div className="status-badge badge-neutral">Coming Soon</div>
               </div>
-              <div className="action-status badge-neutral">Coming Soon</div>
-            </div>
 
-            <div className="action-item disabled">
-              <div className="action-content">
-                <h4 className="action-title">Two-Factor Authentication</h4>
-                <p className="action-desc">Add an additional layer of security</p>
+              <div className="stack-h" style={{ justifyContent: 'space-between', padding: '12px', background: 'var(--bg-tertiary)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', opacity: 0.7 }}>
+                <div className="stack-v" style={{ gap: '2px' }}>
+                  <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 500, color: 'var(--text-primary)' }}>Two-Factor Authentication</h4>
+                  <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Add an additional layer of security</p>
+                </div>
+                <div className="status-badge badge-neutral">Coming Soon</div>
               </div>
-              <div className="action-status badge-neutral">Coming Soon</div>
-            </div>
 
-            <div className="action-item disabled">
-              <div className="action-content">
-                <h4 className="action-title">Active Sessions</h4>
-                <p className="action-desc">Manage devices currently logged in</p>
+              <div className="stack-h" style={{ justifyContent: 'space-between', padding: '12px', background: 'var(--bg-tertiary)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', opacity: 0.7 }}>
+                <div className="stack-v" style={{ gap: '2px' }}>
+                  <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 500, color: 'var(--text-primary)' }}>Active Sessions</h4>
+                  <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Manage devices currently logged in</p>
+                </div>
+                <div className="status-badge badge-neutral">Coming Soon</div>
               </div>
-              <div className="action-status badge-neutral">Coming Soon</div>
             </div>
           </div>
-        </div>
 
-        {/* Preferences Column */}
-        <div className="account-section glass">
-          <h2 className="section-title">Preferences</h2>
-          
-          <div className="action-list">
-            <div className="action-item">
-              <div className="action-content">
-                <h4 className="action-title">Transaction Notifications</h4>
-                <p className="action-desc">Receive alerts for account activity</p>
+          {/* Preferences Column */}
+          <div className="card stack-v">
+            <h2 className="section-subtitle">Preferences</h2>
+            
+            <div className="stack-v">
+              <div className="stack-h" style={{ justifyContent: 'space-between', padding: '12px', background: 'var(--bg-tertiary)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)' }}>
+                <div className="stack-v" style={{ gap: '2px' }}>
+                  <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 500, color: 'var(--text-primary)' }}>Transaction Notifications</h4>
+                  <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Receive alerts for account activity</p>
+                </div>
+                <div className="toggle-switch active">
+                  <div className="toggle-knob"></div>
+                </div>
               </div>
-              <div className="toggle-switch active">
-                <div className="toggle-knob"></div>
-              </div>
-            </div>
 
-            <div className="action-item">
-              <div className="action-content">
-                <h4 className="action-title">Email Notifications</h4>
-                <p className="action-desc">Receive marketing and product updates</p>
-              </div>
-              <div className="toggle-switch active">
-                <div className="toggle-knob"></div>
+              <div className="stack-h" style={{ justifyContent: 'space-between', padding: '12px', background: 'var(--bg-tertiary)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)' }}>
+                <div className="stack-v" style={{ gap: '2px' }}>
+                  <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 500, color: 'var(--text-primary)' }}>Email Notifications</h4>
+                  <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Receive marketing and product updates</p>
+                </div>
+                <div className="toggle-switch active">
+                  <div className="toggle-knob"></div>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
         {/* Danger Zone */}
-        <div className="account-section glass danger-zone">
-          <h2 className="section-title text-danger">Account Actions</h2>
+        <div className="card stack-v" style={{ borderColor: 'rgba(239, 68, 68, 0.2)' }}>
+          <h2 className="section-subtitle" style={{ color: 'var(--error)' }}>Account Actions</h2>
           
-          <div className="action-list account-actions-list">
-            <button className="btn-logout" onClick={logout}>
+          <div className="stack-h stack-responsive">
+            <button className="btn btn-secondary" onClick={logout}>
               Log Out
             </button>
-            <button className="btn-close disabled" disabled>
-              Close Account <span className="badge-neutral-small">Coming Soon</span>
+            <button className="btn btn-secondary" style={{ color: 'var(--error)', borderColor: 'rgba(239, 68, 68, 0.3)', opacity: 0.7, cursor: 'not-allowed' }} disabled>
+              Close Account <span className="status-badge badge-neutral" style={{ padding: '2px 6px', fontSize: '0.75rem', marginLeft: '8px' }}>Coming Soon</span>
             </button>
           </div>
         </div>

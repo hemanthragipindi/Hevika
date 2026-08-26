@@ -55,6 +55,25 @@ class NotificationService:
                 user_id=user_id
             )
             
+            # 4. Deliver via FCM
+            try:
+                from app.modules.notifications.fcm_service import FCMService
+                from app.db.unit_of_work import UnitOfWork
+                
+                # We need a new session or UOW for the token lookup so we don't interfere with this one,
+                # or we could just use a new UOW instance for this operation since we already committed db_notif.
+                async with UnitOfWork() as uow:
+                    await FCMService.send_to_user(
+                        uow=uow,
+                        user_id=user_id,
+                        notification_id=str(db_notif.id),
+                        type=type,
+                        entity_type=entity_type,
+                        entity_id=entity_id,
+                    )
+            except Exception as fcm_err:
+                logger.error(f"FCM delivery failed internally, but notification exists: {fcm_err}")
+            
             return response_schema
             
         except IntegrityError as e:

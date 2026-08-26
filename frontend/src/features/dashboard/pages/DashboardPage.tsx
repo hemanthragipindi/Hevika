@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useAuthStore } from '../../../store/authStore';
-import { DashboardHeader } from '../components/DashboardHeader';
-import { DashboardSidebar } from '../components/DashboardSidebar';
 import { WalletCard } from '../components/WalletCard';
 import { LoanOverviewCard } from '../components/LoanOverviewCard';
 import { QuickActions } from '../components/QuickActions';
@@ -27,8 +25,6 @@ interface DashboardAccountStatus { profileComplete: boolean; kycStatus: 'Verifie
 
 export default function DashboardPage() {
   const { user } = useAuthStore();
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -88,51 +84,50 @@ export default function DashboardPage() {
   const getFirstName = () => {
     if (!user) return 'User';
     // If the backend returns a firstName we can use it, else fallback to email prefix
-    // (user object currently has id, email, user_type, roles, permissions)
     return user.email?.split('@')[0] || 'User';
   };
 
   return (
-    <div className="dashboard-layout">
-      <DashboardSidebar isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} />
-      
-      <main className="dashboard-main">
-        <DashboardHeader onMenuClick={() => setIsSidebarOpen(true)} />
-        
-        <div className="dashboard-content">
-          <div className="welcome-section">
-            <h1 className="welcome-title">Welcome back, {getFirstName()}</h1>
-            <p className="welcome-subtitle">Here's your financial overview.</p>
-          </div>
+    <div className="page-container">
+      <div className="section">
+        <h1 className="welcome-title">Welcome back, {getFirstName()}</h1>
+        <p className="welcome-subtitle">Here's your financial overview.</p>
+      </div>
 
-          {error && (
-            <div style={{ padding: '1rem', backgroundColor: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', borderRadius: '8px', marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span>{error}</span>
-              <button onClick={() => window.location.reload()} style={{ padding: '0.5rem 1rem', background: '#ef4444', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Retry</button>
-            </div>
-          )}
-
-          {isLoading ? (
-            <div style={{ display: 'flex', justifyContent: 'center', padding: '3rem', color: 'var(--text-secondary)' }}>
-              Loading account information...
-            </div>
-          ) : (
-            <div className="dashboard-grid">
-              <WalletCard balance={wallet?.balance || 0} />
-              <LoanOverviewCard status={loan?.status || 'NO_LOAN'} />
-              <QuickActions />
-              <RecentTransactions transactions={transactions} />
-              <div style={{ gridColumn: 'span 4', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                <AccountStatusCard 
-                  profileComplete={accountStatus?.profileComplete || false} 
-                  kycStatus={accountStatus?.kycStatus || 'Not Submitted'} 
-                />
-                <NotificationPreview />
-              </div>
-            </div>
-          )}
+      {error && (
+        <div style={{ padding: '1rem', backgroundColor: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', borderRadius: '8px', marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>{error}</span>
+          <button onClick={() => window.location.reload()} style={{ padding: '0.5rem 1rem', background: '#ef4444', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Retry</button>
         </div>
-      </main>
+      )}
+
+      {isLoading ? (
+        <div style={{ display: 'flex', justifyContent: 'center', padding: '3rem', color: 'var(--text-secondary)' }}>
+          Loading account information...
+        </div>
+      ) : (
+        <div className="grid-responsive">
+          <div className="grid-col-6">
+            <WalletCard balance={wallet?.balance || 0} />
+          </div>
+          <div className="grid-col-6">
+            <LoanOverviewCard status={loan?.status || 'NO_LOAN'} />
+          </div>
+          <div className="grid-col-12">
+            <QuickActions />
+          </div>
+          <div className="grid-col-8">
+            <RecentTransactions transactions={transactions} />
+          </div>
+          <div className="grid-col-4 stack-v">
+            <AccountStatusCard 
+              profileComplete={accountStatus?.profileComplete || false} 
+              kycStatus={accountStatus?.kycStatus || 'Not Submitted'} 
+            />
+            <NotificationPreview />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -10,8 +10,7 @@ from app.modules.users.model import UserProfile
 from app.core.security import hash_password, verify_password
 from app.core.jwt import create_access_token, decode_access_token
 from app.core.exceptions import AuthorizationException, ConflictException, NotFoundException
-
-REFRESH_TOKEN_EXPIRE_DAYS = 7
+from app.core.config import settings
 
 class AuthService:
     def __init__(self, uow: UnitOfWork):
@@ -69,7 +68,7 @@ class AuthService:
         raw_refresh_token = secrets.token_urlsafe(32)
         token_hash = hashlib.sha256(raw_refresh_token.encode()).hexdigest()
         
-        expires_at = datetime.now(timezone.utc) + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
+        expires_at = datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
         
         await self.uow.refresh_tokens.create(
             user_id=user_id,

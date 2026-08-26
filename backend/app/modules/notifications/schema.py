@@ -37,3 +37,17 @@ class WSTicketResponse(BaseModel):
 
 class UnreadCountResponse(BaseModel):
     count: int
+
+class PushTokenRequest(BaseModel):
+    token: str
+    platform: str
+    device_name: Optional[str] = None
+
+class PushTokenResponse(BaseModel):
+    token: str
+    platform: str
+    is_active: bool
+    created_at: datetime
+    last_seen_at: datetime
+    
+    model_config = ConfigDict(from_attributes=True)

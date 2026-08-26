@@ -65,15 +65,16 @@ export const RepaymentSchedulePage: React.FC = () => {
   };
 
   return (
-    <div style={{ padding: '24px', maxWidth: '1000px', margin: '0 auto' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '32px' }}>
+    <div className="page-container" style={{ maxWidth: '1000px' }}>
+      <div className="section" style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
         <button 
           onClick={() => navigate(`/loans/${accountId}`)}
-          style={{ background: 'transparent', color: '#94a3b8', border: '1px solid rgba(255,255,255,0.1)', padding: '8px 12px', borderRadius: '6px', cursor: 'pointer' }}
+          className="btn btn-secondary"
+          style={{ padding: '8px 12px' }}
         >
           ← Back
         </button>
-        <h1 style={{ margin: 0, color: '#f8fafc', fontSize: '1.75rem', fontWeight: 600 }}>Repayment Schedule</h1>
+        <h1 className="section-title" style={{ margin: 0 }}>Repayment Schedule</h1>
       </div>
 
       <div className="schedule-table-container">
@@ -100,10 +101,7 @@ export const RepaymentSchedulePage: React.FC = () => {
                   <td className="amount-col">₹{installment.interest_component.toLocaleString()}</td>
                   <td className="amount-col" style={{ fontWeight: 600 }}>₹{installment.total_due.toLocaleString()}</td>
                   <td>
-                    <span style={{ 
-                      background: statusColors.bg, color: statusColors.text, 
-                      padding: '4px 10px', borderRadius: '12px', fontSize: '0.8rem', fontWeight: 600 
-                    }}>
+                    <span className={`status-badge ${installment.status === 'PAID' ? 'badge-success' : installment.status === 'OVERDUE' ? 'badge-error' : 'badge-warning'}`}>
                       {installment.status}
                     </span>
                   </td>
@@ -111,12 +109,13 @@ export const RepaymentSchedulePage: React.FC = () => {
                     {installment.status !== 'PAID' ? (
                       <button 
                         onClick={() => alert("Payment module coming soon")}
-                        className="pay-btn"
+                        className="btn btn-primary"
+                        style={{ padding: '4px 12px', minHeight: '32px' }}
                       >
                         Pay
                       </button>
                     ) : (
-                      <span style={{ color: '#4ade80', fontSize: '0.85rem' }}>Paid on {installment.paid_date ? new Date(installment.paid_date).toLocaleDateString() : ''}</span>
+                      <span style={{ color: 'var(--success)', fontSize: '0.85rem' }}>Paid on {installment.paid_date ? new Date(installment.paid_date).toLocaleDateString() : ''}</span>
                     )}
                   </td>
                 </tr>
@@ -126,31 +125,27 @@ export const RepaymentSchedulePage: React.FC = () => {
         </table>
       </div>
 
-      <div className="schedule-mobile-container">
+      <div className="schedule-mobile-container stack-v">
         {schedule.map(installment => {
-          const statusColors = getStatusColor(installment.status);
           return (
-            <div key={installment.id} className="mobile-installment-card">
+            <div key={installment.id} className="card">
               <div className="card-header">
-                <span className="inst-num">Instalment {installment.installment_number}</span>
-                <span style={{ 
-                  background: statusColors.bg, color: statusColors.text, 
-                  padding: '4px 10px', borderRadius: '12px', fontSize: '0.8rem', fontWeight: 600 
-                }}>
+                <span className="card-title">Instalment {installment.installment_number}</span>
+                <span className={`status-badge ${installment.status === 'PAID' ? 'badge-success' : installment.status === 'OVERDUE' ? 'badge-error' : 'badge-warning'}`}>
                   {installment.status}
                 </span>
               </div>
               
-              <div className="card-main">
-                <div className="due-date">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 0', borderBottom: '1px solid var(--border)' }}>
+                <div style={{ color: 'var(--text-secondary)' }}>
                   Due: {new Date(installment.due_date).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' })}
                 </div>
-                <div className="emi-amount">
+                <div style={{ fontSize: '1.25rem', fontWeight: 600, color: 'var(--text-primary)' }}>
                   ₹{installment.total_due.toLocaleString()}
                 </div>
               </div>
 
-              <div className="card-details">
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-secondary)', fontSize: '0.85rem', padding: '12px 0' }}>
                 <div>Principal: ₹{installment.principal_component.toLocaleString()}</div>
                 <div>Interest: ₹{installment.interest_component.toLocaleString()}</div>
               </div>
@@ -158,7 +153,8 @@ export const RepaymentSchedulePage: React.FC = () => {
               {installment.status !== 'PAID' && (
                 <button 
                   onClick={() => alert("Payment module coming soon")}
-                  className="mobile-pay-btn"
+                  className="btn btn-primary btn-full-width"
+                  style={{ marginTop: '8px' }}
                 >
                   Pay Now
                 </button>

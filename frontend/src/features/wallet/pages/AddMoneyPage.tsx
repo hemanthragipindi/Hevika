@@ -40,30 +40,33 @@ export const AddMoneyPage: React.FC = () => {
   };
 
   return (
-    <div style={{ padding: '24px', maxWidth: '600px', margin: '0 auto' }}>
-      <button onClick={() => navigate('/wallet')} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+  return (
+    <div className="page-container" style={{ maxWidth: '600px' }}>
+      <button onClick={() => navigate('/wallet')} style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '8px', padding: 0 }}>
         ← Back to Wallet
       </button>
 
-      <div style={{ background: 'rgba(30, 41, 59, 0.5)', border: '1px solid rgba(255, 255, 255, 0.05)', borderRadius: '16px', padding: '32px' }}>
-        <h1 style={{ margin: '0 0 24px 0', color: '#f8fafc', fontSize: '1.5rem', fontWeight: 600 }}>Add Money</h1>
+      <div className="card">
+        <div className="card-header">
+          <h1 className="card-title" style={{ fontSize: '1.5rem', margin: 0 }}>Add Money</h1>
+        </div>
 
         {success ? (
           <div style={{ textAlign: 'center', padding: '32px 0' }}>
-            <div style={{ color: '#22c55e', fontSize: '3rem', marginBottom: '16px' }}>✓</div>
-            <h3 style={{ color: '#f8fafc', margin: '0 0 8px 0' }}>Payment Initiated</h3>
-            <p style={{ color: '#94a3b8' }}>Redirecting you back to wallet...</p>
+            <div style={{ color: 'var(--success)', fontSize: '3rem', marginBottom: '16px' }}>✓</div>
+            <h3 style={{ color: 'var(--text-primary)', margin: '0 0 8px 0' }}>Payment Initiated</h3>
+            <p style={{ color: 'var(--text-secondary)' }}>Redirecting you back to wallet...</p>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          <form onSubmit={handleSubmit} className="stack-v">
             {error && (
-              <div style={{ padding: '16px', background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', borderRadius: '8px', border: '1px solid rgba(239, 68, 68, 0.2)' }}>
+              <div style={{ padding: '16px', background: 'rgba(239, 68, 68, 0.1)', color: 'var(--error)', borderRadius: '8px', border: '1px solid rgba(239, 68, 68, 0.2)' }}>
                 {error}
               </div>
             )}
             
             <div>
-              <label style={{ display: 'block', color: '#94a3b8', marginBottom: '8px' }}>Amount (₹)</label>
+              <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px' }}>Amount (₹)</label>
               <input 
                 type="number" 
                 value={amount}
@@ -72,9 +75,9 @@ export const AddMoneyPage: React.FC = () => {
                 min="1"
                 required
                 style={{ 
-                  width: '100%', padding: '16px', borderRadius: '8px', 
-                  background: 'rgba(15, 23, 42, 0.6)', border: '1px solid rgba(255,255,255,0.1)', 
-                  color: '#f8fafc', fontSize: '1.25rem', outline: 'none'
+                  width: '100%', padding: '16px', borderRadius: 'var(--radius-md)', 
+                  background: 'var(--bg-primary)', border: '1px solid var(--border)', 
+                  color: 'var(--text-primary)', fontSize: '1.25rem', outline: 'none'
                 }}
               />
             </div>
@@ -82,10 +85,10 @@ export const AddMoneyPage: React.FC = () => {
             <button 
               type="submit" 
               disabled={loading}
+              className="btn btn-primary btn-full-width"
               style={{ 
-                background: '#3b82f6', color: 'white', border: 'none', padding: '16px', 
-                borderRadius: '8px', fontWeight: 600, fontSize: '1.1rem', cursor: loading ? 'not-allowed' : 'pointer',
-                opacity: loading ? 0.7 : 1
+                padding: '16px', fontSize: '1.1rem',
+                opacity: loading ? 0.7 : 1, cursor: loading ? 'not-allowed' : 'pointer'
               }}
             >
               {loading ? 'Processing...' : `Proceed to Pay ₹${amount || '0'}`}

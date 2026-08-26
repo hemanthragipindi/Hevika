@@ -28,6 +28,7 @@ class UnitOfWork:
         from app.modules.webhooks.repository import WebhookEventRepository
         from app.modules.wallet.repository import WalletRepository, WalletTransactionRepository
         from app.modules.payments.repository import PaymentIntentRepository, PaymentAttemptRepository
+        from app.modules.notifications.push_token_repository import PushTokenRepository
         
         self.users = UserRepository(self.session)
         self.refresh_tokens = RefreshTokenRepository(self.session)
@@ -66,6 +67,7 @@ class UnitOfWork:
         self.wallet_transactions = WalletTransactionRepository(self.session)
         self.payment_intents = PaymentIntentRepository(self.session)
         self.payment_attempts = PaymentAttemptRepository(self.session)
+        self.push_tokens = PushTokenRepository(self.session)
 
     async def __aenter__(self):
         self._nested_count += 1

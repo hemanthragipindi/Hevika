@@ -12,6 +12,7 @@ from app.modules.loan_applications.model import *
 from app.modules.loan_products.model import *
 from app.modules.loan_servicing.model import *
 from app.modules.notifications.model import *
+from app.modules.notifications.push_token_model import *
 from app.modules.support.model import *
 from app.modules.users.model import *
 from app.modules.webhooks.model import *

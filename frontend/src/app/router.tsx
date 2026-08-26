@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate } from 'react-router-dom';
 import LoginPage from '../features/auth/pages/LoginPage';
 import RegisterPage from '../features/auth/pages/RegisterPage';
 import { PrivateRoute } from '../components/common/PrivateRoute';
+import { AppLayout } from '../layouts/AppLayout';
 import DashboardPage from '../features/dashboard/pages/DashboardPage';
 import { PlaceholderPage } from '../components/common/PlaceholderPage';
 import { DocumentsPage } from '../features/documents/pages/DocumentsPage';
@@ -45,98 +46,104 @@ export const router = createBrowserRouter([
         element: <RegisterPage />,
       },
       {
-        path: '/dashboard',
+        // Authenticated Routes wrapper
         element: (
           <PrivateRoute>
-            <DashboardPage />
+            <AppLayout />
           </PrivateRoute>
         ),
-      },
-      // All pages are fully implemented
-      {
-        path: '/account',
-        element: <PrivateRoute><MyAccountPage /></PrivateRoute>,
-      },
-      {
-        path: '/profile',
-        element: <PrivateRoute><ProfilePage /></PrivateRoute>,
-      },
-      {
-        path: '/loans',
-        element: <PrivateRoute><MyApplicationsPage /></PrivateRoute>,
-      },
-      {
-        path: '/loans/:accountId',
-        element: <PrivateRoute><MyLoanPage /></PrivateRoute>,
-      },
-      {
-        path: '/loans/:accountId/schedule',
-        element: <PrivateRoute><RepaymentSchedulePage /></PrivateRoute>,
-      },
-      {
-        path: '/loan-application',
-        element: <PrivateRoute><LoanApplicationPage /></PrivateRoute>,
-      },
-      {
-        path: '/loan-applications/:id',
-        element: <PrivateRoute><ApplicationDetailsPage /></PrivateRoute>,
-      },
-      {
-        path: '/loan-applications/:id/matches',
-        element: <PrivateRoute><LenderMatchesPage /></PrivateRoute>,
-      },
-      {
-        path: '/loan-applications/:id/offers',
-        element: <PrivateRoute><LoanOffersPage /></PrivateRoute>,
-      },
-      {
-        path: '/loan-applications/:id/offer-accepted',
-        element: <PrivateRoute><OfferConfirmationPage /></PrivateRoute>,
-      },
-      {
-        path: '/disbursements/offer/:offerId',
-        element: <PrivateRoute><DisbursementStatusPage /></PrivateRoute>,
-      },
-      {
-        path: '/documents',
-        element: <PrivateRoute><DocumentsPage /></PrivateRoute>,
-      },
-      {
-        path: '/support',
-        element: <PrivateRoute><SupportPage /></PrivateRoute>,
-      },
-      {
-        path: '/settings',
-        element: <PrivateRoute><SettingsPage /></PrivateRoute>,
-      },
-      {
-        path: '/wallet',
-        element: <PrivateRoute><WalletPage /></PrivateRoute>,
-      },
-      {
-        path: '/wallet/add-money',
-        element: <PrivateRoute><AddMoneyPage /></PrivateRoute>,
-      },
-      {
-        path: '/wallet/withdraw',
-        element: <PrivateRoute><WithdrawPage /></PrivateRoute>,
-      },
-      {
-        path: '/wallet/transactions',
-        element: <PrivateRoute><TransactionsPage /></PrivateRoute>,
-      },
-      {
-        path: '/payments/processing',
-        element: <PrivateRoute><PaymentProcessingPage /></PrivateRoute>,
-      },
-      {
-        path: '/payments/success',
-        element: <PrivateRoute><PaymentSuccessPage /></PrivateRoute>,
-      },
-      {
-        path: '/payments/failed',
-        element: <PrivateRoute><PaymentFailedPage /></PrivateRoute>,
-      },
+        children: [
+          {
+            path: '/dashboard',
+            element: <DashboardPage />,
+          },
+          {
+            path: '/account',
+            element: <MyAccountPage />,
+          },
+          {
+            path: '/profile',
+            element: <ProfilePage />,
+          },
+          {
+            path: '/loans',
+            element: <MyApplicationsPage />,
+          },
+          {
+            path: '/loans/:accountId',
+            element: <MyLoanPage />,
+          },
+          {
+            path: '/loans/:accountId/schedule',
+            element: <RepaymentSchedulePage />,
+          },
+          {
+            path: '/loan-application',
+            element: <LoanApplicationPage />,
+          },
+          {
+            path: '/loan-applications/:id',
+            element: <ApplicationDetailsPage />,
+          },
+          {
+            path: '/loan-applications/:id/matches',
+            element: <LenderMatchesPage />,
+          },
+          {
+            path: '/loan-applications/:id/offers',
+            element: <LoanOffersPage />,
+          },
+          {
+            path: '/loan-applications/:id/offer-accepted',
+            element: <OfferConfirmationPage />,
+          },
+          {
+            path: '/disbursements/offer/:offerId',
+            element: <DisbursementStatusPage />,
+          },
+          {
+            path: '/documents',
+            element: <DocumentsPage />,
+          },
+          {
+            path: '/support',
+            element: <SupportPage />,
+          },
+          {
+            path: '/settings',
+            element: <SettingsPage />,
+          },
+          {
+            path: '/wallet',
+            element: <WalletPage />,
+          },
+          {
+            path: '/wallet/add-money',
+            element: <AddMoneyPage />,
+          },
+          {
+            path: '/wallet/withdraw',
+            element: <WithdrawPage />,
+          },
+          {
+            path: '/wallet/transactions',
+            element: <TransactionsPage />,
+          },
+          {
+            path: '/payments/processing',
+            element: <PaymentProcessingPage />,
+          },
+          {
+            path: '/payments/success',
+            element: <PaymentSuccessPage />,
+          },
+          {
+            path: '/payments/failed',
+            element: <PaymentFailedPage />,
+          },
+        ]
+      }
     ],
   },
 ]);
+

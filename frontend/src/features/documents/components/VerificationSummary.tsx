@@ -14,22 +14,22 @@ export const VerificationSummary: React.FC<VerificationSummaryProps> = ({ docume
   const requiredCount = documentTypes.length; // Assuming all active types are required for simplicity, adjust as needed
 
   return (
-    <div className="verification-summary glass-panel">
-      <div className="summary-item">
-        <span className="summary-label">Required</span>
-        <span className="summary-value">{requiredCount} Documents</span>
+    <div className="card grid-responsive" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
+      <div className="stack-v" style={{ gap: '0.25rem' }}>
+        <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Required</span>
+        <span style={{ fontSize: '1.5rem', fontWeight: 600, color: 'var(--text-primary)' }}>{requiredCount} Documents</span>
       </div>
-      <div className="summary-item">
-        <span className="summary-label" style={{ color: '#34d399' }}>Verified</span>
-        <span className="summary-value">{verifiedCount}</span>
+      <div className="stack-v" style={{ gap: '0.25rem' }}>
+        <span style={{ fontSize: '0.85rem', color: 'var(--success)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Verified</span>
+        <span style={{ fontSize: '1.5rem', fontWeight: 600, color: 'var(--text-primary)' }}>{verifiedCount}</span>
       </div>
-      <div className="summary-item">
-        <span className="summary-label" style={{ color: '#fbbf24' }}>Pending</span>
-        <span className="summary-value">{pendingCount}</span>
+      <div className="stack-v" style={{ gap: '0.25rem' }}>
+        <span style={{ fontSize: '0.85rem', color: 'var(--warning)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Pending</span>
+        <span style={{ fontSize: '1.5rem', fontWeight: 600, color: 'var(--text-primary)' }}>{pendingCount}</span>
       </div>
-      <div className="summary-item">
-        <span className="summary-label" style={{ color: '#f87171' }}>Rejected</span>
-        <span className="summary-value">{rejectedCount}</span>
+      <div className="stack-v" style={{ gap: '0.25rem' }}>
+        <span style={{ fontSize: '0.85rem', color: 'var(--error)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Rejected</span>
+        <span style={{ fontSize: '1.5rem', fontWeight: 600, color: 'var(--text-primary)' }}>{rejectedCount}</span>
       </div>
     </div>
   );

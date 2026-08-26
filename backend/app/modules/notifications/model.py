@@ -41,3 +41,5 @@ class Notification(Base, UUIDModel, TimestampMixin):
 
     # Relationships
     user: Mapped["User"] = relationship("User", back_populates="notifications")
+
+from app.modules.notifications.push_token_model import PushToken

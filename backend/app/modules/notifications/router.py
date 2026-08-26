@@ -134,3 +134,45 @@ async def mark_all_notifications_read(
     )
     await db.commit()
     return {"status": "success"}
+
+
+from app.modules.notifications.schema import PushTokenRequest, PushTokenResponse
+from app.db.unit_of_work import UnitOfWork
+
+@router.post("/push-tokens", response_model=PushTokenResponse)
+async def register_push_token(
+    request: PushTokenRequest,
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Register an FCM push token for the authenticated user.
+    """
+    async with UnitOfWork() as uow:
+        token_record = await uow.push_tokens.register_token(
+            user_id=current_user.id,
+            token=request.token,
+            platform=request.platform,
+            device_name=request.device_name
+        )
+        # Convert to response schema
+        response = PushTokenResponse.model_validate(token_record)
+        return response
+
+
+@router.delete("/push-tokens/{token}")
+async def unregister_push_token(
+    token: str,
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Remove an FCM push token belonging to the authenticated user.
+    """
+    async with UnitOfWork() as uow:
+        success = await uow.push_tokens.delete_token(
+            token=token,
+            user_id=current_user.id
+        )
+        if not success:
+            raise HTTPException(status_code=404, detail="Token not found or not owned by user")
+        
+        return {"status": "success"}

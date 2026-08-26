@@ -40,19 +40,19 @@ export const TransactionsPage: React.FC = () => {
   }
 
   return (
-    <div style={{ padding: '24px', maxWidth: '800px', margin: '0 auto' }}>
-      <button onClick={() => navigate('/wallet')} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+    <div className="page-container" style={{ maxWidth: '800px' }}>
+      <button onClick={() => navigate('/wallet')} style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '8px', padding: 0 }}>
         ← Back to Wallet
       </button>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-        <h1 style={{ margin: '0', color: '#f8fafc', fontSize: '1.75rem', fontWeight: 600 }}>Transactions</h1>
+        <h1 className="section-title" style={{ margin: 0 }}>Transactions</h1>
         <select 
           value={filter}
           onChange={(e) => setFilter(e.target.value as any)}
           style={{ 
-            background: 'rgba(30, 41, 59, 0.8)', color: '#f8fafc', border: '1px solid rgba(255,255,255,0.1)', 
-            padding: '8px 16px', borderRadius: '8px', outline: 'none'
+            background: 'var(--bg-secondary)', color: 'var(--text-primary)', border: '1px solid var(--border)', 
+            padding: '8px 16px', borderRadius: 'var(--radius-md)', outline: 'none'
           }}
         >
           <option value="ALL">All</option>
@@ -61,26 +61,26 @@ export const TransactionsPage: React.FC = () => {
         </select>
       </div>
 
-      <div style={{ background: 'rgba(30, 41, 59, 0.5)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
+      <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
         {filteredTransactions.length === 0 ? (
-          <div style={{ padding: '48px', textAlign: 'center', color: '#94a3b8' }}>
+          <div style={{ padding: '48px', textAlign: 'center', color: 'var(--text-secondary)' }}>
             No transactions found.
           </div>
         ) : (
           filteredTransactions.map((tx, idx) => (
             <div key={tx.id} style={{ 
               display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 24px',
-              borderBottom: idx < filteredTransactions.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none'
+              borderBottom: idx < filteredTransactions.length - 1 ? '1px solid var(--border)' : 'none'
             }}>
               <div>
-                <div style={{ color: '#f8fafc', fontWeight: 600, marginBottom: '4px' }}>{tx.type.replace('_', ' ')}</div>
-                <div style={{ color: '#94a3b8', fontSize: '0.85rem' }}>
-                  {new Date(tx.created_at).toLocaleString()} • <span style={{ color: tx.status === 'COMPLETED' ? '#22c55e' : tx.status === 'FAILED' ? '#ef4444' : '#eab308' }}>{tx.status}</span>
+                <div style={{ color: 'var(--text-primary)', fontWeight: 600, marginBottom: '4px' }}>{tx.type.replace('_', ' ')}</div>
+                <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
+                  {new Date(tx.created_at).toLocaleString()} • <span style={{ color: tx.status === 'COMPLETED' ? 'var(--success)' : tx.status === 'FAILED' ? 'var(--error)' : 'var(--warning)' }}>{tx.status}</span>
                 </div>
-                {tx.reference && <div style={{ color: '#64748b', fontSize: '0.75rem', marginTop: '4px' }}>Ref: {tx.reference}</div>}
+                {tx.reference && <div style={{ color: 'var(--text-secondary)', opacity: 0.8, fontSize: '0.75rem', marginTop: '4px' }}>Ref: {tx.reference}</div>}
               </div>
               <div style={{ 
-                color: tx.entry_type === 'CREDIT' ? '#22c55e' : '#f8fafc', 
+                color: tx.entry_type === 'CREDIT' ? 'var(--success)' : 'var(--text-primary)', 
                 fontWeight: 700, fontSize: '1.1rem',
                 textAlign: 'right'
               }}>

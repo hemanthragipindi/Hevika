@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import '../styles/dashboard.css';
 
 interface WalletCardProps {
   balance: number;
@@ -12,22 +11,22 @@ export const WalletCard = ({ balance }: WalletCardProps) => {
   }).format(balance);
 
   return (
-    <div className="dashboard-card wallet-card">
-      <div className="card-title">
-        <span>Wallet</span>
+    <div className="card">
+      <div className="card-header">
+        <span className="card-title">Wallet</span>
         <span>💰</span>
       </div>
       
-      <div className="wallet-balance-container">
-        <div className="wallet-label">Available Balance</div>
-        <div className="wallet-balance">{formattedBalance}</div>
+      <div className="wallet-balance-container" style={{ margin: '1rem 0 1.5rem' }}>
+        <div className="wallet-label" style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>Available Balance</div>
+        <div className="wallet-balance" style={{ fontSize: '2.5rem', fontWeight: 700 }}>{formattedBalance}</div>
       </div>
       
-      <div className="wallet-actions">
-        <Link to="/wallet/add-money" className="quick-action-btn" style={{ flex: 1, padding: '0.75rem' }}>
+      <div className="stack-h stack-responsive" style={{ marginTop: 'auto' }}>
+        <Link to="/wallet/add-money" className="btn btn-primary btn-full-width">
           + Add Money
         </Link>
-        <Link to="/wallet/withdraw" className="quick-action-btn" style={{ flex: 1, padding: '0.75rem' }}>
+        <Link to="/wallet/withdraw" className="btn btn-secondary btn-full-width">
           ↗ Withdraw
         </Link>
       </div>

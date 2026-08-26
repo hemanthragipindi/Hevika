@@ -39,10 +39,14 @@ export const DashboardHeader = ({ onMenuClick }: DashboardHeaderProps) => {
 
   return (
     <header className="dashboard-header">
-      <div className="header-left">
+      <div className="header-left" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
         <button className="hamburger-btn" onClick={onMenuClick}>
           ☰
         </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <img src="/fevicon1.png" alt="Logo" style={{ height: '28px', width: '28px', borderRadius: '6px' }} />
+          <span style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)' }} className="mobile-only-logo">FinDash</span>
+        </div>
       </div>
 
       <div className="header-right">

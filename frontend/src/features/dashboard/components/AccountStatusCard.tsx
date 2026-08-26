@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import '../styles/dashboard.css';
 
 interface AccountStatusProps {
   profileComplete: boolean;
@@ -11,26 +10,28 @@ export const AccountStatusCard = ({ profileComplete, kycStatus }: AccountStatusP
   const getKycBadgeClass = (status: string) => {
     switch(status) {
       case 'Verified': return 'badge-success';
-      case 'Pending': return 'badge-pending';
+      case 'Pending': return 'badge-warning';
       case 'Not Submitted': return 'badge-error';
       default: return 'badge-error';
     }
   };
 
   return (
-    <div className="dashboard-card status-card">
-      <div className="card-title">Account Status</div>
+    <div className="card">
+      <div className="card-header">
+        <span className="card-title">Account Status</span>
+      </div>
       
-      <div className="status-list">
-        <div className="status-item">
-          <span className="status-label">Profile</span>
+      <div className="stack-v" style={{ marginBottom: '1.5rem', flex: 1 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem', backgroundColor: 'var(--bg-primary)', borderRadius: '6px', border: '1px solid var(--border)' }}>
+          <span style={{ fontWeight: 500 }}>Profile</span>
           <span className={`status-badge ${profileComplete ? 'badge-success' : 'badge-error'}`}>
             {profileComplete ? 'Complete' : 'Incomplete'}
           </span>
         </div>
         
-        <div className="status-item">
-          <span className="status-label">KYC</span>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem', backgroundColor: 'var(--bg-primary)', borderRadius: '6px', border: '1px solid var(--border)' }}>
+          <span style={{ fontWeight: 500 }}>KYC</span>
           <span className={`status-badge ${getKycBadgeClass(kycStatus)}`}>
             {kycStatus}
           </span>
@@ -38,7 +39,7 @@ export const AccountStatusCard = ({ profileComplete, kycStatus }: AccountStatusP
       </div>
       
       {(!profileComplete || kycStatus !== 'Verified') && (
-        <Link to="/profile" className="quick-action-btn" style={{ padding: '0.75rem' }}>
+        <Link to="/profile" className="btn btn-secondary btn-full-width">
           Complete Profile
         </Link>
       )}

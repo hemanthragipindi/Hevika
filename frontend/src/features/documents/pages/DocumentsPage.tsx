@@ -70,15 +70,15 @@ export const DocumentsPage: React.FC = () => {
   }
 
   return (
-    <div className="documents-page-container">
-      <div className="documents-header">
-        <h1>Documents</h1>
-        <p>Manage your identity and financial documents</p>
+    <div className="page-container">
+      <div className="section stack-v" style={{ gap: '0.5rem' }}>
+        <h1 className="section-title" style={{ margin: 0 }}>Documents</h1>
+        <p style={{ color: 'var(--text-secondary)', margin: 0 }}>Manage your identity and financial documents</p>
       </div>
 
       <VerificationSummary documents={documents} documentTypes={documentTypes} />
 
-      <div className="documents-content">
+      <div className="grid-responsive" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))' }}>
         <div>
           <DocumentUploader 
             documentTypes={documentTypes} 
@@ -87,19 +87,19 @@ export const DocumentsPage: React.FC = () => {
           />
         </div>
 
-        <div className="documents-list-container">
-          <div className="documents-list-header">
-            <h2>My Documents</h2>
+        <div className="stack-v">
+          <div className="section">
+            <h2 className="section-subtitle" style={{ margin: 0 }}>My Documents</h2>
           </div>
           
           {documents.length === 0 ? (
-            <div className="empty-state">
-              <div className="empty-icon">📂</div>
-              <h3>No Documents Yet</h3>
-              <p>Upload your first document using the form to get verified.</p>
+            <div className="card stack-v" style={{ alignItems: 'center', justifyContent: 'center', padding: '4rem 2rem', textAlign: 'center', border: '1px dashed var(--border)', background: 'transparent' }}>
+              <div style={{ fontSize: '3rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>📂</div>
+              <h3 style={{ fontSize: '1.25rem', color: 'var(--text-primary)', margin: '0 0 0.5rem 0' }}>No Documents Yet</h3>
+              <p style={{ color: 'var(--text-secondary)', margin: 0, maxWidth: '300px' }}>Upload your first document using the form to get verified.</p>
             </div>
           ) : (
-            <div className="documents-grid">
+            <div className="stack-v" style={{ gap: '16px' }}>
               {documents.map(doc => (
                 <DocumentCard 
                   key={doc.id} 

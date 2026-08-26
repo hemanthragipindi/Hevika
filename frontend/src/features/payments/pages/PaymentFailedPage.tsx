@@ -5,15 +5,15 @@ export const PaymentFailedPage: React.FC = () => {
   const navigate = useNavigate();
 
   return (
-    <div style={{ padding: '48px 24px', maxWidth: '400px', margin: '0 auto', textAlign: 'center' }}>
-      <div style={{ background: 'rgba(30, 41, 59, 0.5)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: '16px', padding: '48px 32px' }}>
-        <div style={{ color: '#ef4444', fontSize: '4rem', marginBottom: '24px' }}>×</div>
-        <h2 style={{ color: '#f8fafc', margin: '0 0 16px 0', fontSize: '1.5rem' }}>Payment Failed</h2>
-        <p style={{ color: '#94a3b8', margin: '0 0 32px 0' }}>We couldn't process your payment. Please try again.</p>
+    <div className="page-container stack-v" style={{ maxWidth: '400px', alignItems: 'center', justifyContent: 'center', minHeight: '60vh' }}>
+      <div className="card stack-v" style={{ alignItems: 'center', padding: '48px 32px', width: '100%', textAlign: 'center', borderColor: 'rgba(239, 68, 68, 0.2)' }}>
+        <div style={{ color: 'var(--error)', fontSize: '4rem', marginBottom: '24px' }}>×</div>
+        <h2 style={{ color: 'var(--text-primary)', margin: '0 0 16px 0', fontSize: '1.5rem' }}>Payment Failed</h2>
+        <p style={{ color: 'var(--text-secondary)', margin: '0 0 32px 0' }}>We couldn't process your payment. Please try again.</p>
         
         <button 
           onClick={() => navigate('/wallet/add-money')}
-          style={{ width: '100%', background: 'rgba(255, 255, 255, 0.1)', color: '#f8fafc', border: '1px solid rgba(255,255,255,0.2)', padding: '16px', borderRadius: '8px', fontWeight: 600, fontSize: '1.1rem', cursor: 'pointer' }}
+          className="btn btn-secondary btn-full-width"
         >
           Try Again
         </button>

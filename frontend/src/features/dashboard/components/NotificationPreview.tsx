@@ -1,17 +1,15 @@
-import '../styles/dashboard.css';
-
 export const NotificationPreview = () => {
   return (
-    <div className="dashboard-card notifications-card">
-      <div className="card-title">
-        <span>Notifications</span>
+    <div className="card">
+      <div className="card-header">
+        <span className="card-title">Notifications</span>
         <span>🔔</span>
       </div>
       
-      <div className="empty-state" style={{ padding: '1.5rem 0' }}>
-        <div className="empty-state-icon" style={{ fontSize: '1.5rem' }}>📭</div>
-        <h3 style={{ fontSize: '1rem' }}>No new notifications</h3>
-        <p style={{ fontSize: '0.875rem' }}>You're all caught up!</p>
+      <div className="stack-v" style={{ alignItems: 'center', justifyContent: 'center', padding: '1.5rem 0', textAlign: 'center', color: 'var(--text-secondary)' }}>
+        <div style={{ fontSize: '1.5rem', marginBottom: '1rem', opacity: 0.5 }}>📭</div>
+        <h3 style={{ fontSize: '1rem', color: 'var(--text-primary)', margin: '0 0 0.5rem 0' }}>No new notifications</h3>
+        <p style={{ fontSize: '0.875rem', margin: 0 }}>You're all caught up!</p>
       </div>
     </div>
   );

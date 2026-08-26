@@ -42,11 +42,11 @@ export const PaymentProcessingPage: React.FC = () => {
   }, [intentId, navigate]);
 
   return (
-    <div style={{ padding: '48px 24px', maxWidth: '400px', margin: '0 auto', textAlign: 'center' }}>
-      <div style={{ background: 'rgba(30, 41, 59, 0.5)', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '16px', padding: '48px 32px' }}>
-        <div className="spinner" style={{ margin: '0 auto 24px', width: '48px', height: '48px', border: '4px solid rgba(255,255,255,0.1)', borderTopColor: '#3b82f6', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
-        <h2 style={{ color: '#f8fafc', margin: '0 0 16px 0', fontSize: '1.25rem' }}>Processing ₹{amount}</h2>
-        <p style={{ color: '#94a3b8', margin: 0 }}>{status}</p>
+    <div className="page-container stack-v" style={{ maxWidth: '400px', alignItems: 'center', justifyContent: 'center', minHeight: '60vh' }}>
+      <div className="card stack-v" style={{ alignItems: 'center', padding: '48px 32px', width: '100%' }}>
+        <div className="spinner" style={{ margin: '0 auto 24px', width: '48px', height: '48px', border: '4px solid rgba(255,255,255,0.1)', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
+        <h2 style={{ color: 'var(--text-primary)', margin: '0 0 16px 0', fontSize: '1.25rem' }}>Processing ₹{amount}</h2>
+        <p style={{ color: 'var(--text-secondary)', margin: 0 }}>{status}</p>
         <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
       </div>
     </div>

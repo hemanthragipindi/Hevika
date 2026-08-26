@@ -97,15 +97,19 @@ export const DocumentUploader: React.FC<DocumentUploaderProps> = ({
   };
 
   return (
-    <div className="upload-section glass-panel">
-      <h2>Upload Document</h2>
+    <div className="card stack-v">
+      <h2 className="section-subtitle" style={{ margin: 0 }}>Upload Document</h2>
       
-      <div className="form-group">
-        <label>Document Type</label>
+      <div className="stack-v" style={{ gap: '0.5rem' }}>
+        <label style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>Document Type</label>
         <select 
           value={selectedType}
           onChange={(e) => setSelectedType(e.target.value)}
           disabled={isUploading}
+          style={{
+            padding: '0.75rem 1rem', background: 'var(--bg-tertiary)', border: '1px solid var(--border)',
+            borderRadius: 'var(--radius-md)', color: 'var(--text-primary)', fontSize: '1rem', outline: 'none'
+          }}
         >
           <option value="" disabled>Select document type</option>
           {documentTypes.map(type => (
@@ -138,7 +142,7 @@ export const DocumentUploader: React.FC<DocumentUploaderProps> = ({
           <span className="dropzone-sub" style={{ marginTop: '0.5rem' }}>PDF, JPG, PNG (Max 10MB)</span>
         </div>
       ) : (
-        <div className="file-selected">
+        <div className="file-selected" style={{ background: 'var(--bg-tertiary)', border: '1px solid var(--border)' }}>
           <div className="file-info">
             <div className="document-icon">📄</div>
             <div>
@@ -152,10 +156,10 @@ export const DocumentUploader: React.FC<DocumentUploaderProps> = ({
         </div>
       )}
 
-      {error && <div className="upload-error">{error}</div>}
+      {error && <div className="upload-error" style={{ background: 'rgba(239, 68, 68, 0.1)', color: 'var(--error)' }}>{error}</div>}
 
       <button 
-        className="upload-button"
+        className="btn btn-primary btn-full-width"
         onClick={handleUploadSubmit}
         disabled={!selectedFile || !selectedType || isUploading}
       >
