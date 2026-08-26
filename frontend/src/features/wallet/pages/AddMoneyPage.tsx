@@ -40,7 +40,6 @@ export const AddMoneyPage: React.FC = () => {
   };
 
   return (
-  return (
     <div className="page-container" style={{ maxWidth: '600px' }}>
       <button onClick={() => navigate('/wallet')} style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '8px', padding: 0 }}>
         ← Back to Wallet

@@ -21,7 +21,6 @@ export const SettingsPage: React.FC = () => {
   };
 
   return (
-  return (
     <div className="page-container">
       <div className="section stack-v" style={{ gap: '0.5rem' }}>
         <h1 className="section-title" style={{ margin: 0 }}>Settings</h1>

@@ -11,3 +11,4 @@ cryptography
 websockets
 boto3
 firebase-admin
+email-validator
