@@ -6,6 +6,7 @@ import { AppLayout } from '../layouts/AppLayout';
 import DashboardPage from '../features/dashboard/pages/DashboardPage';
 import { PlaceholderPage } from '../components/common/PlaceholderPage';
 import { DocumentsPage } from '../features/documents/pages/DocumentsPage';
+import { KycDocumentsPage } from '../features/kyc/pages/KycDocumentsPage';
 import { MyAccountPage } from '../features/account/pages/MyAccountPage';
 import { ProfilePage } from '../features/account/pages/ProfilePage';
 import { LoanApplicationPage } from '../features/loanApplication/pages/LoanApplicationPage';
@@ -104,6 +105,10 @@ export const router = createBrowserRouter([
           {
             path: '/documents',
             element: <DocumentsPage />,
+          },
+          {
+            path: '/kyc',
+            element: <KycDocumentsPage />,
           },
           {
             path: '/support',

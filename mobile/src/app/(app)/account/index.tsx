@@ -70,6 +70,12 @@ export default function AccountScreen() {
           />
           <View style={styles.divider} />
           <NavItem
+            icon="shield-checkmark-outline"
+            title="Complete KYC"
+            onPress={() => router.push('/(app)/kyc/documents')}
+          />
+          <View style={styles.divider} />
+          <NavItem
             icon="document-text-outline"
             title="My Documents"
             onPress={() => router.push('/(app)/documents')}

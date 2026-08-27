@@ -38,7 +38,7 @@ export const ProfilePage: React.FC = () => {
               <input 
                 type="text" 
                 className="form-input" 
-                defaultValue="Fintech" 
+                defaultValue="" 
                 disabled 
                 style={{ background: 'rgba(255, 255, 255, 0.05)', border: '1px solid var(--border)', padding: '0.75rem', borderRadius: 'var(--radius-md)', color: 'var(--text-primary)' }}
               />
@@ -49,7 +49,7 @@ export const ProfilePage: React.FC = () => {
               <input 
                 type="text" 
                 className="form-input" 
-                defaultValue="User" 
+                defaultValue="" 
                 disabled 
                 style={{ background: 'rgba(255, 255, 255, 0.05)', border: '1px solid var(--border)', padding: '0.75rem', borderRadius: 'var(--radius-md)', color: 'var(--text-primary)' }}
               />
@@ -71,7 +71,7 @@ export const ProfilePage: React.FC = () => {
               <input 
                 type="tel" 
                 className="form-input" 
-                placeholder="+1 (555) 000-0000" 
+                placeholder="" 
                 disabled 
                 style={{ background: 'rgba(255, 255, 255, 0.05)', border: '1px solid var(--border)', padding: '0.75rem', borderRadius: 'var(--radius-md)', color: 'var(--text-primary)' }}
               />

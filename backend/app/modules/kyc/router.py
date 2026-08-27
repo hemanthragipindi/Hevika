@@ -20,7 +20,7 @@ async def get_my_kyc(
     """Get all KYC records for the current user."""
     return await kyc_service.get_user_kyc_records(current_user.id)
 
-@router.post("/verify", response_model=KycRecordResponse)
+@router.post("/submit", response_model=KycRecordResponse)
 async def submit_for_verification(
     request: KycVerificationRequest,
     current_user: User = Depends(get_current_user),

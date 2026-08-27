@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { useAuthStore } from '../../../store/authStore';
 import '../styles/account.css';
 
@@ -24,9 +25,14 @@ export const MyAccountPage: React.FC = () => {
                 <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: 'rgba(59, 130, 246, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(59, 130, 246, 0.4)', fontSize: '2rem' }}>
                   <span>👤</span>
                 </div>
-                <div className="stack-v" style={{ gap: '2px' }}>
-                  <h3 style={{ fontSize: '1.25rem', fontWeight: 600, margin: 0, color: 'var(--text-primary)' }}>{user.email}</h3>
-                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', fontFamily: 'monospace', margin: 0 }}>ID: {user.id.substring(0, 8)}...</p>
+                <div className="stack-v" style={{ gap: '6px' }}>
+                  <div className="stack-v" style={{ gap: '2px' }}>
+                    <h3 style={{ fontSize: '1.25rem', fontWeight: 600, margin: 0, color: 'var(--text-primary)' }}>{user.email}</h3>
+                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', fontFamily: 'monospace', margin: 0 }}>ID: {user.id.substring(0, 8)}...</p>
+                  </div>
+                  <Link to="/kyc" className="btn btn-primary" style={{ padding: '0.25rem 0.75rem', fontSize: '0.875rem', width: 'fit-content' }}>
+                    Complete KYC
+                  </Link>
                 </div>
               </div>
             </div>

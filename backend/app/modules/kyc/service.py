@@ -54,30 +54,30 @@ class KycService:
                 uow.session.add(provider)
                 await uow.session.flush()
                 
-            # Create attempt
+            # Create attempt (we can leave this for history tracking, or skip it. Let's just create a basic submission attempt)
             attempt = KycVerificationAttempt(
                 id=uuid.uuid4(),
                 kyc_record_id=record.id,
                 provider_id=provider.id,
-                reference_id=f"mock_{uuid.uuid4()}",
-                status="VERIFIED",
-                raw_request={"mock": True},
-                raw_response={"status": "VERIFIED"},
+                reference_id=f"submission_{uuid.uuid4()}",
+                status="SUBMITTED",
+                raw_request={"action": "submit_for_review"},
+                raw_response={"status": "UNDER_REVIEW"},
             )
             uow.session.add(attempt)
             
-            # Update record to VERIFIED (Mock behavior)
-            record.status = "VERIFIED"
-            record.verified_at = datetime.now(timezone.utc)
+            # Update record to UNDER_REVIEW
+            record.status = "UNDER_REVIEW"
+            # we do not set verified_at yet
             
             # Add history
             history = KycVerificationHistory(
                 id=uuid.uuid4(),
                 kyc_record_id=record.id,
                 previous_status=previous_status,
-                new_status="VERIFIED",
+                new_status="UNDER_REVIEW",
                 changed_by=user_id,
-                reason="Mock Auto-Verification"
+                reason="Submitted for Review"
             )
             uow.session.add(history)
             
