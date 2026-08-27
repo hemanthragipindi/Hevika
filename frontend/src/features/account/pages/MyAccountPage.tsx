@@ -17,7 +17,7 @@ export const MyAccountPage: React.FC = () => {
       <div className="grid-responsive" style={{ gridTemplateColumns: '1fr' }}>
         {/* Top Row: Profile & Overview */}
         <div className="card">
-          <div className="grid-responsive" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '2rem' }}>
+          <div className="grid-responsive" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '2rem' }}>
             <div className="stack-v">
               <h2 className="section-subtitle">Profile</h2>
               <div className="stack-h" style={{ alignItems: 'center' }}>
@@ -57,28 +57,28 @@ export const MyAccountPage: React.FC = () => {
 
         <div className="grid-responsive">
           {/* Security Column */}
-          <div className="card stack-v">
+          <div className="card stack-v grid-col-6">
             <h2 className="section-subtitle">Security</h2>
             
             <div className="stack-v">
-              <div className="stack-h" style={{ justifyContent: 'space-between', padding: '12px', background: 'var(--bg-tertiary)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', opacity: 0.7 }}>
-                <div className="stack-v" style={{ gap: '2px' }}>
+              <div className="stack-h" style={{ justifyContent: 'space-between', padding: '12px', background: 'var(--bg-tertiary)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', opacity: 0.7, flexWrap: 'wrap' }}>
+                <div className="stack-v" style={{ gap: '2px', minWidth: '150px' }}>
                   <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 500, color: 'var(--text-primary)' }}>Change Password</h4>
                   <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Update your login password</p>
                 </div>
                 <div className="status-badge badge-neutral">Coming Soon</div>
               </div>
 
-              <div className="stack-h" style={{ justifyContent: 'space-between', padding: '12px', background: 'var(--bg-tertiary)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', opacity: 0.7 }}>
-                <div className="stack-v" style={{ gap: '2px' }}>
+              <div className="stack-h" style={{ justifyContent: 'space-between', padding: '12px', background: 'var(--bg-tertiary)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', opacity: 0.7, flexWrap: 'wrap' }}>
+                <div className="stack-v" style={{ gap: '2px', minWidth: '150px' }}>
                   <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 500, color: 'var(--text-primary)' }}>Two-Factor Authentication</h4>
                   <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Add an additional layer of security</p>
                 </div>
                 <div className="status-badge badge-neutral">Coming Soon</div>
               </div>
 
-              <div className="stack-h" style={{ justifyContent: 'space-between', padding: '12px', background: 'var(--bg-tertiary)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', opacity: 0.7 }}>
-                <div className="stack-v" style={{ gap: '2px' }}>
+              <div className="stack-h" style={{ justifyContent: 'space-between', padding: '12px', background: 'var(--bg-tertiary)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', opacity: 0.7, flexWrap: 'wrap' }}>
+                <div className="stack-v" style={{ gap: '2px', minWidth: '150px' }}>
                   <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 500, color: 'var(--text-primary)' }}>Active Sessions</h4>
                   <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Manage devices currently logged in</p>
                 </div>
@@ -88,12 +88,12 @@ export const MyAccountPage: React.FC = () => {
           </div>
 
           {/* Preferences Column */}
-          <div className="card stack-v">
+          <div className="card stack-v grid-col-6">
             <h2 className="section-subtitle">Preferences</h2>
             
             <div className="stack-v">
-              <div className="stack-h" style={{ justifyContent: 'space-between', padding: '12px', background: 'var(--bg-tertiary)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)' }}>
-                <div className="stack-v" style={{ gap: '2px' }}>
+              <div className="stack-h" style={{ justifyContent: 'space-between', padding: '12px', background: 'var(--bg-tertiary)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', flexWrap: 'wrap' }}>
+                <div className="stack-v" style={{ gap: '2px', minWidth: '150px' }}>
                   <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 500, color: 'var(--text-primary)' }}>Transaction Notifications</h4>
                   <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Receive alerts for account activity</p>
                 </div>
@@ -102,8 +102,8 @@ export const MyAccountPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="stack-h" style={{ justifyContent: 'space-between', padding: '12px', background: 'var(--bg-tertiary)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)' }}>
-                <div className="stack-v" style={{ gap: '2px' }}>
+              <div className="stack-h" style={{ justifyContent: 'space-between', padding: '12px', background: 'var(--bg-tertiary)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', flexWrap: 'wrap' }}>
+                <div className="stack-v" style={{ gap: '2px', minWidth: '150px' }}>
                   <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 500, color: 'var(--text-primary)' }}>Email Notifications</h4>
                   <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Receive marketing and product updates</p>
                 </div>

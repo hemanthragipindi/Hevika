@@ -270,6 +270,10 @@ export const SettingsPage: React.FC = () => {
           .grid-responsive {
             grid-template-columns: 250px 1fr !important;
           }
+          .settings-sidebar-wrapper {
+            position: sticky;
+            top: 2rem;
+          }
         }
         @media (max-width: 767px) {
           .settings-sidebar-wrapper {

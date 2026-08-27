@@ -32,7 +32,7 @@ export const ProfilePage: React.FC = () => {
           <div className="top-row-divider" style={{ margin: '2rem 0' }}></div>
 
           <h3 className="section-title">Personal Details</h3>
-          <form className="profile-form" style={{ display: 'grid', gap: '1.5rem', gridTemplateColumns: '1fr 1fr' }}>
+          <form className="profile-form" style={{ display: 'grid', gap: '1.5rem', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 250px), 1fr))' }}>
             <div className="form-group" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               <label style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>First Name</label>
               <input 

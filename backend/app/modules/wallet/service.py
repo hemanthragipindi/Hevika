@@ -12,12 +12,17 @@ class WalletService:
         self.uow = uow
 
     async def get_wallet(self, user_id: uuid.UUID) -> Wallet:
+        from sqlalchemy.exc import IntegrityError
         async with self.uow:
             wallet = await self.uow.wallets.get_by_user_id(user_id)
             if not wallet:
-                wallet = Wallet(user_id=user_id)
-                self.uow.session.add(wallet)
-                await self.uow.commit()
+                try:
+                    wallet = Wallet(user_id=user_id)
+                    self.uow.session.add(wallet)
+                    await self.uow.commit()
+                except IntegrityError:
+                    await self.uow.session.rollback()
+                    wallet = await self.uow.wallets.get_by_user_id(user_id)
             return wallet
 
     async def get_transactions(self, user_id: uuid.UUID) -> List[WalletTransaction]:
