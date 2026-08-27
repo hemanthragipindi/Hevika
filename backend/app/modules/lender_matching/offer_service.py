@@ -147,6 +147,22 @@ class LoanOfferService:
                     new_values={"status": "PENDING", "loan_amount": str(offer.loan_amount)},
                 )
                 
+                # Fetch app for user_id to notify
+                app = await self.uow.loan_applications.get(match.application_id)
+                if app:
+                    from app.modules.notifications.service import NotificationService
+                    NotificationService.create_notification(
+                        db=self.uow.session,
+                        user_id=app.user_id,
+                        type="OFFER_RECEIVED",
+                        title="New Loan Offer",
+                        message=f"You have received a new loan offer of ₹{offer.loan_amount} from the lender.",
+                        entity_type="loan_offer",
+                        entity_id=offer.id,
+                        metadata_data={"amount": str(offer.loan_amount), "match_id": str(match.id)},
+                        deduplication_key=f"offer_{offer.id}"
+                    )
+                
                 await self.uow.commit()
                 return match
 

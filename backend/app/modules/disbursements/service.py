@@ -83,6 +83,20 @@ class DisbursementService:
                 entity_id=loan_account.id,
                 new_values={"status": "ACTIVE", "account_number": loan_account.account_number, "principal_amount": str(loan_account.principal_amount)},
             )
+            
+            # Notification outbox
+            from app.modules.notifications.service import NotificationService
+            NotificationService.create_notification(
+                db=self.uow.session,
+                user_id=app.user_id,
+                type="DISBURSEMENT_COMPLETED",
+                title="Loan Disbursed",
+                message=f"Your loan of ₹{disbursement.amount} has been disbursed to your wallet.",
+                entity_type="disbursement",
+                entity_id=disbursement.id,
+                metadata_data={"amount": str(disbursement.amount), "account_id": str(loan_account.id)},
+                deduplication_key=f"disb_{disbursement.id}"
+            )
 
             await self.uow.commit()
             return disbursement

@@ -42,6 +42,8 @@ class PushTokenRequest(BaseModel):
     token: str
     platform: str
     device_name: Optional[str] = None
+    device_id: Optional[str] = None
+    app_version: Optional[str] = None
 
 class PushTokenResponse(BaseModel):
     token: str

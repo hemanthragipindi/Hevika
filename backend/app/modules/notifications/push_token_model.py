@@ -31,6 +31,8 @@ class PushToken(Base, UUIDModel, TimestampMixin):
     token: Mapped[str] = mapped_column(String, nullable=False, unique=True)
     platform: Mapped[str] = mapped_column(String, nullable=False) # e.g., 'WEB', 'ANDROID', 'IOS'
     device_name: Mapped[str | None] = mapped_column(String, nullable=True)
+    device_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    app_version: Mapped[str | None] = mapped_column(String, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     
     last_seen_at: Mapped[datetime] = mapped_column(

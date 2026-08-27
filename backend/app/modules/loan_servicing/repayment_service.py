@@ -23,7 +23,7 @@ class RepaymentService:
                 return existing_repayment # Already processed
             
             # 2. Validate ACTIVE account
-            account = await self.uow.loan_accounts.get_by_id(account_id)
+            account = await self.uow.loan_accounts.get(account_id)
             if not account or account.status != "ACTIVE":
                 raise ValidationException("Cannot process payment for non-active account")
 
@@ -79,10 +79,21 @@ class RepaymentService:
             # Close loan if paid off
             if account.outstanding_principal == Decimal("0") and account.outstanding_interest == Decimal("0"):
                 account.status = "CLOSED"
+                
+            # 6. Notifications (Outbox pattern)
+            from app.modules.notifications.service import NotificationService
+            NotificationService.create_notification(
+                db=self.uow.session,
+                user_id=account.user_id,
+                type="PAYMENT_COMPLETED",
+                title="Payment Received",
+                message=f"We have successfully received your payment of ₹{amount}.",
+                entity_type="repayment",
+                entity_id=repayment.id,
+                metadata_data={"amount": str(amount), "account_id": str(account.id)},
+                deduplication_key=f"payment_{transaction_ref}"
+            )
 
             await self.uow.commit()
-            
-            # 6. Notifications (Mocked via event logger or internal call)
-            # NotificationService.trigger("PAYMENT_RECEIVED", ...)
             
             return repayment

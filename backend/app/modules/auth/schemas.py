@@ -13,6 +13,14 @@ class TokenResponse(BaseModel):
 class RefreshRequest(BaseModel):
     pass
 
+class MobileTokenResponse(BaseModel):
+    access_token: str
+    refresh_token: str
+    token_type: str = "Bearer"
+
+class MobileRefreshRequest(BaseModel):
+    refresh_token: str
+
 class RegisterRequest(BaseModel):
     email: EmailStr
     password: str

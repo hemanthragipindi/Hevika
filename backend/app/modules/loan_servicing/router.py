@@ -31,7 +31,7 @@ async def get_repayment_schedule(
     Borrower views their repayment schedule.
     """
     async with uow:
-        account = await uow.loan_accounts.get_by_id(account_id)
+        account = await uow.loan_accounts.get(account_id)
         if not account or account.user_id != current_user.id:
             raise NotFoundException("Loan account not found")
         

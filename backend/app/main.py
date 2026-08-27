@@ -5,12 +5,20 @@ from app.core.exception_handlers import add_exception_handlers
 
 from contextlib import asynccontextmanager
 from app.core.firebase import initialize_firebase
+from app.modules.notifications.dispatcher import dispatcher
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Initialize Firebase Admin SDK
     initialize_firebase()
+    
+    # Start background task workers
+    dispatcher.start()
+    
     yield
+    
+    # Shutdown background workers
+    dispatcher.stop()
 
 app = FastAPI(
     title="Fintech Backend API",

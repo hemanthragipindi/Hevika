@@ -152,7 +152,9 @@ async def register_push_token(
             user_id=current_user.id,
             token=request.token,
             platform=request.platform,
-            device_name=request.device_name
+            device_name=request.device_name,
+            device_id=request.device_id,
+            app_version=request.app_version
         )
         # Convert to response schema
         response = PushTokenResponse.model_validate(token_record)

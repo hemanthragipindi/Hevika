@@ -1,9 +1,18 @@
-from fastapi import APIRouter, Depends, status, Response, Request, HTTPException
-from app.modules.auth.schemas import RegisterRequest, LoginRequest, TokenResponse, RefreshRequest, UserMeResponse
+from fastapi import APIRouter, Depends, Header, status, Response, Request, HTTPException
+from typing import Optional
+from app.modules.auth.schemas import (
+    RegisterRequest, LoginRequest, TokenResponse, RefreshRequest,
+    MobileTokenResponse, MobileRefreshRequest, UserMeResponse
+)
 from app.modules.auth.service import AuthService
 from app.api.dependencies import get_uow
 from app.db.unit_of_work import UnitOfWork
 from app.core.config import settings
+
+
+def _is_mobile(client_type: Optional[str]) -> bool:
+    return client_type is not None and client_type.lower() == "mobile"
+
 
 def set_refresh_cookie(response: Response, refresh_token: str):
     response.set_cookie(
@@ -24,27 +33,68 @@ def get_auth_service(uow: UnitOfWork = Depends(get_uow)) -> AuthService:
 async def register(req: RegisterRequest, auth_service: AuthService = Depends(get_auth_service)):
     return await auth_service.register(req)
 
-@router.post("/login", response_model=TokenResponse)
-async def login(req: LoginRequest, response: Response, auth_service: AuthService = Depends(get_auth_service)):
+@router.post("/login")
+async def login(
+    req: LoginRequest,
+    response: Response,
+    auth_service: AuthService = Depends(get_auth_service),
+    x_client_type: Optional[str] = Header(None),
+):
     access_token, refresh_token = await auth_service.login(req)
-    set_refresh_cookie(response, refresh_token)
-    return TokenResponse(access_token=access_token)
 
-@router.post("/refresh", response_model=TokenResponse)
-async def refresh(request: Request, response: Response, auth_service: AuthService = Depends(get_auth_service)):
-    refresh_token = request.cookies.get("refresh_token")
-    if not refresh_token:
-        raise HTTPException(status_code=401, detail="Refresh token missing")
+    if _is_mobile(x_client_type):
+        # Mobile: return both tokens in JSON body (no cookie)
+        return MobileTokenResponse(access_token=access_token, refresh_token=refresh_token)
+    else:
+        # Web: refresh token goes in HttpOnly cookie
+        set_refresh_cookie(response, refresh_token)
+        return TokenResponse(access_token=access_token)
+
+@router.post("/refresh")
+async def refresh(
+    request: Request,
+    response: Response,
+    auth_service: AuthService = Depends(get_auth_service),
+    x_client_type: Optional[str] = Header(None),
+    body: Optional[MobileRefreshRequest] = None,
+):
+    if _is_mobile(x_client_type):
+        # Mobile: refresh token comes from the request body
+        if not body or not body.refresh_token:
+            raise HTTPException(status_code=401, detail="Refresh token missing")
+        refresh_token = body.refresh_token
+    else:
+        # Web: refresh token comes from HttpOnly cookie
+        refresh_token = request.cookies.get("refresh_token")
+        if not refresh_token:
+            raise HTTPException(status_code=401, detail="Refresh token missing")
+
     access_token, new_refresh_token = await auth_service.refresh_token(refresh_token)
-    set_refresh_cookie(response, new_refresh_token)
-    return TokenResponse(access_token=access_token)
+
+    if _is_mobile(x_client_type):
+        return MobileTokenResponse(access_token=access_token, refresh_token=new_refresh_token)
+    else:
+        set_refresh_cookie(response, new_refresh_token)
+        return TokenResponse(access_token=access_token)
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-async def logout(request: Request, response: Response, auth_service: AuthService = Depends(get_auth_service)):
-    refresh_token = request.cookies.get("refresh_token")
-    if refresh_token:
-        await auth_service.logout(refresh_token)
-    response.delete_cookie("refresh_token")
+async def logout(
+    request: Request,
+    response: Response,
+    auth_service: AuthService = Depends(get_auth_service),
+    x_client_type: Optional[str] = Header(None),
+    body: Optional[MobileRefreshRequest] = None,
+):
+    if _is_mobile(x_client_type):
+        # Mobile: refresh token from request body
+        if body and body.refresh_token:
+            await auth_service.logout(body.refresh_token)
+    else:
+        # Web: refresh token from cookie
+        refresh_token = request.cookies.get("refresh_token")
+        if refresh_token:
+            await auth_service.logout(refresh_token)
+        response.delete_cookie("refresh_token")
 
 from app.api.auth_deps import get_current_user
 from app.modules.auth.model import User

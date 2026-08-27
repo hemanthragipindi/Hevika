@@ -26,7 +26,7 @@ async def setup_lender_product():
         product_code = f"TEST_PROD_{uuid.uuid4().hex[:8]}"
         await db.execute(text("""
             INSERT INTO loan_products (id, code, category, name, min_amount, max_amount, min_tenure, max_tenure, status, created_at, updated_at, version) 
-            VALUES (:id, :code, 'PERSONAL', 'Test Loan', 1000, 10000, 6, 36, 'ACTIVE', now(), now(), 1)
+            VALUES (:id, :code, 'PERSONAL', 'Test Loan', 1000, 50000, 2, 36, 'ACTIVE', now(), now(), 1)
         """), {"id": product_id, "code": product_code})
         
         await db.execute(text("""

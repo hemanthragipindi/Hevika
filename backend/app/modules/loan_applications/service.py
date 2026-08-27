@@ -186,6 +186,20 @@ class LoanApplicationService:
                     actor_role="BORROWER",
                     new_values=metadata,
                 )
+                
+                # Notification outbox
+                from app.modules.notifications.service import NotificationService
+                NotificationService.create_notification(
+                    db=self.uow.session,
+                    user_id=user_id,
+                    type="APPLICATION_ELIGIBILITY_FAILED",
+                    title="Eligibility Failed",
+                    message="Unfortunately, your loan application did not meet our eligibility criteria.",
+                    entity_type="loan_application",
+                    entity_id=app.id,
+                    metadata_data=metadata,
+                    deduplication_key=f"eligibility_fail_{app.id}"
+                )
 
             await self.uow.commit()
             return app

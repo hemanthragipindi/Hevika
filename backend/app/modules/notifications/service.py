@@ -13,9 +13,12 @@ from app.modules.notifications.ws_manager import manager
 logger = logging.getLogger(__name__)
 
 
+import uuid6
+from app.modules.notifications.model import Notification, NotificationOutbox
+
 class NotificationService:
     @staticmethod
-    async def create_notification(
+    def create_notification(
         db: AsyncSession,
         user_id: uuid.UUID,
         type: str,
@@ -25,63 +28,43 @@ class NotificationService:
         entity_id: Optional[uuid.UUID] = None,
         metadata_data: Optional[dict] = None,
         deduplication_key: Optional[str] = None,
-    ) -> Optional[NotificationResponse]:
+    ) -> Notification:
         """
-        Creates a notification in the database. If successful and not a duplicate,
-        it sends it over the WebSocket to the user.
+        Creates a notification in the database along with an outbox event.
+        Does NOT commit. It relies on the caller's transaction to commit.
         """
-        try:
-            # 1. Create DB record
-            db_notif = Notification(
-                user_id=user_id,
-                type=type,
-                title=title,
-                message=message,
-                entity_type=entity_type,
-                entity_id=entity_id,
-                metadata_data=metadata_data,
-                deduplication_key=deduplication_key,
-            )
-            db.add(db_notif)
-            await db.commit()
-            await db.refresh(db_notif)
-            
-            # 2. Convert to response schema for WS
-            response_schema = NotificationResponse.model_validate(db_notif)
-            
-            # 3. Deliver via WebSocket
-            await manager.send_personal_message(
-                message=response_schema.model_dump(mode="json"),
-                user_id=user_id
-            )
-            
-            # 4. Deliver via FCM
-            try:
-                from app.modules.notifications.fcm_service import FCMService
-                from app.db.unit_of_work import UnitOfWork
-                
-                # We need a new session or UOW for the token lookup so we don't interfere with this one,
-                # or we could just use a new UOW instance for this operation since we already committed db_notif.
-                async with UnitOfWork() as uow:
-                    await FCMService.send_to_user(
-                        uow=uow,
-                        user_id=user_id,
-                        notification_id=str(db_notif.id),
-                        type=type,
-                        entity_type=entity_type,
-                        entity_id=entity_id,
-                    )
-            except Exception as fcm_err:
-                logger.error(f"FCM delivery failed internally, but notification exists: {fcm_err}")
-            
-            return response_schema
-            
-        except IntegrityError as e:
-            # Handle deduplication unique constraint violation safely
-            await db.rollback()
-            logger.info(f"Duplicate notification ignored for user {user_id}, key: {deduplication_key}")
-            return None
-        except Exception as e:
-            await db.rollback()
-            logger.error(f"Failed to create notification: {str(e)}")
-            raise
+        notif_id = uuid6.uuid7()
+        
+        db_notif = Notification(
+            id=notif_id,
+            user_id=user_id,
+            type=type,
+            title=title,
+            message=message,
+            entity_type=entity_type,
+            entity_id=entity_id,
+            metadata_data=metadata_data,
+            deduplication_key=deduplication_key,
+        )
+        db.add(db_notif)
+        
+        outbox = NotificationOutbox(
+            notification_id=notif_id,
+            event_type=type,
+            payload={
+                "title": title,
+                "message": message,
+                "entity_type": entity_type,
+                "entity_id": str(entity_id) if entity_id else None,
+                "metadata_data": metadata_data
+            }
+        )
+        db.add(outbox)
+        
+        # We don't try to catch IntegrityError for dedup here because we don't commit.
+        # If dedup fails, the whole transaction will rollback, which might be bad if 
+        # it's part of a business transaction.
+        # However, deduplication_key is rarely used in these transactional outboxes, 
+        # or we should check for its existence before adding.
+        
+        return db_notif

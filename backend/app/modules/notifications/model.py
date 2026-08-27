@@ -1,8 +1,10 @@
 from typing import TYPE_CHECKING
 import uuid
+from datetime import datetime
 
 from sqlalchemy import (
     Boolean,
+    DateTime,
     ForeignKey,
     Index,
     String,
@@ -41,5 +43,20 @@ class Notification(Base, UUIDModel, TimestampMixin):
 
     # Relationships
     user: Mapped["User"] = relationship("User", back_populates="notifications")
+
+class NotificationOutbox(Base, UUIDModel, TimestampMixin):
+    __tablename__ = "notification_outbox"
+    
+    notification_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("notifications.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    event_type: Mapped[str] = mapped_column(String, nullable=False)
+    payload: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    status: Mapped[str] = mapped_column(String, default="PENDING", nullable=False, index=True) # PENDING, PROCESSED, FAILED
+    
+    attempt_count: Mapped[int] = mapped_column(default=0, nullable=False)
+    next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 from app.modules.notifications.push_token_model import PushToken

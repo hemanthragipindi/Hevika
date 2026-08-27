@@ -23,7 +23,9 @@ class PushTokenRepository:
         user_id: uuid.UUID, 
         token: str, 
         platform: str, 
-        device_name: str | None = None
+        device_name: str | None = None,
+        device_id: str | None = None,
+        app_version: str | None = None
     ) -> PushToken:
         # Check if token exists
         stmt = select(PushToken).where(PushToken.token == token)
@@ -37,6 +39,8 @@ class PushTokenRepository:
             push_token.last_seen_at = datetime.now(timezone.utc)
             push_token.platform = platform
             push_token.device_name = device_name
+            push_token.device_id = device_id
+            push_token.app_version = app_version
         else:
             # Create new token
             push_token = PushToken(
@@ -44,6 +48,8 @@ class PushTokenRepository:
                 token=token,
                 platform=platform,
                 device_name=device_name,
+                device_id=device_id,
+                app_version=app_version,
                 is_active=True,
             )
             self.session.add(push_token)
