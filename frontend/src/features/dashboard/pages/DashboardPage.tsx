@@ -114,7 +114,13 @@ export default function DashboardPage() {
             <LoanOverviewCard status={loan?.status || 'NO_LOAN'} />
           </div>
           <div className="grid-col-12">
-            <QuickActions />
+            {user?.kyc_status === 'PENDING' && (
+              <div style={{ padding: '1rem', backgroundColor: 'rgba(245, 158, 11, 0.1)', color: '#f59e0b', borderRadius: '8px', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <span style={{ fontSize: '1.25rem' }}>⏳</span>
+                <span><strong>KYC Under Review:</strong> Your documents are being verified. Some features are temporarily disabled.</span>
+              </div>
+            )}
+            <QuickActions kycStatus={user?.kyc_status} />
           </div>
           <div className="grid-col-8">
             <RecentTransactions transactions={transactions} />

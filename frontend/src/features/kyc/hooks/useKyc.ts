@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { kycApi, KycRecordResponse, KycVerificationRequest } from '../services/kycApi';
+import { kycApi, KycRecordResponse, KycDocumentRequest } from '../services/kycApi';
 
 export function useMyKyc() {
   const [data, setData] = useState<KycRecordResponse[] | null>(null);
@@ -27,13 +27,28 @@ export function useMyKyc() {
   return { data, isLoading, error, refetch: fetchKyc };
 }
 
-export function useSubmitKyc() {
+export function useSubmitDocument() {
   const [isPending, setIsPending] = useState(false);
 
-  const mutateAsync = async (requestData: KycVerificationRequest) => {
+  const mutateAsync = async (requestData: KycDocumentRequest) => {
     setIsPending(true);
     try {
-      return await kycApi.submitKyc(requestData);
+      return await kycApi.submitDocument(requestData);
+    } finally {
+      setIsPending(false);
+    }
+  };
+
+  return { mutateAsync, isPending };
+}
+
+export function useSubmitKycPackage() {
+  const [isPending, setIsPending] = useState(false);
+
+  const mutateAsync = async () => {
+    setIsPending(true);
+    try {
+      return await kycApi.submitKyc();
     } finally {
       setIsPending(false);
     }

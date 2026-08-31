@@ -20,6 +20,7 @@ class UserProfile(Base, UUIDModel, TimestampMixin, VersionMixin):
     last_name: Mapped[str] = mapped_column(String, nullable=False)
     dob: Mapped[date | None] = mapped_column(Date, nullable=True)
     gender: Mapped[str | None] = mapped_column(String, nullable=True)
+    kyc_status: Mapped[str] = mapped_column(String, default="NONE", nullable=False)
     metadata_: Mapped[dict | None] = mapped_column("metadata", JSONB, nullable=True)
     
     user: Mapped["User"] = relationship("User", back_populates="profile")

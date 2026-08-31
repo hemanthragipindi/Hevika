@@ -17,6 +17,7 @@ import app.modules.auth.model
 import app.modules.users.model
 import app.modules.documents.model
 import app.modules.kyc.model
+import app.modules.credit.model
 import app.modules.lenders.model
 import app.modules.loan_products.model
 import app.modules.loan_applications.model  # noqa

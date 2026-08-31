@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from app.db.unit_of_work import UnitOfWork
 from app.modules.auth.model import User
 from app.api.auth_deps import get_current_user
-from app.modules.kyc.schemas import KycRecordResponse, KycVerificationRequest
+from app.modules.kyc.schemas import KycRecordResponse, KycDocumentRequest
 from app.modules.kyc.service import KycService
 
 router = APIRouter(prefix="/kyc", tags=["KYC"])
@@ -20,11 +20,19 @@ async def get_my_kyc(
     """Get all KYC records for the current user."""
     return await kyc_service.get_user_kyc_records(current_user.id)
 
-@router.post("/submit", response_model=KycRecordResponse)
-async def submit_for_verification(
-    request: KycVerificationRequest,
+@router.post("/documents", response_model=KycRecordResponse)
+async def submit_document(
+    request: KycDocumentRequest,
     current_user: User = Depends(get_current_user),
     kyc_service: KycService = Depends(get_kyc_service)
 ):
-    """Submit a document for KYC verification."""
-    return await kyc_service.submit_for_verification(current_user.id, request)
+    """Upload a document for KYC verification."""
+    return await kyc_service.submit_document(current_user.id, request)
+
+@router.post("/submit")
+async def submit_kyc(
+    current_user: User = Depends(get_current_user),
+    kyc_service: KycService = Depends(get_kyc_service)
+):
+    """Submit the entire KYC package for final review."""
+    return await kyc_service.submit_kyc(current_user.id)

@@ -33,7 +33,9 @@ async def get_current_user(
         # But get_by_id_or_404 uses standard get() which will trigger selectinload for roles.
         stmt = select(User).options(
             selectinload(User.roles),
-            selectinload(User.lender_associations)
+            selectinload(User.lender_associations),
+            selectinload(User.kyc_records),
+            selectinload(User.profile)
         ).where(User.id == user_id)
         
         result = await uow.session.execute(stmt)
@@ -75,3 +77,33 @@ async def get_current_lender_id(current_user: User = Depends(get_current_user)) 
     # If multiple lenders are supported per user, the API would need to specify which one is active.
     # We will just take the first association for this architecture.
     return current_user.lender_associations[0].lender_id
+
+def calculate_kyc_status(user: User) -> str:
+    """Helper to calculate KYC status from UserProfile."""
+    if not user.profile:
+        return "NONE"
+    
+    return user.profile.kyc_status
+
+async def require_kyc_approved(current_user: User = Depends(get_current_user)) -> User:
+    """
+    Dependency that ensures a BORROWER has an APPROVED KYC status.
+    Platform or Lender users bypass this check.
+    """
+    if current_user.user_type == "BORROWER":
+        kyc_status = calculate_kyc_status(current_user)
+        if kyc_status != "APPROVED":
+            raise AuthorizationException(
+                f"KYC not approved. Current status: {kyc_status}", 
+                status_code=403
+            )
+    return current_user
+
+async def require_admin(current_user: User = Depends(get_current_user)) -> User:
+    """
+    Dependency that ensures the user has the ADMIN role.
+    """
+    is_admin = any(role.code == "ADMIN" for role in current_user.roles)
+    if not is_admin and current_user.user_type != "ADMIN":
+        raise AuthorizationException("Admin access required", status_code=403)
+    return current_user

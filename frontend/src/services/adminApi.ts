@@ -1,0 +1,59 @@
+import api from './api';
+
+export interface KycApplicationSummaryResponse {
+  user_id: string;
+  email: string;
+  first_name?: string;
+  last_name?: string;
+  kyc_status: string;
+  submitted_at: string;
+}
+
+export interface KycDocumentDetail {
+  id: string;
+  kyc_type: string;
+  status: string;
+  document_id?: string;
+  extracted_data?: Record<string, any>;
+  match_result?: Record<string, any>;
+  verified_at?: string;
+  created_at: string;
+}
+
+export interface KycApplicationDetailResponse {
+  user_id: string;
+  email: string;
+  first_name?: string;
+  last_name?: string;
+  dob?: string;
+  gender?: string;
+  kyc_status: string;
+  documents: KycDocumentDetail[];
+}
+
+export const adminApi = {
+  getPendingApplications: async (): Promise<KycApplicationSummaryResponse[]> => {
+    const response = await api.get<KycApplicationSummaryResponse[]>('/admin/kyc/applications');
+    return response.data;
+  },
+
+  getApplicationDetails: async (userId: string): Promise<KycApplicationDetailResponse> => {
+    const response = await api.get<KycApplicationDetailResponse>(`/admin/kyc/applications/${userId}`);
+    return response.data;
+  },
+
+  viewDocument: async (documentId: string): Promise<{ url: string }> => {
+    const response = await api.get<{ url: string }>(`/admin/kyc/documents/${documentId}/view`);
+    return response.data;
+  },
+
+  decideDocument: async (userId: string, documentId: string, decision: 'VERIFIED' | 'REJECTED', reason?: string): Promise<{ success: boolean; status: string }> => {
+    const response = await api.post(`/admin/kyc/applications/${userId}/documents/${documentId}/decide`, { decision, reason });
+    return response.data;
+  },
+
+  decideApplication: async (userId: string, decision: 'APPROVED' | 'REJECTED', reason?: string): Promise<{ success: boolean; status: string }> => {
+    const response = await api.post(`/admin/kyc/applications/${userId}/decide`, { decision, reason });
+    return response.data;
+  },
+};

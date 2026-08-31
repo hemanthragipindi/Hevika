@@ -58,6 +58,51 @@ export const useAuth = () => {
     }
   };
 
+  const sendOtp = async (phone: string) => {
+    setIsSubmitLoading(true);
+    setError(null);
+    try {
+      const response = await authService.sendOtp({ phone });
+      return response.otp || true;
+    } catch (err: any) {
+      setError(err.response?.data?.detail || 'Failed to send OTP');
+      return false;
+    } finally {
+      setIsSubmitLoading(false);
+    }
+  };
+
+  const verifyOtp = async (phone: string, otp: string) => {
+    setIsSubmitLoading(true);
+    setError(null);
+    try {
+      await authService.verifyOtp({ phone, otp });
+      return true;
+    } catch (err: any) {
+      setError(err.response?.data?.detail || 'Invalid OTP');
+      return false;
+    } finally {
+      setIsSubmitLoading(false);
+    }
+  };
+
+  const loginMobile = async (phone: string, otp: string) => {
+    setIsSubmitLoading(true);
+    setError(null);
+    try {
+      const tokenResponse = await authService.loginMobile({ phone, otp });
+      store.setToken(tokenResponse.access_token);
+      const user = await authService.getMe();
+      store.login(tokenResponse.access_token, user);
+      return true;
+    } catch (err: any) {
+      setError(err.response?.data?.detail || 'Mobile login failed');
+      return false;
+    } finally {
+      setIsSubmitLoading(false);
+    }
+  };
+
   const logout = async () => {
     try {
       await authService.logout();
@@ -76,6 +121,9 @@ export const useAuth = () => {
     initAuth,
     login,
     register,
+    sendOtp,
+    verifyOtp,
+    loginMobile,
     logout,
   };
 };

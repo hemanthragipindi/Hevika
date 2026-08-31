@@ -20,6 +20,7 @@ class UserProfileResponse(BaseModel):
     last_name: str
     dob: Optional[date] = None
     gender: Optional[str] = None
+    kyc_status: str
     metadata_: Optional[Dict[str, Any]] = None
     created_at: datetime
     updated_at: datetime

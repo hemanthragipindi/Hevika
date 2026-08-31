@@ -21,12 +21,23 @@ class MobileTokenResponse(BaseModel):
 class MobileRefreshRequest(BaseModel):
     refresh_token: str
 
+class SendOTPRequest(BaseModel):
+    phone: str
+
+class VerifyOTPRequest(BaseModel):
+    phone: str
+    otp: str
+
+class MobileLoginRequest(BaseModel):
+    phone: str
+    otp: str
+
 class RegisterRequest(BaseModel):
     email: EmailStr
     password: str
     first_name: str
     last_name: str
-    phone: Optional[str] = None
+    phone: str
     user_type: str = "BORROWER"
 
 class UserMeResponse(BaseModel):
@@ -35,3 +46,4 @@ class UserMeResponse(BaseModel):
     user_type: str
     roles: list[str] = []
     permissions: list[str] = []
+    kyc_status: str

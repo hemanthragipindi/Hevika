@@ -116,3 +116,13 @@ class RefreshToken(Base, UUIDModel):
     replaced_by_token_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("refresh_tokens.id", ondelete="RESTRICT"), nullable=True)
     
     user: Mapped[User] = relationship("User")
+
+class OTPCode(Base, UUIDModel):
+    __tablename__ = "otp_codes"
+    
+    phone: Mapped[str] = mapped_column(String, nullable=False, index=True)
+    otp_hash: Mapped[str] = mapped_column(String, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+

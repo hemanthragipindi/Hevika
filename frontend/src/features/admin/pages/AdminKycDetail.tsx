@@ -1,0 +1,183 @@
+import React, { useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useApplicationDetails } from '../hooks/useAdminKyc';
+import { adminApi } from '../../../services/adminApi';
+
+export const AdminKycDetail: React.FC = () => {
+  const { userId } = useParams<{ userId: string }>();
+  const navigate = useNavigate();
+  const { data: application, isLoading, error, refetch } = useApplicationDetails(userId || '');
+  const [viewingDocUrl, setViewingDocUrl] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  if (isLoading) return <div className="page-container"><p>Loading details...</p></div>;
+  if (error || !application) return <div className="page-container"><p className="error">{error || 'Not found'}</p></div>;
+
+  const handleViewDocument = async (documentId: string) => {
+    try {
+      const { url } = await adminApi.viewDocument(documentId);
+      setViewingDocUrl(url);
+    } catch (err: any) {
+      alert(err.message || 'Failed to open document');
+    }
+  };
+
+  const handleDocumentDecision = async (documentId: string, decision: 'VERIFIED' | 'REJECTED') => {
+    const reason = decision === 'REJECTED' ? prompt('Please enter a rejection reason:') : 'Verified by admin';
+    if (decision === 'REJECTED' && !reason) return;
+
+    try {
+      setIsSubmitting(true);
+      await adminApi.decideDocument(application.user_id, documentId, decision, reason || undefined);
+      await refetch();
+    } catch (err: any) {
+      alert(err.message || 'Failed to submit decision');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleApplicationDecision = async (decision: 'APPROVED' | 'REJECTED') => {
+    const reason = decision === 'REJECTED' ? prompt('Please enter a rejection reason for the entire application:') : 'Application approved';
+    if (decision === 'REJECTED' && !reason) return;
+
+    try {
+      setIsSubmitting(true);
+      await adminApi.decideApplication(application.user_id, decision, reason || undefined);
+      alert(`Application ${decision}`);
+      navigate('/admin/kyc');
+    } catch (err: any) {
+      alert(err.message || 'Failed to submit decision');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="page-container" style={{ display: 'flex', gap: '2rem' }}>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+        
+        {/* Header */}
+        <div className="card" style={{ backgroundColor: 'var(--bg-secondary)' }}>
+          <h1 style={{ margin: '0 0 0.5rem 0' }}>{application.first_name} {application.last_name}</h1>
+          <p style={{ margin: 0, color: 'var(--text-secondary)' }}>DOB: {application.dob ? new Date(application.dob).toLocaleDateString() : 'N/A'}</p>
+          <div style={{ marginTop: '1rem' }}>
+            <span className="status-badge" style={{ 
+              backgroundColor: application.kyc_status === 'APPROVED' ? 'var(--success)' : 
+                               application.kyc_status === 'REJECTED' ? 'var(--error)' : 'var(--warning)',
+              color: 'white'
+            }}>
+              {application.kyc_status}
+            </span>
+          </div>
+        </div>
+
+        {/* Personal Details */}
+        <div className="card">
+          <h3 style={{ margin: '0 0 1rem 0' }}>Personal Details</h3>
+          <table style={{ width: '100%', textAlign: 'left' }}>
+            <tbody>
+              <tr><th style={{ width: '150px', padding: '0.5rem 0' }}>Name</th><td>{application.first_name} {application.last_name}</td></tr>
+              <tr><th style={{ padding: '0.5rem 0' }}>DOB</th><td>{application.dob ? new Date(application.dob).toLocaleDateString() : 'N/A'}</td></tr>
+              <tr><th style={{ padding: '0.5rem 0' }}>Gender</th><td>{application.gender || 'N/A'}</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        {/* Documents */}
+        <div className="card">
+          <h3 style={{ margin: '0 0 1rem 0' }}>Uploaded Documents</h3>
+          <div className="stack-v" style={{ gap: '1.5rem' }}>
+            {application.documents.map(doc => (
+              <div key={doc.id} style={{ border: '1px solid var(--border)', borderRadius: '8px', padding: '1rem' }}>
+                <div className="stack-h" style={{ justifyContent: 'space-between', marginBottom: '1rem' }}>
+                  <div className="stack-h" style={{ gap: '1rem', alignItems: 'center' }}>
+                    <span style={{ fontWeight: 600 }}>{doc.kyc_type}</span>
+                    <span className="status-badge">{doc.status}</span>
+                  </div>
+                  {doc.document_id && (
+                    <button className="btn btn-secondary" onClick={() => handleViewDocument(doc.document_id!)}>
+                      View Document
+                    </button>
+                  )}
+                </div>
+
+                {doc.extracted_data && Object.keys(doc.extracted_data).length > 0 && (
+                  <div style={{ backgroundColor: 'var(--bg-secondary)', padding: '1rem', borderRadius: '4px', marginBottom: '1rem' }}>
+                    <h4 style={{ margin: '0 0 0.5rem 0', fontSize: '0.875rem' }}>Extracted Data</h4>
+                    <pre style={{ margin: 0, fontSize: '0.875rem', whiteSpace: 'pre-wrap' }}>
+                      {JSON.stringify(doc.extracted_data, null, 2)}
+                    </pre>
+                    {doc.match_result && (
+                      <>
+                        <h4 style={{ margin: '1rem 0 0.5rem 0', fontSize: '0.875rem' }}>Matching Result</h4>
+                        <pre style={{ margin: 0, fontSize: '0.875rem', color: doc.match_result.name_match === false || doc.match_result.dob_match === false ? 'var(--error)' : 'var(--success)' }}>
+                          {JSON.stringify(doc.match_result, null, 2)}
+                        </pre>
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {doc.status === 'UNDER_REVIEW' && (
+                  <div className="stack-h" style={{ gap: '1rem' }}>
+                    <button 
+                      className="btn btn-primary" 
+                      onClick={() => handleDocumentDecision(doc.id, 'VERIFIED')}
+                      disabled={isSubmitting}
+                    >Verify</button>
+                    <button 
+                      className="btn btn-secondary" 
+                      onClick={() => handleDocumentDecision(doc.id, 'REJECTED')}
+                      style={{ color: 'var(--error)', borderColor: 'var(--error)' }}
+                      disabled={isSubmitting}
+                    >Reject</button>
+                  </div>
+                )}
+              </div>
+            ))}
+            
+            {application.documents.length === 0 && (
+              <p style={{ color: 'var(--text-secondary)' }}>No documents uploaded.</p>
+            )}
+          </div>
+        </div>
+
+        {/* Overall Decision */}
+        {application.kyc_status === 'UNDER_REVIEW' && (
+          <div className="card stack-v" style={{ gap: '1rem', border: '2px solid var(--primary)' }}>
+            <h3 style={{ margin: 0 }}>Final Decision</h3>
+            <p style={{ margin: 0, color: 'var(--text-secondary)' }}>Verify all documents before making a final decision.</p>
+            <div className="stack-h" style={{ gap: '1rem' }}>
+              <button 
+                className="btn btn-primary" 
+                style={{ flex: 1 }}
+                onClick={() => handleApplicationDecision('APPROVED')}
+                disabled={isSubmitting}
+              >Approve KYC</button>
+              <button 
+                className="btn btn-secondary" 
+                style={{ flex: 1, color: 'var(--error)', borderColor: 'var(--error)' }}
+                onClick={() => handleApplicationDecision('REJECTED')}
+                disabled={isSubmitting}
+              >Reject Application</button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Document Viewer Sidebar */}
+      {viewingDocUrl && (
+        <div style={{ flex: 1, minWidth: '400px', maxWidth: '600px', backgroundColor: 'black', borderRadius: '8px', overflow: 'hidden', position: 'relative' }}>
+          <div style={{ position: 'absolute', top: '1rem', right: '1rem', zIndex: 10 }}>
+            <button className="btn btn-secondary" onClick={() => setViewingDocUrl(null)}>Close</button>
+          </div>
+          {/* Attempting to render as image first, fallback to object if PDF */}
+          <object data={viewingDocUrl} style={{ width: '100%', height: '100%', minHeight: '600px' }}>
+            <img src={viewingDocUrl} alt="Document" style={{ width: '100%', objectFit: 'contain' }} />
+          </object>
+        </div>
+      )}
+    </div>
+  );
+};

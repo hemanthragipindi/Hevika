@@ -29,6 +29,14 @@ import { SupportPage } from '../features/support/pages/SupportPage';
 import { SettingsPage } from '../features/settings/pages/SettingsPage';
 import { App } from './App';
 
+import { RequireBorrower } from '../components/common/RequireBorrower';
+import { RequireKycApproved } from '../components/common/RequireKycApproved';
+import { RequireKycInitiated } from '../components/common/RequireKycInitiated';
+import { RequireAdmin } from '../components/common/RequireAdmin';
+import { AdminKycDashboard } from '../features/admin/pages/AdminKycDashboard';
+import { AdminKycDetail } from '../features/admin/pages/AdminKycDetail';
+import { CreditEligibilityPage } from '../features/credit/pages/CreditEligibilityPage';
+
 export const router = createBrowserRouter([
   {
     path: '/',
@@ -50,7 +58,9 @@ export const router = createBrowserRouter([
         // Authenticated Routes wrapper
         element: (
           <PrivateRoute>
-            <AppLayout />
+            <RequireKycInitiated>
+              <AppLayout />
+            </RequireKycInitiated>
           </PrivateRoute>
         ),
         children: [
@@ -80,7 +90,11 @@ export const router = createBrowserRouter([
           },
           {
             path: '/loan-application',
-            element: <LoanApplicationPage />,
+            element: (
+              <RequireKycApproved>
+                <LoanApplicationPage />
+              </RequireKycApproved>
+            ),
           },
           {
             path: '/loan-applications/:id',
@@ -92,7 +106,11 @@ export const router = createBrowserRouter([
           },
           {
             path: '/loan-applications/:id/offers',
-            element: <LoanOffersPage />,
+            element: (
+              <RequireKycApproved>
+                <LoanOffersPage />
+              </RequireKycApproved>
+            ),
           },
           {
             path: '/loan-applications/:id/offer-accepted',
@@ -109,6 +127,14 @@ export const router = createBrowserRouter([
           {
             path: '/kyc',
             element: <KycDocumentsPage />,
+          },
+          {
+            path: '/eligibility',
+            element: (
+              <RequireKycApproved>
+                <CreditEligibilityPage />
+              </RequireKycApproved>
+            ),
           },
           {
             path: '/support',
@@ -145,6 +171,22 @@ export const router = createBrowserRouter([
           {
             path: '/payments/failed',
             element: <PaymentFailedPage />,
+          },
+          {
+            path: '/admin/kyc',
+            element: (
+              <RequireAdmin>
+                <AdminKycDashboard />
+              </RequireAdmin>
+            ),
+          },
+          {
+            path: '/admin/kyc/:userId',
+            element: (
+              <RequireAdmin>
+                <AdminKycDetail />
+              </RequireAdmin>
+            ),
           },
         ]
       }

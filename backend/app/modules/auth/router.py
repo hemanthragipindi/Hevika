@@ -2,7 +2,8 @@ from fastapi import APIRouter, Depends, Header, status, Response, Request, HTTPE
 from typing import Optional
 from app.modules.auth.schemas import (
     RegisterRequest, LoginRequest, TokenResponse, RefreshRequest,
-    MobileTokenResponse, MobileRefreshRequest, UserMeResponse
+    MobileTokenResponse, MobileRefreshRequest, UserMeResponse,
+    SendOTPRequest, VerifyOTPRequest, MobileLoginRequest
 )
 from app.modules.auth.service import AuthService
 from app.api.dependencies import get_uow
@@ -47,6 +48,31 @@ async def login(
         return MobileTokenResponse(access_token=access_token, refresh_token=refresh_token)
     else:
         # Web: refresh token goes in HttpOnly cookie
+        set_refresh_cookie(response, refresh_token)
+        return TokenResponse(access_token=access_token)
+
+@router.post("/send-otp", status_code=status.HTTP_200_OK)
+async def send_otp(req: SendOTPRequest, auth_service: AuthService = Depends(get_auth_service)):
+    otp = await auth_service.send_otp(req)
+    return {"message": "OTP sent successfully", "otp": otp}
+
+@router.post("/verify-otp", status_code=status.HTTP_200_OK)
+async def verify_otp(req: VerifyOTPRequest, auth_service: AuthService = Depends(get_auth_service)):
+    await auth_service.verify_otp(req)
+    return {"message": "OTP verified successfully"}
+
+@router.post("/login/mobile")
+async def login_mobile(
+    req: MobileLoginRequest,
+    response: Response,
+    auth_service: AuthService = Depends(get_auth_service),
+    x_client_type: Optional[str] = Header(None),
+):
+    access_token, refresh_token = await auth_service.mobile_login(req)
+
+    if _is_mobile(x_client_type):
+        return MobileTokenResponse(access_token=access_token, refresh_token=refresh_token)
+    else:
         set_refresh_cookie(response, refresh_token)
         return TokenResponse(access_token=access_token)
 
@@ -96,7 +122,7 @@ async def logout(
             await auth_service.logout(refresh_token)
         response.delete_cookie("refresh_token")
 
-from app.api.auth_deps import get_current_user
+from app.api.auth_deps import get_current_user, calculate_kyc_status
 from app.modules.auth.model import User
 
 @router.get("/me", response_model=UserMeResponse)
@@ -106,5 +132,6 @@ async def get_me(current_user: User = Depends(get_current_user)):
         email=current_user.email,
         user_type=current_user.user_type,
         roles=[r.name for r in current_user.roles],
-        permissions=[p.code for r in current_user.roles for p in r.permissions]
+        permissions=[p.code for r in current_user.roles for p in r.permissions],
+        kyc_status=calculate_kyc_status(current_user)
     )

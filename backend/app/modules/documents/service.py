@@ -197,3 +197,19 @@ class DocumentService:
             # Refresh to get versions if needed
             await self.uow.session.refresh(document, ["versions"])
             return document
+
+    async def get_presigned_view_url(self, document_id: uuid.UUID) -> str:
+        from sqlalchemy import select, func
+        async with self.uow:
+            # Get the latest version of the document
+            stmt = select(DocumentVersion).where(DocumentVersion.document_id == document_id).order_by(DocumentVersion.version_number.desc()).limit(1)
+            result = await self.uow.session.execute(stmt)
+            version = result.scalar_one_or_none()
+            
+            if not version:
+                raise NotFoundException("Document not found")
+                
+            return s3_service.generate_presigned_get_url(
+                storage_key=version.storage_key,
+                expires_in=3600
+            )

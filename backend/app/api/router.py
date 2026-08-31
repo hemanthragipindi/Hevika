@@ -14,14 +14,18 @@ api_router.include_router(documents_router)
 from app.modules.kyc.router import router as kyc_router
 api_router.include_router(kyc_router)
 
+from app.modules.admin.router import router as admin_router
+api_router.include_router(admin_router)
+
 from app.modules.lenders.router import router as lenders_router
 api_router.include_router(lenders_router)
 
 from app.modules.loan_products.router import router as loan_products_router
 api_router.include_router(loan_products_router)
 
-from app.modules.eligibility.router import router as eligibility_router
-api_router.include_router(eligibility_router)
+from app.modules.credit.router import router as credit_router, dev_router as dev_credit_router
+api_router.include_router(credit_router)
+api_router.include_router(dev_credit_router)
 
 from app.modules.loan_applications.router import router as loan_applications_router
 api_router.include_router(loan_applications_router)

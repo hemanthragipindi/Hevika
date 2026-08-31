@@ -4,13 +4,15 @@ import secrets
 import hashlib
 
 from app.db.unit_of_work import UnitOfWork
-from app.modules.auth.schemas import RegisterRequest, LoginRequest, TokenResponse, UserMeResponse
-from app.modules.auth.model import User, RefreshToken
+from app.modules.auth.schemas import RegisterRequest, LoginRequest, TokenResponse, UserMeResponse, SendOTPRequest, VerifyOTPRequest, MobileLoginRequest
+from app.modules.auth.model import User, RefreshToken, OTPCode
 from app.modules.users.model import UserProfile
 from app.core.security import hash_password, verify_password
 from app.core.jwt import create_access_token, decode_access_token
 from app.core.exceptions import AuthorizationException, ConflictException, NotFoundException
 from app.core.config import settings
+from app.utils.otp import generate_otp
+from sqlalchemy import select
 
 class AuthService:
     def __init__(self, uow: UnitOfWork):
@@ -125,10 +127,65 @@ class AuthService:
     async def logout(self, refresh_token: str) -> None:
         token_hash = hashlib.sha256(refresh_token.encode()).hexdigest()
         async with self.uow:
-            from sqlalchemy import select
             stmt = select(RefreshToken).where(RefreshToken.token_hash == token_hash)
             result = await self.uow.session.execute(stmt)
             db_token = result.scalars().first()
             
             if db_token and not db_token.revoked_at:
-                await self.uow.refresh_tokens.update(db_token, revoked_at=datetime.now(timezone.utc))
+                db_token.revoked_at = datetime.now(timezone.utc)
+                await self.uow.session.commit()
+
+    async def send_otp(self, req: SendOTPRequest) -> str:
+        otp = generate_otp()
+        otp_hash = hash_password(otp)
+        expires_at = datetime.now(timezone.utc) + timedelta(minutes=5)
+        
+        async with self.uow:
+            # We add it via the session directly since we don't have a specific repo for OTPCode yet
+            otp_record = OTPCode(phone=req.phone, otp_hash=otp_hash, expires_at=expires_at)
+            self.uow.session.add(otp_record)
+            await self.uow.session.commit()
+            
+        # In a real app, send via SMS here.
+        print(f"Mock SMS to {req.phone}: Your OTP is {otp}")
+        return otp
+
+    async def verify_otp(self, req: VerifyOTPRequest) -> bool:
+        async with self.uow:
+            stmt = select(OTPCode).where(
+                OTPCode.phone == req.phone, 
+                OTPCode.used_at.is_(None)
+            ).order_by(OTPCode.created_at.desc())
+            result = await self.uow.session.execute(stmt)
+            otp_record = result.scalars().first()
+            
+            if not otp_record:
+                raise AuthorizationException("No active OTP found for this number", status_code=400)
+                
+            if otp_record.expires_at < datetime.now(timezone.utc):
+                raise AuthorizationException("OTP expired", status_code=400)
+                
+            if not verify_password(req.otp, otp_record.otp_hash):
+                raise AuthorizationException("Invalid OTP", status_code=400)
+                
+            otp_record.used_at = datetime.now(timezone.utc)
+            await self.uow.session.commit()
+            return True
+
+    async def mobile_login(self, req: MobileLoginRequest) -> tuple[str, str]:
+        # First verify OTP
+        await self.verify_otp(VerifyOTPRequest(phone=req.phone, otp=req.otp))
+        
+        async with self.uow:
+            # Since users might have phone without country code or with, we do exact match for now
+            stmt = select(User).where(User.phone == req.phone)
+            result = await self.uow.session.execute(stmt)
+            user = result.scalars().first()
+            
+            if not user:
+                raise AuthorizationException("User with this phone number not found", status_code=404)
+                
+            if user.status != "ACTIVE":
+                raise AuthorizationException("Account is inactive", status_code=403)
+                
+            return await self._create_tokens_for_user(user.id, user.user_type)

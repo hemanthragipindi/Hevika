@@ -1,5 +1,5 @@
 import { api } from './api';
-import { AuthTokens, UserMeResponse, LoginRequest, RegisterRequest } from '../features/auth/types';
+import { AuthTokens, UserMeResponse, LoginRequest, RegisterRequest, SendOTPRequest, VerifyOTPRequest, MobileLoginRequest } from '../features/auth/types';
 
 // The schemas expect specific shapes based on backend router.py
 
@@ -13,6 +13,21 @@ export const authService = {
 
   register: async (data: RegisterRequest): Promise<UserMeResponse> => {
     const response = await api.post('/auth/register', data);
+    return response.data;
+  },
+
+  sendOtp: async (data: SendOTPRequest): Promise<{message: string, otp?: string}> => {
+    const response = await api.post('/auth/send-otp', data);
+    return response.data;
+  },
+
+  verifyOtp: async (data: VerifyOTPRequest): Promise<{message: string}> => {
+    const response = await api.post('/auth/verify-otp', data);
+    return response.data;
+  },
+
+  loginMobile: async (data: MobileLoginRequest): Promise<AuthTokens> => {
+    const response = await api.post('/auth/login/mobile', data);
     return response.data;
   },
 
