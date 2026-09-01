@@ -38,6 +38,8 @@ import { AdminKycDetail } from '../features/admin/pages/AdminKycDetail';
 import { AdminCreditManagement } from '../features/admin/pages/AdminCreditManagement';
 import { CreditOverviewPage } from '../features/credit/pages/CreditOverviewPage';
 
+import AdminLoginPage from '../features/auth/pages/AdminLoginPage';
+
 export const router = createBrowserRouter([
   {
     path: '/',
@@ -50,6 +52,10 @@ export const router = createBrowserRouter([
       {
         path: '/login',
         element: <LoginPage />,
+      },
+      {
+        path: '/admin/login',
+        element: <AdminLoginPage />,
       },
       {
         path: '/register',

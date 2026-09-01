@@ -27,6 +27,12 @@ const LoginPage = () => {
   const onEmailSubmit = async (data: LoginFormData) => {
     const success = await login(data);
     if (success) {
+      const user = useAuthStore.getState().user;
+      if (user?.user_type === 'ADMIN') {
+        await logout();
+        setError('Administrators must log in through the Admin Portal (/admin/login).');
+        return;
+      }
       const from = location.state?.from?.pathname || '/dashboard';
       navigate(from, { replace: true });
     }
@@ -59,6 +65,12 @@ const LoginPage = () => {
 
     const success = await loginMobile(fullPhone, otp);
     if (success) {
+      const user = useAuthStore.getState().user;
+      if (user?.user_type === 'ADMIN') {
+        await logout();
+        setError('Administrators must log in through the Admin Portal (/admin/login).');
+        return;
+      }
       const from = location.state?.from?.pathname || '/dashboard';
       navigate(from, { replace: true });
     }
