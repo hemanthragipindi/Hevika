@@ -59,6 +59,17 @@ class LoanApplicationService:
             if existing:
                 raise ValidationException("An active application already exists for this product")
 
+            # Check Credit Account Available Limit
+            from app.modules.credit.model import CreditAccount
+            from sqlalchemy import select
+            stmt = select(CreditAccount).where(CreditAccount.user_id == user_id, CreditAccount.status == "ACTIVE")
+            credit_acc = await self.uow.session.scalar(stmt)
+            if not credit_acc:
+                raise ValidationException("You do not have an active credit account. Please complete KYC and await approval.")
+            if data.requested_amount > credit_acc.available_credit:
+                raise ValidationException(f"Requested amount (₹{data.requested_amount}) exceeds available credit (₹{credit_acc.available_credit})")
+
+
             app = LoanApplication(
                 application_number=self._generate_app_number(),
                 user_id=user_id,
@@ -97,6 +108,16 @@ class LoanApplicationService:
                 if not (product.min_tenure <= tenure <= product.max_tenure):
                     raise ValidationException(f"Requested tenure must be between {product.min_tenure} and {product.max_tenure}")
                 
+                # Check Credit Account Available Limit
+                from app.modules.credit.model import CreditAccount
+                from sqlalchemy import select
+                stmt = select(CreditAccount).where(CreditAccount.user_id == user_id, CreditAccount.status == "ACTIVE")
+                credit_acc = await self.uow.session.scalar(stmt)
+                if not credit_acc:
+                    raise ValidationException("You do not have an active credit account.")
+                if amount > credit_acc.available_credit:
+                    raise ValidationException(f"Requested amount (₹{amount}) exceeds available credit (₹{credit_acc.available_credit})")
+
                 app.requested_amount = amount
                 app.requested_tenure = tenure
 

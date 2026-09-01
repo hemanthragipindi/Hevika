@@ -61,5 +61,6 @@ class UserBankAccount(Base, UUIDModel, TimestampMixin, VersionMixin):
     ifsc_code: Mapped[str] = mapped_column(String, nullable=False)
     bank_name: Mapped[str] = mapped_column(String, nullable=False)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_primary: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     
     user: Mapped[User] = relationship("User", back_populates="bank_accounts")

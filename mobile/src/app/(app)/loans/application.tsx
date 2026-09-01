@@ -8,11 +8,14 @@ import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
 import { useCreateApplication } from '@/hooks/useLoans';
+import { useBorrowerJourney } from '@/hooks/useBorrowerJourney';
 
 export default function ApplicationScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const productId = params.productId as string;
+  const { journeyData } = useBorrowerJourney();
+  const availableCredit = journeyData.credit?.available_credit || 0;
 
   const [loanAmount, setLoanAmount] = useState('');
   const [tenure, setTenure] = useState('');
@@ -28,10 +31,16 @@ export default function ApplicationScreen() {
       return;
     }
 
+    const requestedAmount = parseFloat(loanAmount);
+    if (requestedAmount > availableCredit) {
+      Alert.alert('Limit Exceeded', `You can only apply up to your available credit limit of ₹${availableCredit.toLocaleString()}.`);
+      return;
+    }
+
     try {
       const draft = await createApplicationMutation.mutateAsync({
         loan_product_id: productId,
-        requested_amount: parseFloat(loanAmount),
+        requested_amount: requestedAmount,
         requested_tenure: parseInt(tenure, 10),
         purpose: purpose,
       });

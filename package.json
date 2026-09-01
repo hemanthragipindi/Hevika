@@ -1,0 +1,9 @@
+{
+  "name": "hevika",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "mobile",
+    "packages/*"
+  ]
+}

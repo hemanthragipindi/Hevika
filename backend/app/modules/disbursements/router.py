@@ -40,3 +40,20 @@ async def process_disbursement(
         raise HTTPException(status_code=403, detail="Test payment flows are disabled in this environment.")
         
     return await service.process_disbursement(offer_id)
+
+from pydantic import BaseModel
+
+class WebhookSimulateRequest(BaseModel):
+    transaction_reference: str
+    status: str # "PROCESSED", "FAILED"
+
+@router.post("/webhook/simulate")
+async def simulate_webhook(
+    request: WebhookSimulateRequest,
+    service: DisbursementService = Depends(get_service)
+):
+    """
+    Simulates receiving a webhook from the PayoutProvider.
+    """
+    await service.handle_payout_webhook(request.transaction_reference, request.status)
+    return {"status": "ok"}

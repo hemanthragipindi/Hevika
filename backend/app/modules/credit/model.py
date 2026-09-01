@@ -1,48 +1,50 @@
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from sqlalchemy import String, Boolean, ForeignKey, Numeric, DateTime, text
+from sqlalchemy import String, ForeignKey, Numeric, DateTime, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy.dialects.postgresql import UUID, JSONB
+from sqlalchemy.dialects.postgresql import UUID
 
 from app.db.base import Base, UUIDModel, TimestampMixin
 from app.modules.auth.model import User
 
-class CreditProfile(Base, UUIDModel, TimestampMixin):
-    __tablename__ = "credit_profiles"
+class CreditAccount(Base, UUIDModel, TimestampMixin):
+    __tablename__ = "credit_accounts"
 
     user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), unique=True, nullable=False)
-    bureau_score: Mapped[int | None] = mapped_column(nullable=True)
-    bureau_status: Mapped[str] = mapped_column(String, default="NO_HISTORY", nullable=False)
-    monthly_income: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0, nullable=False)
-    existing_monthly_emi: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0, nullable=False)
-    total_outstanding_debt: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0, nullable=False)
-    last_updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("now()"), nullable=False)
+    approved_limit: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False)
+    outstanding_exposure: Mapped[Decimal] = mapped_column(Numeric(18, 2), default=Decimal('0.00'), nullable=False)
+    status: Mapped[str] = mapped_column(String, default="ACTIVE", nullable=False) # ACTIVE, SUSPENDED, CLOSED
+    approved_by: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
+    approved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("now()"), nullable=False)
 
-    user: Mapped[User] = relationship("User")
+    user: Mapped[User] = relationship("User", foreign_keys=[user_id])
+    approver: Mapped[User] = relationship("User", foreign_keys=[approved_by])
 
-class CreditAssessment(Base, UUIDModel):
-    __tablename__ = "credit_assessments"
+    @property
+    def available_credit(self) -> Decimal:
+        return self.approved_limit - self.outstanding_exposure
 
-    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
-    assessment_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("now()"), nullable=False)
-    ruleset_version: Mapped[str] = mapped_column(String, nullable=False)
-    calculation_version: Mapped[str] = mapped_column(String, nullable=False)
-    calculated_max_limit: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0, nullable=False)
-    status: Mapped[str] = mapped_column(String, nullable=False) # ELIGIBLE / INELIGIBLE
-    rule_results: Mapped[list | dict] = mapped_column(JSONB, nullable=False)
-    snapshot_data: Mapped[dict] = mapped_column(JSONB, nullable=False)
+class CreditLimitHistory(Base, UUIDModel):
+    __tablename__ = "credit_limit_history"
 
-    user: Mapped[User] = relationship("User")
+    credit_account_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("credit_accounts.id", ondelete="CASCADE"), nullable=False)
+    previous_limit: Mapped[Decimal | None] = mapped_column(Numeric(18, 2), nullable=True)
+    new_limit: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False)
+    changed_by: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
+    changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("now()"), nullable=False)
+    reason: Mapped[str | None] = mapped_column(String, nullable=True)
 
-class MockBureauFixture(Base, UUIDModel, TimestampMixin):
-    __tablename__ = "mock_bureau_fixtures"
+    account: Mapped[CreditAccount] = relationship("CreditAccount", backref="limit_history")
+    changer: Mapped[User] = relationship("User")
 
-    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False)
-    bureau_score: Mapped[int | None] = mapped_column(nullable=True)
-    bureau_status: Mapped[str] = mapped_column(String, default="ACTIVE", nullable=False)
-    monthly_income: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0, nullable=False)
-    existing_monthly_emi: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0, nullable=False)
-    total_outstanding_debt: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0, nullable=False)
+class CreditLedgerEntry(Base, UUIDModel, TimestampMixin):
+    __tablename__ = "credit_ledger"
+
+    credit_account_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("credit_accounts.id", ondelete="RESTRICT"), nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False) # Positive for disbursement (exposure increases), Negative for repayment
+    transaction_type: Mapped[str] = mapped_column(String, nullable=False) # DISBURSEMENT, REPAYMENT
+    reference_id: Mapped[str] = mapped_column(String, nullable=False) # E.g., disbursement.id or payment.id
+    balance_after: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False) # The outstanding exposure after this transaction
     
-    user: Mapped[User] = relationship("User")
+    account: Mapped[CreditAccount] = relationship("CreditAccount")

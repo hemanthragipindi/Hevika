@@ -19,6 +19,15 @@ const queryClient = new QueryClient({
   },
 });
 
+import { onlineManager } from '@tanstack/react-query';
+import NetInfo from '@react-native-community/netinfo';
+
+onlineManager.setEventListener((setOnline) => {
+  return NetInfo.addEventListener((state) => {
+    setOnline(!!state.isConnected);
+  });
+});
+
 import { useNotifications } from '@/hooks/useNotifications';
 
 function AuthGate() {
@@ -26,6 +35,24 @@ function AuthGate() {
   useCurrentUser();
   useNotifications();
   return <Slot />;
+}
+
+import { NotificationBanner } from '@/components/ui/NotificationBanner';
+import { useNetInfo } from '@react-native-community/netinfo';
+import { View, Text } from 'react-native';
+
+function OfflineBanner() {
+  const netInfo = useNetInfo();
+  if (netInfo.isConnected === false) {
+    return (
+      <View style={{ backgroundColor: '#ef4444', padding: 8, alignItems: 'center' }}>
+        <Text style={{ color: 'white', fontSize: 12, fontWeight: '600' }}>
+          You are offline. Showing last known state. Unable to refresh.
+        </Text>
+      </View>
+    );
+  }
+  return null;
 }
 
 export default function RootLayout() {
@@ -48,6 +75,8 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <StatusBar style="light" />
       <AuthGate />
+      <NotificationBanner />
+      <OfflineBanner />
     </QueryClientProvider>
   );
 }

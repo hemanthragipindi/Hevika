@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timezone
 from sqlalchemy import select
 from app.db.unit_of_work import UnitOfWork
-from app.modules.kyc.schemas import KycVerificationRequest, KycRecordResponse
+from app.modules.kyc.schemas import KycDocumentRequest, KycRecordResponse
 from app.modules.kyc.model import KycRecord, KycVerificationAttempt, KycVerificationHistory, KycVerificationProvider
 
 class KycService:

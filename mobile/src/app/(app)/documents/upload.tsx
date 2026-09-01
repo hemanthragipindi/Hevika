@@ -71,7 +71,7 @@ export default function UploadDocumentScreen() {
       });
 
       Alert.alert('Success', 'Document uploaded and verified successfully!', [
-        { text: 'OK', onPress: () => router.push('/(app)/documents') }
+        { text: 'OK', onPress: () => router.push('/(app)/documents/review') }
       ]);
 
     } catch (error: any) {
@@ -87,7 +87,7 @@ export default function UploadDocumentScreen() {
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         
         <Text style={styles.title}>Upload Document</Text>
-        <Text style={styles.subtitle}>Select the type of document you want to upload.</Text>
+        <Text style={styles.subtitle}>Step 2 of 3: Select the type of document you want to upload.</Text>
 
         {isLoadingTypes ? (
           <Text style={{ color: colors.textSecondary }}>Loading document types...</Text>

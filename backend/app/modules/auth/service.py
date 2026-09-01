@@ -44,7 +44,8 @@ class AuthService:
                 email=user.email,
                 user_type=user.user_type,
                 roles=[],
-                permissions=[]
+                permissions=[],
+                kyc_status="NONE"
             )
 
     async def login(self, req: LoginRequest) -> tuple[str, str]:

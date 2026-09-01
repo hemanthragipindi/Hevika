@@ -5,11 +5,16 @@ import { LoanDetailsForm } from '../components/LoanDetailsForm';
 import { DocumentUploadStep } from '../components/DocumentUploadStep';
 import { EligibilityPreview } from '../components/EligibilityPreview';
 import { ReviewSubmit } from '../components/ReviewSubmit';
+import api from '../../../services/api';
 import { loanApplicationService } from '../../../services/loanApplications';
+import { useBorrowerJourney } from '../../../hooks/api/useBorrowerJourney';
 import { LoanProductAvailable, LoanApplicationCreate } from '../types';
 
 export const LoanApplicationPage = () => {
   const navigate = useNavigate();
+  const { journeyData } = useBorrowerJourney();
+  const availableCredit = journeyData?.credit ? Number(journeyData.credit.available_credit) : undefined;
+  
   const [step, setStep] = useState(1);
   const [products, setProducts] = useState<LoanProductAvailable[]>([]);
   const [selectedProduct, setSelectedProduct] = useState<LoanProductAvailable | null>(null);
@@ -131,6 +136,7 @@ export const LoanApplicationPage = () => {
       {step === 2 && selectedProduct && (
         <LoanDetailsForm 
           product={selectedProduct} 
+          availableCredit={availableCredit}
           onSubmit={handleLoanDetailsSubmit} 
           onBack={() => setStep(1)} 
         />

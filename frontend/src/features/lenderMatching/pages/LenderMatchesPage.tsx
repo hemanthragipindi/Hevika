@@ -43,9 +43,14 @@ export const LenderMatchesPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div style={{ padding: '24px', color: '#f8fafc', textAlign: 'center' }}>
-        <div className="spinner" style={{ margin: '0 auto 16px', width: '32px', height: '32px', border: '3px solid rgba(255,255,255,0.1)', borderTopColor: '#3b82f6', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
-        Finding lender matches...
+      <div className="page-container" style={{ textAlign: 'center', marginTop: '4rem' }}>
+        <div style={{ position: 'relative', width: '120px', height: '120px', margin: '0 auto 2rem auto' }}>
+          <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, border: '4px solid rgba(59, 130, 246, 0.2)', borderRadius: '50%' }}></div>
+          <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, border: '4px solid transparent', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin 1.5s cubic-bezier(0.68, -0.55, 0.265, 1.55) infinite' }}></div>
+          <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: '2rem' }}>🔍</div>
+        </div>
+        <h2 style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>Finding the Best Lenders</h2>
+        <p style={{ color: 'var(--text-secondary)' }}>Scanning our network for optimal matches...</p>
         <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
       </div>
     );
@@ -53,66 +58,72 @@ export const LenderMatchesPage: React.FC = () => {
 
   if (error) {
     return (
-      <div style={{ padding: '24px', color: '#ef4444', textAlign: 'center' }}>
-        <p>Error: {error}</p>
-        <button 
-          onClick={() => navigate(`/loan-applications/${id}`)}
-          style={{ background: '#3b82f6', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '6px', cursor: 'pointer', marginTop: '12px' }}
-        >
-          Back to Details
-        </button>
+      <div className="page-container" style={{ textAlign: 'center', marginTop: '4rem' }}>
+        <div className="card" style={{ padding: '3rem', display: 'inline-block' }}>
+          <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>⚠️</div>
+          <p style={{ color: 'var(--error)', fontWeight: 500, marginBottom: '1.5rem' }}>{error}</p>
+          <button className="btn btn-primary" onClick={() => navigate(`/loan-applications/${id}`)}>
+            Back to Details
+          </button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div style={{ padding: '24px', maxWidth: '800px', margin: '0 auto' }}>
+    <div className="page-container" style={{ maxWidth: '800px', margin: '0 auto', paddingTop: '2rem' }}>
       <button 
         onClick={() => navigate(`/loan-applications/${id}`)}
-        style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: 0, marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.9rem' }}
+        style={{ background: 'transparent', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: 0, marginBottom: '2rem', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1rem', fontWeight: 500 }}
       >
         ← Back to Application
       </button>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
         <div>
-          <h1 style={{ margin: '0 0 8px 0', color: '#f8fafc', fontSize: '1.75rem', fontWeight: 600 }}>Lender Matches</h1>
-          <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.95rem' }}>
+          <h1 style={{ margin: '0 0 0.5rem 0', fontSize: '2rem', fontWeight: 700 }}>Lender Matches</h1>
+          <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '1.1rem' }}>
             We are finding the best lenders for your application.
           </p>
         </div>
         <button 
           onClick={fetchData}
-          style={{ 
-            background: 'rgba(30, 41, 59, 0.6)',
-            color: '#f8fafc', 
-            border: '1px solid rgba(255,255,255,0.1)', 
-            padding: '8px 16px', 
-            borderRadius: '6px', 
-            cursor: 'pointer',
-            fontSize: '0.9rem'
-          }}
+          className="btn btn-secondary"
+          style={{ padding: '0.5rem 1rem', fontSize: '0.9rem' }}
         >
-          Refresh
+          Refresh Status
         </button>
       </div>
 
       {matches.length === 0 ? (
-        <div style={{ 
-          background: 'rgba(30, 41, 59, 0.5)', 
-          borderRadius: '12px', 
-          padding: '48px 24px', 
+        <div className="card" style={{ 
+          padding: '4rem 2rem', 
           textAlign: 'center',
-          border: '1px dashed rgba(255,255,255,0.1)'
+          position: 'relative',
+          overflow: 'hidden'
         }}>
-          <div style={{ fontSize: '3rem', marginBottom: '16px', opacity: 0.5 }}>🔍</div>
-          <h3 style={{ color: '#f8fafc', margin: '0 0 8px 0' }}>Searching for matches</h3>
-          <p style={{ color: '#94a3b8', margin: 0 }}>
-            Lenders are currently reviewing your application. Check back soon.
-          </p>
+          {/* Radar effect background */}
+          <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: '200px', height: '200px', background: 'radial-gradient(circle, rgba(59, 130, 246, 0.1) 0%, transparent 70%)', animation: 'pulse 2s infinite' }}></div>
+          <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: '300px', height: '300px', border: '1px solid rgba(59, 130, 246, 0.1)', borderRadius: '50%' }}></div>
+          <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: '400px', height: '400px', border: '1px dashed rgba(59, 130, 246, 0.1)', borderRadius: '50%' }}></div>
+          
+          <div style={{ position: 'relative', zIndex: 1 }}>
+            <div style={{ fontSize: '4rem', marginBottom: '1rem' }}>📡</div>
+            <h3 style={{ fontSize: '1.5rem', marginBottom: '0.5rem', fontWeight: 600 }}>Analyzing Lender Network</h3>
+            <p style={{ color: 'var(--text-secondary)', maxWidth: '400px', margin: '0 auto', lineHeight: 1.6 }}>
+              Our matching engine is actively negotiating with lenders to get you the best possible terms. Please wait a moment.
+            </p>
+          </div>
+          <style>{`
+            @keyframes pulse {
+              0% { transform: translate(-50%, -50%) scale(0.8); opacity: 0.5; }
+              50% { transform: translate(-50%, -50%) scale(1.2); opacity: 0.8; }
+              100% { transform: translate(-50%, -50%) scale(0.8); opacity: 0.5; }
+            }
+          `}</style>
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
           {matches.map(match => {
             const lender = lenders.find(l => l.id === match.lender_id);
             return <LenderMatchCard key={match.id} match={match} lender={lender} />;
@@ -121,18 +132,17 @@ export const LenderMatchesPage: React.FC = () => {
       )}
 
       {appStatus === 'OFFER_AVAILABLE' && (
-        <div style={{ marginTop: '32px', textAlign: 'center' }}>
+        <div style={{ marginTop: '3rem', textAlign: 'center' }}>
           <button 
+            className="btn btn-primary"
             onClick={() => navigate(`/loan-applications/${id}/offers`)}
             style={{
-              background: 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)',
-              color: 'white', border: 'none', padding: '14px 28px', borderRadius: '8px',
-              fontWeight: 600, fontSize: '1.1rem', cursor: 'pointer', 
-              boxShadow: '0 4px 12px rgba(34, 197, 94, 0.3)',
-              width: '100%', maxWidth: '400px'
+              padding: '1rem 3rem',
+              fontSize: '1.25rem',
+              boxShadow: '0 8px 20px -8px rgba(37, 99, 235, 0.5)'
             }}
           >
-            Review Loan Offers →
+            Review Your Offers ✨
           </button>
         </div>
       )}

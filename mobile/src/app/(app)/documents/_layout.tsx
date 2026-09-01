@@ -17,8 +17,10 @@ export default function DocumentsLayout() {
         },
       }}
     >
-      <Stack.Screen name="index" options={{ title: 'My Documents' }} />
+      <Stack.Screen name="index" options={{ title: 'KYC Overview' }} />
+      <Stack.Screen name="personal-details" options={{ title: 'Personal Details' }} />
       <Stack.Screen name="upload" options={{ title: 'Upload Document' }} />
+      <Stack.Screen name="review" options={{ title: 'Review & Submit' }} />
       <Stack.Screen name="[id]" options={{ title: 'Document Details' }} />
       <Stack.Screen name="verification" options={{ title: 'Verification Status' }} />
     </Stack>

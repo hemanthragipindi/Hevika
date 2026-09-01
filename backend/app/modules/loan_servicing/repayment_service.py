@@ -80,6 +80,18 @@ class RepaymentService:
             if account.outstanding_principal == Decimal("0") and account.outstanding_interest == Decimal("0"):
                 account.status = "CLOSED"
                 
+            # 5.5 Update Credit Account Exposure (only principal portion reduces exposure conceptually, or total amount depending on rules)
+            # Based on user feedback: "Repayment should reduce exposure. Repayment 5000: Outstanding 35000"
+            # We will reduce exposure by the total payment amount here for simplicity as requested.
+            from app.modules.credit.model import CreditAccount
+            from sqlalchemy import select
+            stmt = select(CreditAccount).where(CreditAccount.user_id == account.user_id, CreditAccount.status == "ACTIVE").with_for_update()
+            credit_acc = await self.uow.session.scalar(stmt)
+            if credit_acc:
+                credit_acc.outstanding_exposure -= amount
+                if credit_acc.outstanding_exposure < 0:
+                    credit_acc.outstanding_exposure = Decimal("0")
+                
             # 6. Notifications (Outbox pattern)
             from app.modules.notifications.service import NotificationService
             NotificationService.create_notification(

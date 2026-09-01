@@ -35,7 +35,8 @@ import { RequireKycInitiated } from '../components/common/RequireKycInitiated';
 import { RequireAdmin } from '../components/common/RequireAdmin';
 import { AdminKycDashboard } from '../features/admin/pages/AdminKycDashboard';
 import { AdminKycDetail } from '../features/admin/pages/AdminKycDetail';
-import { CreditEligibilityPage } from '../features/credit/pages/CreditEligibilityPage';
+import { AdminCreditManagement } from '../features/admin/pages/AdminCreditManagement';
+import { CreditOverviewPage } from '../features/credit/pages/CreditOverviewPage';
 
 export const router = createBrowserRouter([
   {
@@ -129,20 +130,16 @@ export const router = createBrowserRouter([
             element: <KycDocumentsPage />,
           },
           {
-            path: '/eligibility',
-            element: (
-              <RequireKycApproved>
-                <CreditEligibilityPage />
-              </RequireKycApproved>
-            ),
-          },
-          {
             path: '/support',
             element: <SupportPage />,
           },
           {
             path: '/settings',
             element: <SettingsPage />,
+          },
+          {
+            path: '/credit',
+            element: <CreditOverviewPage />,
           },
           {
             path: '/wallet',

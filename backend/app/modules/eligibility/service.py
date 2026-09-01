@@ -38,7 +38,7 @@ class EligibilityEngine:
             # If your architecture requires multiple KYC types, adjust here.
             is_kyc_verified = False
             for kyc in kyc_records:
-                if kyc.status == "VERIFIED":
+                if kyc.status in ["VERIFIED", "MOCK_VERIFIED"]:
                     is_kyc_verified = True
                     break
             

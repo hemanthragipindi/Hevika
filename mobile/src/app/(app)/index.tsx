@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable, RefreshControl } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,107 +8,141 @@ import { Button } from '@/components/ui/Button';
 import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
 import { typography } from '@/theme/typography';
-
-const DASHBOARD_FIXTURE = {
-  availableBalance: 25000,
-  activeLoan: {
-    amount: 75000,
-    emi: 6600,
-  },
-  recentActivity: [
-    { id: '1', type: 'EMI Paid', amount: -6600, date: '25 Aug 2026' },
-    { id: '2', type: 'Added to Wallet', amount: 10000, date: '20 Aug 2026' },
-    { id: '3', type: 'Loan Disbursed', amount: 75000, date: '15 Aug 2026' },
-  ],
-};
+import { useBorrowerJourney } from '@/hooks/useBorrowerJourney';
+import { JourneyStage } from '@hevika/shared';
 
 export default function DashboardScreen() {
   const router = useRouter();
+  const { stage, journeyData, isLoading, queries } = useBorrowerJourney();
+  
+  const { credit, loans, profile } = journeyData;
+  const activeLoan = loans?.find(l => l.status === 'ACTIVE' || l.status === 'DEFAULT');
 
-  return (
-    <SafeAreaView style={styles.safe} edges={['left', 'right']}>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
-        
-        {/* Wallet Balance Card */}
-        <Card style={styles.walletCard}>
-          <Text style={styles.walletLabel}>Available Balance</Text>
-          <Text style={styles.walletBalance}>₹{DASHBOARD_FIXTURE.availableBalance.toLocaleString()}</Text>
-          
-          <View style={styles.actionButtons}>
-            <Button
-              title="Add Money"
-              onPress={() => router.push('/(app)/wallet/add-money')}
-              style={styles.actionButton}
-            />
-            <View style={{ width: spacing.md }} />
-            <Button
-              title="Withdraw"
-              variant="secondary"
-              onPress={() => router.push('/(app)/wallet/withdraw')}
-              style={styles.actionButton}
-            />
+  const onRefresh = () => {
+    queries.credit.refetch();
+    queries.loans.refetch();
+    queries.profile.refetch();
+    queries.applications.refetch();
+  };
+
+  const renderKycPending = () => (
+    <Card style={styles.kycCard}>
+      <View style={styles.kycHeader}>
+        <Ionicons name="document-text" size={32} color={colors.primary} />
+        <View style={styles.kycHeaderText}>
+          <Text style={styles.kycTitle}>Complete KYC</Text>
+          <Text style={styles.kycDesc}>Verify your identity to unlock your credit limit.</Text>
+        </View>
+      </View>
+      <Button
+        title="Start KYC"
+        onPress={() => router.push('/(app)/documents')}
+      />
+    </Card>
+  );
+
+  const renderKycUnderReview = () => (
+    <Card style={styles.kycCard}>
+      <View style={styles.kycHeader}>
+        <Ionicons name="time" size={32} color={colors.warning} />
+        <View style={styles.kycHeaderText}>
+          <Text style={styles.kycTitle}>KYC Under Review</Text>
+          <Text style={styles.kycDesc}>Your documents are being verified by our team.</Text>
+        </View>
+      </View>
+      <Button
+        title="Check Status"
+        variant="secondary"
+        onPress={() => router.push('/(app)/documents')}
+      />
+    </Card>
+  );
+
+  const renderCreditCard = () => {
+    if (!credit) return null;
+    
+    return (
+      <Card style={styles.walletCard}>
+        <View style={styles.walletHeader}>
+          <View>
+            <Text style={styles.walletLabel}>Available Credit</Text>
+            <Text style={styles.walletBalance}>₹{credit.available_credit.toLocaleString()}</Text>
           </View>
-        </Card>
+          <Ionicons name="card" size={32} color="rgba(255,255,255,0.8)" />
+        </View>
 
-        {/* Active Loan Card */}
+        <View style={styles.creditStats}>
+          <View style={styles.statItem}>
+            <Text style={styles.statLabel}>Approved Limit</Text>
+            <Text style={styles.statValue}>₹{credit.approved_limit.toLocaleString()}</Text>
+          </View>
+          <View style={styles.statDivider} />
+          <View style={styles.statItem}>
+            <Text style={styles.statLabel}>Outstanding</Text>
+            <Text style={styles.statValue}>₹{credit.outstanding_exposure.toLocaleString()}</Text>
+          </View>
+        </View>
+        
+        <View style={styles.actionButtons}>
+          <Button
+            title="Get Loan"
+            onPress={() => router.push('/(app)/loans')}
+            style={styles.actionButton}
+          />
+        </View>
+      </Card>
+    );
+  };
+
+  const renderActiveLoan = () => {
+    if (!activeLoan) return null;
+
+    return (
+      <View>
         <Text style={styles.sectionTitle}>Active Loan</Text>
         <Card style={styles.loanCard}>
           <View style={styles.loanHeader}>
-            <Text style={styles.loanAmount}>₹{DASHBOARD_FIXTURE.activeLoan.amount.toLocaleString()}</Text>
+            <Text style={styles.loanAmount}>₹{activeLoan.principal_balance.toLocaleString()}</Text>
             <View style={styles.loanBadge}>
               <Text style={styles.loanBadgeText}>Active</Text>
             </View>
           </View>
-          <Text style={styles.loanEmi}>EMI: ₹{DASHBOARD_FIXTURE.activeLoan.emi.toLocaleString()}/mo</Text>
+          <Text style={styles.loanEmi}>Next EMI: ₹{activeLoan.emi_amount.toLocaleString()}/mo</Text>
+          
           <Button
-            title="View Details"
-            variant="text"
-            onPress={() => router.push('/(app)/loans/my-loans')}
-            style={styles.loanDetailsButton}
+            title="Manage Loan"
+            variant="secondary"
+            onPress={() => router.push('/(app)/loans')}
+            style={{ width: '100%' }}
           />
         </Card>
+      </View>
+    );
+  };
 
-        {/* Recent Activity */}
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Recent Activity</Text>
-          <Pressable onPress={() => router.push('/(app)/wallet/transactions')}>
-            <Text style={styles.seeAllText}>See All</Text>
-          </Pressable>
-        </View>
+  return (
+    <SafeAreaView style={styles.safe} edges={['left', 'right']}>
+      <ScrollView 
+        style={styles.scroll} 
+        contentContainerStyle={styles.content}
+        refreshControl={<RefreshControl refreshing={isLoading} onRefresh={onRefresh} />}
+      >
+        <Text style={styles.greeting}>Welcome, {profile?.full_name?.split(' ')[0] || 'User'}</Text>
+        
+        {stage === 'NEEDS_KYC' && renderKycPending()}
+        {stage === 'KYC_UNDER_REVIEW' && renderKycUnderReview()}
+        
+        {(stage !== 'NEEDS_KYC' && stage !== 'KYC_UNDER_REVIEW') && renderCreditCard()}
 
-        <Card style={styles.activityCard}>
-          {DASHBOARD_FIXTURE.recentActivity.map((item, index) => (
-            <View key={item.id}>
-              <View style={styles.activityItem}>
-                <View style={styles.activityLeft}>
-                  <View style={[
-                    styles.activityIcon,
-                    { backgroundColor: item.amount > 0 ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)' }
-                  ]}>
-                    <Ionicons 
-                      name={item.amount > 0 ? "arrow-down" : "arrow-up"} 
-                      size={20} 
-                      color={item.amount > 0 ? colors.success : colors.error} 
-                    />
-                  </View>
-                  <View>
-                    <Text style={styles.activityTitle}>{item.type}</Text>
-                    <Text style={styles.activityDate}>{item.date}</Text>
-                  </View>
-                </View>
-                <Text style={[
-                  styles.activityAmount,
-                  { color: item.amount > 0 ? colors.success : colors.textPrimary }
-                ]}>
-                  {item.amount > 0 ? '+' : ''}₹{Math.abs(item.amount).toLocaleString()}
-                </Text>
-              </View>
-              {index < DASHBOARD_FIXTURE.recentActivity.length - 1 && (
-                <View style={styles.divider} />
-              )}
-            </View>
-          ))}
-        </Card>
+        {activeLoan && renderActiveLoan()}
+        
+        {!activeLoan && stage === 'CREDIT_AVAILABLE' && (
+          <View style={styles.emptyLoanState}>
+            <Ionicons name="cash-outline" size={48} color={colors.textTertiary} />
+            <Text style={styles.emptyLoanTitle}>No Active Loans</Text>
+            <Text style={styles.emptyLoanText}>You can apply for a loan using your available credit limit.</Text>
+          </View>
+        )}
 
       </ScrollView>
     </SafeAreaView>
@@ -127,10 +161,42 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     paddingBottom: spacing['4xl'],
   },
+  greeting: {
+    ...typography.h3,
+    color: colors.textPrimary,
+    marginBottom: spacing.lg,
+  },
+  kycCard: {
+    marginBottom: spacing.xl,
+  },
+  kycHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: spacing.lg,
+  },
+  kycHeaderText: {
+    marginLeft: spacing.md,
+    flex: 1,
+  },
+  kycTitle: {
+    ...typography.h3,
+    color: colors.textPrimary,
+  },
+  kycDesc: {
+    ...typography.body,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
   walletCard: {
     backgroundColor: colors.primary,
     marginBottom: spacing.xl,
     padding: spacing.xl,
+  },
+  walletHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: spacing.xl,
   },
   walletLabel: {
     ...typography.body,
@@ -140,7 +206,33 @@ const styles = StyleSheet.create({
   walletBalance: {
     ...typography.displayMedium,
     color: '#fff',
+  },
+  creditStats: {
+    flexDirection: 'row',
+    alignItems: 'center',
     marginBottom: spacing.xl,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderRadius: 8,
+    padding: spacing.md,
+  },
+  statItem: {
+    flex: 1,
+  },
+  statDivider: {
+    width: 1,
+    height: 30,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    marginHorizontal: spacing.md,
+  },
+  statLabel: {
+    ...typography.labelSmall,
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginBottom: 4,
+  },
+  statValue: {
+    ...typography.bodyLarge,
+    color: '#fff',
+    fontWeight: '600',
   },
   actionButtons: {
     flexDirection: 'row',
@@ -149,21 +241,10 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#fff',
   },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.md,
-    marginTop: spacing.lg,
-  },
   sectionTitle: {
     ...typography.h3,
     color: colors.textPrimary,
-  },
-  seeAllText: {
-    ...typography.body,
-    color: colors.primary,
-    fontWeight: '500',
+    marginBottom: spacing.md,
   },
   loanCard: {
     marginBottom: spacing.xl,
@@ -192,49 +273,23 @@ const styles = StyleSheet.create({
   loanEmi: {
     ...typography.bodyLarge,
     color: colors.textSecondary,
-    marginBottom: spacing.md,
+    marginBottom: spacing.lg,
   },
-  loanDetailsButton: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 0,
-  },
-  activityCard: {
-    padding: 0,
-  },
-  activityItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: spacing.lg,
-  },
-  activityLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  activityIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+  emptyLoanState: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: spacing.md,
+    padding: spacing['4xl'],
+    marginTop: spacing.xl,
   },
-  activityTitle: {
-    ...typography.bodyLarge,
+  emptyLoanTitle: {
+    ...typography.h3,
     color: colors.textPrimary,
+    marginTop: spacing.md,
+    marginBottom: spacing.xs,
   },
-  activityDate: {
-    ...typography.labelSmall,
+  emptyLoanText: {
+    ...typography.body,
     color: colors.textSecondary,
-    marginTop: 2,
-  },
-  activityAmount: {
-    ...typography.bodyLarge,
-    fontWeight: '600',
-  },
-  divider: {
-    height: 1,
-    backgroundColor: colors.border,
-    marginLeft: 72, // 40 (icon) + 16 (margin) + 16 (padding)
+    textAlign: 'center',
   },
 });

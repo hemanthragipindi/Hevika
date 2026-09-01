@@ -41,3 +41,13 @@ class WithdrawIntentRequest(BaseModel):
 
 class VerifyPaymentRequest(BaseModel):
     provider_payment_id: str
+
+class CreateEmiOrderRequest(BaseModel):
+    loan_account_id: uuid.UUID
+    amount: Decimal = Field(..., gt=0)
+
+class CreateEmiOrderResponse(BaseModel):
+    id: uuid.UUID
+    provider_order_id: str
+    amount: Decimal
+    currency: str

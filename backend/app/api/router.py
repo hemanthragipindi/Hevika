@@ -23,9 +23,8 @@ api_router.include_router(lenders_router)
 from app.modules.loan_products.router import router as loan_products_router
 api_router.include_router(loan_products_router)
 
-from app.modules.credit.router import router as credit_router, dev_router as dev_credit_router
+from app.modules.credit.router import router as credit_router
 api_router.include_router(credit_router)
-api_router.include_router(dev_credit_router)
 
 from app.modules.loan_applications.router import router as loan_applications_router
 api_router.include_router(loan_applications_router)
@@ -44,6 +43,9 @@ api_router.include_router(loan_servicing_router)
 
 from app.modules.webhooks.router import router as webhooks_router
 api_router.include_router(webhooks_router)
+
+from app.modules.webhooks.razorpay_router import router as razorpay_webhooks_router
+api_router.include_router(razorpay_webhooks_router)
 
 from app.modules.wallet.router import router as wallet_router
 api_router.include_router(wallet_router)

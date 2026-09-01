@@ -9,6 +9,7 @@ export const AdminKycDetail: React.FC = () => {
   const { data: application, isLoading, error, refetch } = useApplicationDetails(userId || '');
   const [viewingDocUrl, setViewingDocUrl] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [creditLimit, setCreditLimit] = useState<number | ''>('');
 
   if (isLoading) return <div className="page-container"><p>Loading details...</p></div>;
   if (error || !application) return <div className="page-container"><p className="error">{error || 'Not found'}</p></div>;
@@ -38,12 +39,16 @@ export const AdminKycDetail: React.FC = () => {
   };
 
   const handleApplicationDecision = async (decision: 'APPROVED' | 'REJECTED') => {
+    if (decision === 'APPROVED' && (!creditLimit || creditLimit <= 0)) {
+      alert("Please enter a valid credit limit.");
+      return;
+    }
     const reason = decision === 'REJECTED' ? prompt('Please enter a rejection reason for the entire application:') : 'Application approved';
     if (decision === 'REJECTED' && !reason) return;
 
     try {
       setIsSubmitting(true);
-      await adminApi.decideApplication(application.user_id, decision, reason || undefined);
+      await adminApi.decideApplication(application.user_id, decision, reason || undefined, decision === 'APPROVED' ? Number(creditLimit) : undefined);
       alert(`Application ${decision}`);
       navigate('/admin/kyc');
     } catch (err: any) {
@@ -145,19 +150,36 @@ export const AdminKycDetail: React.FC = () => {
 
         {/* Overall Decision */}
         {application.kyc_status === 'UNDER_REVIEW' && (
-          <div className="card stack-v" style={{ gap: '1rem', border: '2px solid var(--primary)' }}>
-            <h3 style={{ margin: 0 }}>Final Decision</h3>
-            <p style={{ margin: 0, color: 'var(--text-secondary)' }}>Verify all documents before making a final decision.</p>
+          <div className="card stack-v" style={{ gap: '1rem', border: '2px solid var(--primary)', backgroundColor: 'var(--bg-secondary)' }}>
+            <h3 style={{ margin: 0 }}>Credit Decision</h3>
+            <p style={{ margin: 0, color: 'var(--text-secondary)' }}>
+              Verify all documents before making a final decision. Assign a maximum credit limit upon approval.
+            </p>
+            
+            <div style={{ marginBottom: '1rem' }}>
+              <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>
+                Maximum Credit Limit (₹)
+              </label>
+              <input 
+                type="number" 
+                value={creditLimit}
+                onChange={(e) => setCreditLimit(Number(e.target.value))}
+                className="input-field" 
+                style={{ fontSize: '1.25rem', padding: '0.75rem', maxWidth: '300px' }}
+                placeholder="e.g. 50000"
+              />
+            </div>
+
             <div className="stack-h" style={{ gap: '1rem' }}>
               <button 
                 className="btn btn-primary" 
-                style={{ flex: 1 }}
+                style={{ flex: 1, padding: '1rem' }}
                 onClick={() => handleApplicationDecision('APPROVED')}
                 disabled={isSubmitting}
-              >Approve KYC</button>
+              >Approve KYC & Assign Limit</button>
               <button 
                 className="btn btn-secondary" 
-                style={{ flex: 1, color: 'var(--error)', borderColor: 'var(--error)' }}
+                style={{ flex: 1, color: 'var(--error)', borderColor: 'var(--error)', padding: '1rem' }}
                 onClick={() => handleApplicationDecision('REJECTED')}
                 disabled={isSubmitting}
               >Reject Application</button>

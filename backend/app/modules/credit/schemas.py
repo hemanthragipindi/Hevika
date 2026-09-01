@@ -1,28 +1,18 @@
-from decimal import Decimal
-from typing import List, Optional, Any
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel
+from typing import Optional
 import uuid
+from decimal import Decimal
 from datetime import datetime
 
-class MockBureauFixtureRequest(BaseModel):
-    bureau_score: int
-    bureau_status: str = "ACTIVE"
-    monthly_income: Decimal
-    existing_monthly_emi: Decimal
-    total_outstanding_debt: Decimal
-
-class RuleResult(BaseModel):
-    rule: str
-    passed: bool
-    reason: str
-
-class CreditAssessmentResponse(BaseModel):
+class CreditAccountResponse(BaseModel):
     id: uuid.UUID
-    assessment_date: datetime
-    ruleset_version: str
-    calculation_version: str
-    calculated_max_limit: Decimal
+    user_id: uuid.UUID
+    approved_limit: Decimal
+    outstanding_exposure: Decimal
+    available_credit: Decimal
     status: str
-    rule_results: List[RuleResult]
-
-    model_config = ConfigDict(from_attributes=True)
+    approved_by: uuid.UUID
+    approved_at: datetime
+    
+    class Config:
+        from_attributes = True

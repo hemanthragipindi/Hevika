@@ -2,6 +2,7 @@ import uuid
 from typing import Optional, List, Dict, Any
 from datetime import datetime
 from pydantic import BaseModel
+from decimal import Decimal
 
 class KycApplicationSummaryResponse(BaseModel):
     user_id: uuid.UUID
@@ -44,3 +45,22 @@ class KycDocumentDecisionRequest(BaseModel):
 class KycApplicationDecisionRequest(BaseModel):
     decision: str # APPROVED or REJECTED
     reason: Optional[str] = None
+    credit_limit: Optional[Decimal] = None
+
+class CreditAccountSummaryResponse(BaseModel):
+    id: uuid.UUID
+    user_id: uuid.UUID
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    email: str
+    approved_limit: Decimal
+    outstanding_exposure: Decimal
+    available_credit: Decimal
+    status: str
+    approved_at: datetime
+    
+    model_config = {"from_attributes": True}
+
+class CreditLimitChangeRequest(BaseModel):
+    new_limit: Decimal
+    reason: str

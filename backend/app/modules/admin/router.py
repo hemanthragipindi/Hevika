@@ -81,3 +81,28 @@ async def decide_application(
         return await admin_service.decide_application(user_id, current_admin.id, request)
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+from app.modules.admin.schemas import CreditAccountSummaryResponse, CreditLimitChangeRequest
+
+@router.get("/credit/accounts", response_model=List[CreditAccountSummaryResponse])
+async def list_credit_accounts(
+    admin_service: AdminKycService = Depends(get_admin_kyc_service)
+):
+    """List all credit accounts in the system."""
+    try:
+        return await admin_service.list_credit_accounts()
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@router.post("/credit/accounts/{account_id}/limit")
+async def change_credit_limit(
+    account_id: uuid.UUID,
+    request: CreditLimitChangeRequest,
+    current_admin: User = Depends(get_current_user),
+    admin_service: AdminKycService = Depends(get_admin_kyc_service)
+):
+    """Change the approved credit limit for an account, with audit tracking."""
+    try:
+        return await admin_service.change_credit_limit(account_id, current_admin.id, request.new_limit, request.reason)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))

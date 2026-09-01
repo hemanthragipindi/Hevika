@@ -1,139 +1,230 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../../store/authStore';
-import { WalletCard } from '../components/WalletCard';
-import { LoanOverviewCard } from '../components/LoanOverviewCard';
-import { QuickActions } from '../components/QuickActions';
-import { RecentTransactions } from '../components/RecentTransactions';
-import { AccountStatusCard } from '../components/AccountStatusCard';
-import { NotificationPreview } from '../components/NotificationPreview';
-import { walletService } from '../../wallet/services';
-import { loansService } from '../../loans/services';
-import { notificationApi } from '../../../services/notificationApi';
+import { useBorrowerJourney } from '../../../hooks/api/useBorrowerJourney';
 import '../styles/dashboard.css';
-
-interface DashboardWallet { balance: number; }
-interface DashboardLoan { status: string; }
-interface DashboardTransaction {
-  id: string;
-  type: string;
-  amount: number;
-  status: string;
-  created_at: string;
-  description: string;
-}
-interface DashboardAccountStatus { profileComplete: boolean; kycStatus: 'Verified' | 'Pending' | 'Not Submitted'; }
 
 export default function DashboardPage() {
   const { user } = useAuthStore();
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const { stage, journeyData, isLoading } = useBorrowerJourney();
 
-  const [wallet, setWallet] = useState<DashboardWallet | null>(null);
-  const [loan, setLoan] = useState<DashboardLoan | null>(null);
-  const [transactions, setTransactions] = useState<DashboardTransaction[]>([]);
-  const [accountStatus, setAccountStatus] = useState<DashboardAccountStatus | null>(null);
+  if (isLoading) {
+    return <div style={{ padding: '3rem', textAlign: 'center' }}>Loading your dashboard...</div>;
+  }
 
-  useEffect(() => {
-    let mounted = true;
+  const renderJourneyTracker = () => {
+    const steps = [
+      { id: 'kyc', label: 'KYC completed', done: stage !== 'NEEDS_KYC' && stage !== 'KYC_UNDER_REVIEW' },
+      { id: 'credit', label: 'Credit approved', done: stage !== 'NEEDS_KYC' && stage !== 'KYC_UNDER_REVIEW' && stage !== 'CREDIT_AVAILABLE' && journeyData.credit?.status === 'ACTIVE' },
+      { id: 'loan', label: 'Choose a loan', done: stage === 'DISBURSEMENT_PROCESSING' || stage === 'ACTIVE_LOAN' },
+      { id: 'funds', label: 'Receive your funds', done: stage === 'ACTIVE_LOAN' }
+    ];
 
-    const fetchDashboardData = async () => {
-      try {
-        setIsLoading(true);
-        setError(null);
+    return (
+      <div className="card" style={{ padding: '1.5rem', marginBottom: '2rem' }}>
+        <h3 style={{ fontSize: '1.25rem', marginBottom: '1.5rem' }}>Your Journey</h3>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          {steps.map(s => (
+            <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: s.done ? 'var(--success)' : 'var(--text-secondary)' }}>
+              <span style={{ fontSize: '1.25rem' }}>{s.done ? '✓' : '○'}</span>
+              <span style={{ fontWeight: 500, color: s.done ? 'var(--text-primary)' : 'var(--text-secondary)' }}>{s.label}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
 
-        // Fetching real data
-        const [walletData, loansData, txData, _unreadCount] = await Promise.all([
-          walletService.getWallet().catch(e => { throw new Error('Failed to load wallet'); }),
-          loansService.getMyLoans().catch(e => { throw new Error('Failed to load loans'); }),
-          walletService.getTransactions().catch(e => { throw new Error('Failed to load transactions'); }),
-          notificationApi.getUnreadCount().catch(e => 0), // Notifications failing shouldn't break the whole dashboard
-        ]);
+  const renderActivePhase = () => {
+    switch (stage) {
+      case 'NEEDS_KYC':
+        return (
+          <div className="card hero-card" style={{ marginBottom: '2rem' }}>
+            <h2 style={{ marginBottom: '0.5rem', fontSize: '2rem' }}>Good morning 👋</h2>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '2rem', fontSize: '1.1rem' }}>Complete your KYC to unlock your credit journey.</p>
+            <button className="btn btn-primary" onClick={() => navigate('/kyc')} style={{ padding: '0.75rem 2rem', fontSize: '1.1rem' }}>Complete KYC</button>
+          </div>
+        );
 
-        if (mounted) {
-          setWallet({ balance: Number(walletData.balance) });
-          setLoan({ status: loansData.length > 0 ? 'ACTIVE' : 'NO_LOAN' });
-          setTransactions(txData.map(tx => ({
-            id: tx.id,
-            type: tx.type,
-            amount: Number(tx.amount),
-            status: tx.status,
-            created_at: tx.created_at,
-            description: tx.description || tx.type
-          })));
-          setAccountStatus({ profileComplete: true, kycStatus: 'Verified' }); // TODO: Replace with real KYC when ready
-        }
-      } catch (err: any) {
-        if (mounted) {
-          setError(err.message || 'Unable to load account information.');
-          console.error(err);
-        }
-      } finally {
-        if (mounted) {
-          setIsLoading(false);
-        }
+      case 'KYC_UNDER_REVIEW':
+        return (
+          <div className="card hero-card" style={{ marginBottom: '2rem', backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border)' }}>
+            <h2 style={{ marginBottom: '0.5rem', fontSize: '1.5rem' }}>KYC Under Review ⏳</h2>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '2rem' }}>
+              We're reviewing your documents. We'll notify you once your review is complete.
+            </p>
+          </div>
+        );
+
+      case 'CREDIT_AVAILABLE': {
+        const credit = journeyData.credit;
+        if (!credit) return null;
+        return (
+          <div className="card hero-card" style={{ marginBottom: '2rem', background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(37, 99, 235, 0.05) 100%)', border: '1px solid rgba(59, 130, 246, 0.2)' }}>
+            <h2 style={{ fontSize: '1.75rem', marginBottom: '1.5rem' }}>Good morning 👋</h2>
+            
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>Your available credit</p>
+            <div style={{ fontSize: '3rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.25rem' }}>
+              ₹{Number(credit.available_credit).toLocaleString()}
+            </div>
+            <div style={{ color: 'var(--text-secondary)', marginBottom: '2rem' }}>
+              Approved limit ₹{Number(credit.approved_limit).toLocaleString()}
+            </div>
+            
+            <div style={{ width: '100%', maxWidth: '400px', marginBottom: '2rem', background: 'var(--bg-primary)', padding: '1.5rem', borderRadius: '12px', border: '1px solid var(--border)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Used</span>
+                <span style={{ fontWeight: 600 }}>₹{Number(credit.outstanding_exposure).toLocaleString()}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '0.75rem', borderTop: '1px dashed var(--border)' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Available</span>
+                <span style={{ fontWeight: 700, color: 'var(--success)' }}>₹{Number(credit.available_credit).toLocaleString()}</span>
+              </div>
+            </div>
+
+            <button 
+              className="btn btn-primary" 
+              onClick={() => navigate('/loan-application')}
+              style={{ padding: '0.75rem 2rem', fontSize: '1.1rem' }}
+            >
+              Explore Loans
+            </button>
+          </div>
+        );
       }
-    };
 
-    fetchDashboardData();
+      case 'LOAN_APPLICATION':
+      case 'LOAN_MATCHING':
+      case 'OFFER_AVAILABLE':
+      case 'DISBURSEMENT_PROCESSING': {
+        const app = journeyData.applications.find(a => a.status !== 'CLOSED' && a.status !== 'REJECTED' && a.status !== 'WITHDRAWN');
+        const amount = app ? Number(app.requested_amount) : 0;
+        
+        return (
+          <div className="card hero-card" style={{ marginBottom: '2rem', background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(5, 150, 105, 0.05) 100%)', border: '1px solid rgba(16, 185, 129, 0.2)' }}>
+            <h2 style={{ fontSize: '1.75rem', marginBottom: '0.5rem' }}>Your Loan Application</h2>
+            <div style={{ fontSize: '2.5rem', fontWeight: 800, marginBottom: '2rem' }}>₹{amount.toLocaleString()}</div>
+            
+            <div style={{ background: 'var(--bg-primary)', padding: '1.5rem', borderRadius: '12px', width: '100%', maxWidth: '400px', border: '1px solid var(--border)', textAlign: 'left' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>
+                <span style={{ color: 'var(--success)' }}>✓</span> Application submitted
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>
+                {stage === 'DISBURSEMENT_PROCESSING' ? (
+                  <span style={{ color: 'var(--success)' }}>✓</span>
+                ) : (
+                  <span style={{ color: 'var(--info)' }}>●</span>
+                )}
+                <span style={stage !== 'DISBURSEMENT_PROCESSING' ? { color: 'var(--text-primary)', fontWeight: 500 } : {}}>Offer accepted</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>
+                {stage === 'DISBURSEMENT_PROCESSING' ? (
+                  <span style={{ color: 'var(--info)' }}>●</span>
+                ) : (
+                  <span style={{ color: 'var(--border)' }}>○</span>
+                )}
+                <span style={stage === 'DISBURSEMENT_PROCESSING' ? { color: 'var(--text-primary)', fontWeight: 500 } : {}}>Disbursement processing</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: 'var(--text-secondary)' }}>
+                <span style={{ color: 'var(--border)' }}>○</span> Money received
+              </div>
+            </div>
 
-    return () => {
-      mounted = false;
-    };
-  }, []);
+            {stage === 'OFFER_AVAILABLE' && (
+              <button className="btn btn-primary" style={{ marginTop: '2rem', padding: '0.75rem 2rem', fontSize: '1.1rem' }} onClick={() => navigate('/loans')}>
+                Review Offer
+              </button>
+            )}
+          </div>
+        );
+      }
 
-  const getFirstName = () => {
-    if (!user) return 'User';
-    // If the backend returns a firstName we can use it, else fallback to email prefix
-    return user.email?.split('@')[0] || 'User';
+      case 'ACTIVE_LOAN': {
+        const loan = journeyData.loans.find(l => l.status === 'ACTIVE' || l.status === 'IN_ARREARS');
+        return (
+          <div className="card hero-card" style={{ marginBottom: '2rem', border: '2px solid var(--primary)' }}>
+            <h2 style={{ fontSize: '1.75rem', marginBottom: '0.5rem' }}>Active Loan</h2>
+            
+            <div style={{ width: '100%', maxWidth: '400px', margin: '2rem auto', background: 'var(--bg-secondary)', padding: '1.5rem', borderRadius: '12px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1.5rem', alignItems: 'center' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Outstanding</span>
+                <span style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--error)' }}>
+                  ₹{journeyData.credit?.outstanding_exposure ? Number(journeyData.credit.outstanding_exposure).toLocaleString() : '...'}
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '1.5rem', borderTop: '1px solid var(--border)' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Next repayment</span>
+                <span style={{ fontSize: '1.25rem', fontWeight: 600 }}>
+                  ₹{(Number(journeyData.credit?.outstanding_exposure || 0) * 0.1).toLocaleString()}
+                </span>
+              </div>
+            </div>
+
+            <button className="btn btn-primary" onClick={() => navigate(`/loans/${loan?.id}`)} style={{ padding: '0.75rem 2rem', fontSize: '1.1rem' }}>
+              Manage Loan
+            </button>
+          </div>
+        );
+      }
+
+      default:
+        return null;
+    }
+  };
+
+  const renderRecentActivity = () => {
+    // In a real app, this would be derived from a real API or events.
+    // For now, we will construct a timeline based on the Journey Stage
+    const activities = [];
+    
+    if (stage === 'CREDIT_AVAILABLE' || stage === 'LOAN_APPLICATION' || stage === 'LOAN_MATCHING' || stage === 'OFFER_AVAILABLE' || stage === 'DISBURSEMENT_PROCESSING' || stage === 'ACTIVE_LOAN') {
+      activities.push({ id: 1, title: 'Credit approved', desc: `₹${Number(journeyData.credit?.approved_limit || 0).toLocaleString()}`, time: 'Recent' });
+      activities.push({ id: 2, title: 'KYC verified', desc: 'Identity verified', time: 'Recent' });
+    } else if (stage === 'KYC_UNDER_REVIEW') {
+      activities.push({ id: 3, title: 'KYC submitted', desc: 'Documents under review', time: 'Today' });
+    } else if (stage === 'NEEDS_KYC') {
+      activities.push({ id: 4, title: 'Account created', desc: 'Welcome to Hevika', time: 'Today' });
+    }
+
+    if (stage === 'ACTIVE_LOAN') {
+      activities.unshift({ id: 5, title: 'Loan disbursed', desc: 'Funds sent to bank', time: 'Recent' });
+    }
+
+    return (
+      <div className="card" style={{ padding: '1.5rem' }}>
+        <h3 style={{ fontSize: '1.25rem', marginBottom: '1.5rem' }}>Recent Activity</h3>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          {activities.map(act => (
+            <div key={act.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '1rem', borderBottom: '1px solid var(--border)' }}>
+              <div>
+                <div style={{ fontWeight: 500, color: 'var(--text-primary)', marginBottom: '0.25rem' }}>{act.title}</div>
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{act.desc}</div>
+              </div>
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{act.time}</div>
+            </div>
+          ))}
+          {activities.length === 0 && (
+            <div style={{ color: 'var(--text-secondary)', textAlign: 'center', padding: '1rem' }}>No recent activity</div>
+          )}
+        </div>
+      </div>
+    );
   };
 
   return (
-    <div className="page-container">
-      <div className="section">
-        <h1 className="welcome-title">Welcome back, {getFirstName()}</h1>
-        <p className="welcome-subtitle">Here's your financial overview.</p>
+    <div className="page-container" style={{ maxWidth: '800px', margin: '0 auto', paddingTop: '2rem' }}>
+      {renderActivePhase()}
+      
+      <div className="grid-responsive" style={{ gridTemplateColumns: '1fr 1fr', gap: '2rem' }}>
+        <div style={{ gridColumn: 'span 1' }}>
+          {renderJourneyTracker()}
+        </div>
+        <div style={{ gridColumn: 'span 1' }}>
+          {renderRecentActivity()}
+        </div>
       </div>
-
-      {error && (
-        <div style={{ padding: '1rem', backgroundColor: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', borderRadius: '8px', marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span>{error}</span>
-          <button onClick={() => window.location.reload()} style={{ padding: '0.5rem 1rem', background: '#ef4444', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Retry</button>
-        </div>
-      )}
-
-      {isLoading ? (
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '3rem', color: 'var(--text-secondary)' }}>
-          Loading account information...
-        </div>
-      ) : (
-        <div className="grid-responsive">
-          <div className="grid-col-6">
-            <WalletCard balance={wallet?.balance || 0} />
-          </div>
-          <div className="grid-col-6">
-            <LoanOverviewCard status={loan?.status || 'NO_LOAN'} />
-          </div>
-          <div className="grid-col-12">
-            {user?.kyc_status === 'PENDING' && (
-              <div style={{ padding: '1rem', backgroundColor: 'rgba(245, 158, 11, 0.1)', color: '#f59e0b', borderRadius: '8px', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span style={{ fontSize: '1.25rem' }}>⏳</span>
-                <span><strong>KYC Under Review:</strong> Your documents are being verified. Some features are temporarily disabled.</span>
-              </div>
-            )}
-            <QuickActions kycStatus={user?.kyc_status} />
-          </div>
-          <div className="grid-col-8">
-            <RecentTransactions transactions={transactions} />
-          </div>
-          <div className="grid-col-4 stack-v">
-            <AccountStatusCard 
-              profileComplete={accountStatus?.profileComplete || false} 
-              kycStatus={accountStatus?.kycStatus || 'Not Submitted'} 
-            />
-            <NotificationPreview />
-          </div>
-        </div>
-      )}
     </div>
   );
 }

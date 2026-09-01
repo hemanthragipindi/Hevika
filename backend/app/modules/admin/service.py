@@ -92,6 +92,7 @@ class AdminKycService:
 
     async def decide_application(self, user_id: uuid.UUID, admin_id: uuid.UUID, request: KycApplicationDecisionRequest):
         from app.core.exceptions import ValidationException
+        from app.modules.credit.model import CreditAccount, CreditLimitHistory
         async with self.uow as uow:
             stmt = select(UserProfile).where(UserProfile.user_id == user_id)
             result = await uow.session.execute(stmt)
@@ -105,9 +106,12 @@ class AdminKycService:
             new_status = request.decision
 
             if new_status == "APPROVED":
+                if request.credit_limit is None or request.credit_limit <= 0:
+                    raise ValidationException("A positive credit limit is required when approving an application.")
+
                 # Independent Verification
                 # 1. Personal details complete
-                if not profile.first_name or not profile.last_name or not profile.dob or not profile.address_text:
+                if not profile.first_name or not profile.last_name or not profile.dob:
                     raise ValidationException("Personal details are incomplete.")
 
                 # 2. Check documents
@@ -133,6 +137,23 @@ class AdminKycService:
                 if missing_docs:
                     raise ValidationException(f"Missing mandatory documents: {', '.join(missing_docs)}")
 
+                # Create Credit Account atomically
+                credit_account = CreditAccount(
+                    user_id=user_id,
+                    approved_limit=request.credit_limit,
+                    approved_by=admin_id
+                )
+                uow.session.add(credit_account)
+                await uow.session.flush() # flush to get the credit_account.id
+
+                limit_history = CreditLimitHistory(
+                    credit_account_id=credit_account.id,
+                    new_limit=request.credit_limit,
+                    changed_by=admin_id,
+                    reason=request.reason or "Initial assignment upon KYC approval"
+                )
+                uow.session.add(limit_history)
+
             previous_status = profile.kyc_status
             profile.kyc_status = new_status
             
@@ -148,5 +169,96 @@ class AdminKycService:
             )
             uow.session.add(history)
             
+            # Send Notification
+            from app.modules.notifications.service import NotificationService
+            title = "KYC Approved" if new_status == "APPROVED" else "KYC Rejected"
+            msg = "Your KYC has been approved and your credit account is active." if new_status == "APPROVED" else f"Your KYC was rejected. Reason: {request.reason}"
+            NotificationService.create_notification(
+                db=uow.session,
+                user_id=user_id,
+                type="KYC_DECISION",
+                title=title,
+                message=msg,
+                metadata_data={"status": new_status, "reason": request.reason}
+            )
+            
             await uow.commit()
             return {"success": True, "status": profile.kyc_status}
+
+    async def list_credit_accounts(self) -> List[Any]:
+        from app.modules.credit.model import CreditAccount
+        async with self.uow as uow:
+            stmt = select(CreditAccount).options(selectinload(CreditAccount.user))
+            result = await uow.session.execute(stmt)
+            accounts = result.scalars().all()
+            
+            from app.modules.admin.schemas import CreditAccountSummaryResponse
+            
+            # Need to get profile for first/last name
+            # For simplicity in this mock MVP, we'll fetch profiles
+            stmt_profiles = select(UserProfile)
+            res_profiles = await uow.session.execute(stmt_profiles)
+            profiles = {p.user_id: p for p in res_profiles.scalars().all()}
+            
+            response = []
+            for acc in accounts:
+                profile = profiles.get(acc.user_id)
+                response.append(CreditAccountSummaryResponse(
+                    id=acc.id,
+                    user_id=acc.user_id,
+                    first_name=profile.first_name if profile else None,
+                    last_name=profile.last_name if profile else None,
+                    email=acc.user.email,
+                    approved_limit=acc.approved_limit,
+                    outstanding_exposure=acc.outstanding_exposure,
+                    available_credit=acc.available_credit,
+                    status=acc.status,
+                    approved_at=acc.approved_at
+                ))
+            return response
+
+    async def change_credit_limit(self, account_id: uuid.UUID, admin_id: uuid.UUID, new_limit: Decimal, reason: str):
+        from app.modules.credit.model import CreditAccount, CreditLimitHistory
+        async with self.uow as uow:
+            stmt = select(CreditAccount).where(CreditAccount.id == account_id)
+            result = await uow.session.execute(stmt)
+            account = result.scalars().first()
+            
+            if not account:
+                raise Exception("Credit account not found")
+                
+            previous_limit = account.approved_limit
+            account.approved_limit = new_limit
+            
+            limit_history = CreditLimitHistory(
+                credit_account_id=account.id,
+                previous_limit=previous_limit,
+                new_limit=new_limit,
+                changed_by=admin_id,
+                reason=reason
+            )
+            uow.session.add(limit_history)
+            
+            # Audit log
+            from app.modules.audit.service import AuditService
+            audit = AuditService(uow.session)
+            await audit.log(
+                action="CREDIT_LIMIT_CHANGED",
+                entity_type="CreditAccount",
+                entity_id=account.id,
+                new_values={"new_limit": str(new_limit), "reason": reason}
+            )
+            
+            # Notification
+            from app.modules.notifications.service import NotificationService
+            NotificationService.create_notification(
+                db=uow.session,
+                user_id=account.user_id,
+                type="CREDIT_LIMIT_CHANGED",
+                title="Credit Limit Updated",
+                message=f"Your credit limit has been updated to ₹{new_limit}.",
+                metadata_data={"new_limit": str(new_limit), "reason": reason}
+            )
+            
+            await uow.commit()
+            return {"success": True, "new_limit": new_limit}

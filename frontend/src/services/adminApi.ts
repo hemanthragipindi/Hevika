@@ -31,6 +31,19 @@ export interface KycApplicationDetailResponse {
   documents: KycDocumentDetail[];
 }
 
+export interface CreditAccountSummaryResponse {
+  id: string;
+  user_id: string;
+  first_name?: string;
+  last_name?: string;
+  email: string;
+  approved_limit: number;
+  outstanding_exposure: number;
+  available_credit: number;
+  status: string;
+  approved_at: string;
+}
+
 export const adminApi = {
   getPendingApplications: async (): Promise<KycApplicationSummaryResponse[]> => {
     const response = await api.get<KycApplicationSummaryResponse[]>('/admin/kyc/applications');
@@ -52,8 +65,18 @@ export const adminApi = {
     return response.data;
   },
 
-  decideApplication: async (userId: string, decision: 'APPROVED' | 'REJECTED', reason?: string): Promise<{ success: boolean; status: string }> => {
-    const response = await api.post(`/admin/kyc/applications/${userId}/decide`, { decision, reason });
+  decideApplication: async (userId: string, decision: 'APPROVED' | 'REJECTED', reason?: string, credit_limit?: number): Promise<{ success: boolean; status: string }> => {
+    const response = await api.post(`/admin/kyc/applications/${userId}/decide`, { decision, reason, credit_limit });
     return response.data;
   },
+
+  getCreditAccounts: async (): Promise<CreditAccountSummaryResponse[]> => {
+    const response = await api.get<CreditAccountSummaryResponse[]>('/admin/credit/accounts');
+    return response.data;
+  },
+
+  changeCreditLimit: async (accountId: string, newLimit: number, reason: string): Promise<{ success: boolean; new_limit: number }> => {
+    const response = await api.post(`/admin/credit/accounts/${accountId}/limit`, { new_limit: newLimit, reason });
+    return response.data;
+  }
 };

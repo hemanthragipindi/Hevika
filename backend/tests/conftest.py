@@ -1,7 +1,10 @@
 import pytest
 import sys
+import os
 import asyncio
 import app.db.models # Ensure all mappers are configured for SQLAlchemy
+
+os.environ["ENVIRONMENT"] = "test"
 
 if sys.platform == 'win32':
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())

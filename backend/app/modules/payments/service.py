@@ -164,3 +164,47 @@ class PaymentService:
                 idempotency_key=f"rel_{intent.id}"
             )
             await self.uow.commit()
+
+    async def create_emi_order(self, user_id: uuid.UUID, data: "CreateEmiOrderRequest"):
+        from app.modules.loan_servicing.model import LoanAccount
+        
+        async with self.uow:
+            account = await self.uow.loan_accounts.get(data.loan_account_id)
+            if not account or account.user_id != user_id:
+                raise NotFoundException("Loan account not found")
+            
+            if account.status != "ACTIVE":
+                raise ValidationException("Cannot create payment order for non-active account")
+
+            # Create Intent
+            intent = PaymentIntent(
+                user_id=user_id,
+                loan_account_id=data.loan_account_id,
+                amount=data.amount,
+                currency="INR",
+                type="EMI_PAYMENT",
+                status="PROCESSING"
+            )
+            self.uow.session.add(intent)
+            await self.uow.session.flush()
+
+            # Call Provider to create Order
+            # For simplicity, using the mock provider's intent creation as an order creation
+            provider_resp = await self.provider.create_payment_intent(data.amount, "INR", "http://localhost:3000/loans")
+            
+            attempt = PaymentAttempt(
+                intent_id=intent.id,
+                provider="MOCK",
+                provider_order_id=provider_resp.get("provider_order_id"),
+                status="PROCESSING",
+                idempotency_key=f"att_{uuid.uuid4().hex}"
+            )
+            self.uow.session.add(attempt)
+            await self.uow.commit()
+
+            return {
+                "id": intent.id,
+                "provider_order_id": provider_resp.get("provider_order_id", f"order_{uuid.uuid4().hex[:14]}"),
+                "amount": intent.amount,
+                "currency": intent.currency
+            }

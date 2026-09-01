@@ -127,6 +127,8 @@ class WebhookEventService:
 
                 if ev.event_type == "DISBURSEMENT_COMPLETED":
                     await self._handle_disbursement_completed(ev, processing_uow)
+                elif ev.event_type == "PAYMENT_COMPLETED":
+                    await self._handle_payment_completed(ev, processing_uow)
                 # Register additional handlers here as needed
 
                 ev.status = "PROCESSED"
@@ -160,3 +162,25 @@ class WebhookEventService:
         from app.modules.disbursements.service import DisbursementService
         disb_service = DisbursementService(uow)
         await disb_service.process_disbursement(offer_id)
+
+    async def _handle_payment_completed(
+        self, event: WebhookEvent, uow: UnitOfWork
+    ) -> None:
+        account_id_str = event.payload.get("account_id")
+        amount = event.payload.get("amount")
+        transaction_ref = event.payload.get("transaction_reference", event.event_id)
+        
+        if not account_id_str or not amount:
+            raise ValueError("Missing account_id or amount in PAYMENT_COMPLETED payload")
+
+        account_id = uuid.UUID(account_id_str)
+
+        from app.modules.loan_servicing.repayment_service import RepaymentService
+        from decimal import Decimal
+        
+        repayment_service = RepaymentService(uow)
+        await repayment_service.process_payment(
+            account_id=account_id, 
+            amount=Decimal(str(amount)), 
+            transaction_ref=transaction_ref
+        )

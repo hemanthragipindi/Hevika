@@ -99,6 +99,14 @@ async def require_kyc_approved(current_user: User = Depends(get_current_user)) -
             )
     return current_user
 
+async def require_borrower(current_user: User = Depends(get_current_user)) -> User:
+    """
+    Dependency that ensures the user is a BORROWER.
+    """
+    if current_user.user_type != "BORROWER":
+        raise AuthorizationException("Borrower access required", status_code=403)
+    return current_user
+
 async def require_admin(current_user: User = Depends(get_current_user)) -> User:
     """
     Dependency that ensures the user has the ADMIN role.

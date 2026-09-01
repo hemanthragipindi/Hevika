@@ -126,14 +126,20 @@ export const KycDocumentsPage: React.FC = () => {
   }
 
   // If they are already under review, don't let them edit
-  if (user?.kyc_status === 'UNDER_REVIEW') {
+  if (user?.kyc_status === 'UNDER_REVIEW' || user?.kyc_status === 'APPROVED') {
     return (
-      <div className="page-container">
-        <div className="card stack-v" style={{ alignItems: 'center', textAlign: 'center', padding: '3rem' }}>
-          <span style={{ fontSize: '3rem' }}>⏳</span>
-          <h2 style={{ marginTop: '1rem' }}>KYC Under Review</h2>
-          <p style={{ color: 'var(--text-secondary)' }}>We are currently verifying your details. We will notify you once complete.</p>
-          <button className="btn btn-primary" onClick={() => navigate('/dashboard')} style={{ marginTop: '2rem' }}>Go to Dashboard</button>
+      <div className="page-container" style={{ maxWidth: '600px', margin: '4rem auto', textAlign: 'center' }}>
+        <div className="card" style={{ padding: '3rem' }}>
+          <div style={{ fontSize: '4rem', marginBottom: '1rem' }}>{user?.kyc_status === 'APPROVED' ? '✅' : '⏳'}</div>
+          <h2 style={{ fontSize: '1.75rem', marginBottom: '1rem' }}>
+            {user?.kyc_status === 'APPROVED' ? 'KYC Approved' : 'KYC Under Review'}
+          </h2>
+          <p style={{ color: 'var(--text-secondary)', marginBottom: '2rem' }}>
+            {user?.kyc_status === 'APPROVED' 
+              ? 'Your identity has been verified. You can now explore your credit options.' 
+              : 'We are currently verifying your documents. We will notify you once the review is complete.'}
+          </p>
+          <button className="btn btn-primary" onClick={() => navigate('/dashboard')} style={{ padding: '0.75rem 2rem' }}>Go to Dashboard</button>
         </div>
       </div>
     );
@@ -146,141 +152,185 @@ export const KycDocumentsPage: React.FC = () => {
 
       return (
         <React.Fragment key={req.id}>
-          <div className="stack-v" style={{ gap: '0.5rem', marginBottom: '1rem' }}>
-            <div className="stack-h" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-              <div className="stack-h" style={{ gap: '1rem', alignItems: 'center' }}>
-                <div style={{ fontSize: '1.5rem' }}>{req.icon}</div>
-                <div className="stack-v">
-                  <span style={{ fontWeight: 500, color: 'var(--text-primary)' }}>{req.title}</span>
-                  <span className="status-badge" style={{ backgroundColor: 'transparent', padding: 0, color: status.color }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', padding: '1rem 0' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+                <div style={{ fontSize: '1.75rem', width: '48px', height: '48px', backgroundColor: 'var(--bg-secondary)', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{req.icon}</div>
+                <div>
+                  <div style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '1.1rem' }}>{req.title}</div>
+                  <div style={{ fontSize: '0.85rem', color: status.color, marginTop: '0.25rem', fontWeight: 500 }}>
                     Status: {status.label}
-                  </span>
+                  </div>
                 </div>
               </div>
             </div>
 
             {(status.state === 'NOT_UPLOADED' || status.state === 'REJECTED') && (
-              <div className="stack-v" style={{ gap: '0.5rem', marginTop: '0.5rem' }}>
-                <button className="btn btn-secondary" style={{ opacity: 0.5, cursor: 'not-allowed' }} disabled>
-                  Verify using DigiLocker (Coming Soon)
-                </button>
-                <div className="stack-h" style={{ gap: '0.5rem' }}>
-                  <label className="btn btn-secondary" style={{ cursor: 'pointer', flex: 1, textAlign: 'center' }}>
-                    {isUploading ? 'Uploading...' : 'Manual Upload'}
-                    <input type="file" style={{ display: 'none' }} onChange={(e) => handleFileChange(e, req.id, false)} disabled={isUploading} />
-                  </label>
-                  {/* Development ONLY Mock Verification trigger */}
-                  <label className="btn btn-secondary" style={{ cursor: 'pointer', flex: 1, textAlign: 'center', border: '1px dashed var(--accent-primary)', color: 'var(--accent-primary)' }}>
-                    {isUploading ? '...' : 'Dev: Mock Verify'}
-                    <input type="file" style={{ display: 'none' }} onChange={(e) => handleFileChange(e, req.id, true)} disabled={isUploading} />
-                  </label>
-                </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginTop: '0.5rem' }}>
+                <label 
+                  className="btn btn-secondary" 
+                  style={{ 
+                    cursor: isUploading ? 'wait' : 'pointer', 
+                    width: '100%', 
+                    textAlign: 'center', 
+                    padding: '1rem', 
+                    border: '2px dashed var(--border)',
+                    backgroundColor: 'var(--bg-secondary)',
+                    transition: 'all 0.2s ease'
+                  }}
+                >
+                  {isUploading ? (
+                    <span style={{ color: 'var(--primary)' }}>Uploading...</span>
+                  ) : (
+                    <span style={{ color: 'var(--text-primary)' }}>Click to Upload Document</span>
+                  )}
+                  <input type="file" style={{ display: 'none' }} onChange={(e) => handleFileChange(e, req.id, false)} disabled={isUploading} />
+                </label>
               </div>
             )}
             
             {status.state === 'REJECTED' && (
-              <div style={{ backgroundColor: 'rgba(239, 68, 68, 0.1)', padding: '0.75rem', borderRadius: '4px' }}>
-                <span style={{ color: 'var(--error)', fontSize: '0.875rem' }}>Verification failed. Please ensure the document is clear and matches your details.</span>
+              <div style={{ backgroundColor: 'rgba(239, 68, 68, 0.1)', padding: '1rem', borderRadius: '8px', border: '1px solid rgba(239, 68, 68, 0.2)' }}>
+                <span style={{ color: 'var(--error)', fontSize: '0.9rem', fontWeight: 500 }}>Verification failed. Please ensure the document is clear and matches your details.</span>
               </div>
             )}
           </div>
-          {index < docs.length - 1 && <div style={{ height: '1px', backgroundColor: 'var(--border)', margin: '1rem 0' }} />}
+          {index < docs.length - 1 && <div style={{ height: '1px', backgroundColor: 'var(--border)' }} />}
         </React.Fragment>
       );
     });
   }
 
+  const progressPercent = (currentStep / 4) * 100;
+
   return (
-    <div className="page-container">
-      <div className="section stack-v" style={{ gap: '0.5rem' }}>
-        <h1 className="section-title" style={{ margin: 0 }}>Complete your KYC</h1>
-        <p style={{ color: 'var(--text-secondary)', margin: 0 }}>Step {currentStep} of 4</p>
+    <div className="page-container" style={{ maxWidth: '700px', margin: '0 auto', paddingTop: '2rem' }}>
+      
+      <div style={{ marginBottom: '2rem' }}>
+        <h1 style={{ fontSize: '2rem', marginBottom: '1rem' }}>Complete your KYC</h1>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+          <span>Step {currentStep} of 4</span>
+          <span>{Math.round(progressPercent)}%</span>
+        </div>
+        <div style={{ width: '100%', height: '8px', backgroundColor: 'var(--bg-secondary)', borderRadius: '4px', overflow: 'hidden' }}>
+          <div style={{ width: `${progressPercent}%`, height: '100%', backgroundColor: 'var(--primary)', transition: 'width 0.3s ease' }} />
+        </div>
       </div>
 
-      <div className="card stack-v" style={{ gap: '1.5rem' }}>
+      <div className="card" style={{ padding: '2rem' }}>
         
         {currentStep === 1 && (
-          <form className="stack-v" style={{ gap: '1rem' }} onSubmit={handleProfileSubmit}>
-            <h3 style={{ fontSize: '1.25rem', color: 'var(--text-primary)', margin: 0 }}>Personal Details</h3>
-            <div className="form-group">
-              <label>First Name</label>
-              <input type="text" className="input-field" required value={personalDetails.first_name} onChange={e => setPersonalDetails({...personalDetails, first_name: e.target.value})} />
+          <form style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }} onSubmit={handleProfileSubmit}>
+            <h3 style={{ fontSize: '1.5rem', margin: 0 }}>Personal Details</h3>
+            <p style={{ color: 'var(--text-secondary)', margin: 0 }}>Ensure these match your official identity documents.</p>
+            
+            <div className="grid-responsive" style={{ gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
+              <div className="form-group" style={{ margin: 0 }}>
+                <label style={{ fontSize: '0.9rem', fontWeight: 500, marginBottom: '0.5rem', display: 'block' }}>First Name</label>
+                <input type="text" className="input-field" required value={personalDetails.first_name} onChange={e => setPersonalDetails({...personalDetails, first_name: e.target.value})} style={{ padding: '0.75rem' }} />
+              </div>
+              <div className="form-group" style={{ margin: 0 }}>
+                <label style={{ fontSize: '0.9rem', fontWeight: 500, marginBottom: '0.5rem', display: 'block' }}>Last Name</label>
+                <input type="text" className="input-field" required value={personalDetails.last_name} onChange={e => setPersonalDetails({...personalDetails, last_name: e.target.value})} style={{ padding: '0.75rem' }} />
+              </div>
             </div>
-            <div className="form-group">
-              <label>Last Name</label>
-              <input type="text" className="input-field" required value={personalDetails.last_name} onChange={e => setPersonalDetails({...personalDetails, last_name: e.target.value})} />
+            
+            <div className="grid-responsive" style={{ gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
+              <div className="form-group" style={{ margin: 0 }}>
+                <label style={{ fontSize: '0.9rem', fontWeight: 500, marginBottom: '0.5rem', display: 'block' }}>Date of Birth</label>
+                <input type="date" className="input-field" required value={personalDetails.dob} onChange={e => setPersonalDetails({...personalDetails, dob: e.target.value})} style={{ padding: '0.75rem' }} />
+              </div>
+              <div className="form-group" style={{ margin: 0 }}>
+                <label style={{ fontSize: '0.9rem', fontWeight: 500, marginBottom: '0.5rem', display: 'block' }}>Gender</label>
+                <select className="input-field" value={personalDetails.gender} onChange={e => setPersonalDetails({...personalDetails, gender: e.target.value})} style={{ padding: '0.75rem' }}>
+                  <option value="MALE">Male</option>
+                  <option value="FEMALE">Female</option>
+                  <option value="OTHER">Other</option>
+                </select>
+              </div>
             </div>
-            <div className="form-group">
-              <label>Date of Birth</label>
-              <input type="date" className="input-field" required value={personalDetails.dob} onChange={e => setPersonalDetails({...personalDetails, dob: e.target.value})} />
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1rem' }}>
+              <button type="submit" className="btn btn-primary" disabled={isSavingProfile} style={{ padding: '0.75rem 2rem' }}>
+                {isSavingProfile ? 'Saving...' : 'Continue'}
+              </button>
             </div>
-            <div className="form-group">
-              <label>Gender</label>
-              <select className="input-field" value={personalDetails.gender} onChange={e => setPersonalDetails({...personalDetails, gender: e.target.value})}>
-                <option value="MALE">Male</option>
-                <option value="FEMALE">Female</option>
-                <option value="OTHER">Other</option>
-              </select>
-            </div>
-            <button type="submit" className="btn btn-primary" disabled={isSavingProfile}>{isSavingProfile ? 'Saving...' : 'Continue'}</button>
           </form>
         )}
 
         {currentStep === 2 && (
-          <div className="stack-v">
-            <h3 style={{ fontSize: '1.25rem', color: 'var(--text-primary)', margin: '0 0 1.5rem 0' }}>Identity Documents</h3>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <h3 style={{ fontSize: '1.5rem', margin: '0 0 0.5rem 0' }}>Identity Documents</h3>
+            <p style={{ color: 'var(--text-secondary)', margin: '0 0 2rem 0' }}>Upload clear photos of your official ID.</p>
+            
             {renderDocumentList(KYC_IDENTITY_DOCS)}
-            <div className="stack-h" style={{ gap: '1rem', marginTop: '2rem' }}>
-              <button className="btn btn-secondary" onClick={() => setCurrentStep(1)}>Back</button>
-              <button className="btn btn-primary" style={{ flex: 1 }} onClick={() => setCurrentStep(3)}>Continue</button>
+            
+            <div style={{ display: 'flex', gap: '1rem', marginTop: '2rem' }}>
+              <button className="btn btn-secondary" onClick={() => setCurrentStep(1)} style={{ padding: '0.75rem 2rem' }}>Back</button>
+              <button className="btn btn-primary" style={{ flex: 1, padding: '0.75rem 2rem' }} onClick={() => setCurrentStep(3)}>Continue</button>
             </div>
           </div>
         )}
 
         {currentStep === 3 && (
-          <div className="stack-v">
-            <h3 style={{ fontSize: '1.25rem', color: 'var(--text-primary)', margin: '0 0 1.5rem 0' }}>Address & Income Proof</h3>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <h3 style={{ fontSize: '1.5rem', margin: '0 0 0.5rem 0' }}>Address & Income Proof</h3>
+            <p style={{ color: 'var(--text-secondary)', margin: '0 0 2rem 0' }}>Required to calculate your eligible credit limit.</p>
+
             {renderDocumentList(KYC_ADDITIONAL_DOCS)}
-            <div className="stack-h" style={{ gap: '1rem', marginTop: '2rem' }}>
-              <button className="btn btn-secondary" onClick={() => setCurrentStep(2)}>Back</button>
-              <button className="btn btn-primary" style={{ flex: 1 }} onClick={() => setCurrentStep(4)}>Continue</button>
+            
+            <div style={{ display: 'flex', gap: '1rem', marginTop: '2rem' }}>
+              <button className="btn btn-secondary" onClick={() => setCurrentStep(2)} style={{ padding: '0.75rem 2rem' }}>Back</button>
+              <button className="btn btn-primary" style={{ flex: 1, padding: '0.75rem 2rem' }} onClick={() => setCurrentStep(4)}>Continue</button>
             </div>
           </div>
         )}
 
         {currentStep === 4 && (
-          <div className="stack-v" style={{ gap: '1.5rem' }}>
-            <h3 style={{ fontSize: '1.25rem', color: 'var(--text-primary)', margin: 0 }}>Review & Submit</h3>
-            <p style={{ color: 'var(--text-secondary)' }}>Please review your verification statuses below.</p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+            <h3 style={{ fontSize: '1.5rem', margin: 0 }}>Review & Submit</h3>
+            <p style={{ color: 'var(--text-secondary)', margin: 0 }}>Please review your verification statuses below before submitting to our team.</p>
             
-            <div className="stack-v" style={{ gap: '0.5rem', backgroundColor: 'var(--bg-secondary)', padding: '1rem', borderRadius: '8px' }}>
-              <div className="stack-h" style={{ justifyContent: 'space-between' }}>
-                <span>Personal Details</span>
-                <span style={{ color: 'var(--success)' }}>✓ Complete</span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', backgroundColor: 'var(--bg-secondary)', padding: '1.5rem', borderRadius: '12px', border: '1px solid var(--border)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '1rem', borderBottom: '1px solid var(--border)' }}>
+                <span style={{ fontWeight: 500 }}>Personal Details</span>
+                <span style={{ color: 'var(--success)', fontWeight: 600 }}>✓ Complete</span>
               </div>
-              <div className="stack-h" style={{ justifyContent: 'space-between' }}>
-                <span>PAN Verification</span>
-                <span style={{ color: ['VERIFIED', 'MOCK_VERIFIED'].includes(getDocumentStatus('PAN').state) ? 'var(--success)' : 'var(--warning)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '1rem', borderBottom: '1px solid var(--border)' }}>
+                <span style={{ fontWeight: 500 }}>PAN Verification</span>
+                <span style={{ fontWeight: 600, color: ['VERIFIED', 'MOCK_VERIFIED', 'UNDER_REVIEW', 'UPLOADED'].includes(getDocumentStatus('PAN').state) ? 'var(--success)' : 'var(--warning)' }}>
                   {getDocumentStatus('PAN').label}
                 </span>
               </div>
-              <div className="stack-h" style={{ justifyContent: 'space-between' }}>
-                <span>Identity / Aadhaar</span>
-                <span style={{ color: ['VERIFIED', 'MOCK_VERIFIED'].includes(getDocumentStatus('AADHAAR').state) ? 'var(--success)' : 'var(--warning)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '1rem', borderBottom: '1px solid var(--border)' }}>
+                <span style={{ fontWeight: 500 }}>Identity / Aadhaar</span>
+                <span style={{ fontWeight: 600, color: ['VERIFIED', 'MOCK_VERIFIED', 'UNDER_REVIEW', 'UPLOADED'].includes(getDocumentStatus('AADHAAR').state) ? 'var(--success)' : 'var(--warning)' }}>
                   {getDocumentStatus('AADHAAR').label}
+                </span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '1rem', borderBottom: '1px solid var(--border)' }}>
+                <span style={{ fontWeight: 500 }}>Address Proof</span>
+                <span style={{ fontWeight: 600, color: ['VERIFIED', 'MOCK_VERIFIED', 'UNDER_REVIEW', 'UPLOADED'].includes(getDocumentStatus('ADDRESS_PROOF').state) ? 'var(--success)' : 'var(--warning)' }}>
+                  {getDocumentStatus('ADDRESS_PROOF').label}
+                </span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ fontWeight: 500 }}>Income Proof</span>
+                <span style={{ fontWeight: 600, color: ['VERIFIED', 'MOCK_VERIFIED', 'UNDER_REVIEW', 'UPLOADED'].includes(getDocumentStatus('INCOME_PROOF').state) ? 'var(--success)' : 'var(--warning)' }}>
+                  {getDocumentStatus('INCOME_PROOF').label}
                 </span>
               </div>
             </div>
 
-            <div className="stack-h" style={{ gap: '1rem', marginTop: '1rem' }}>
-              <button className="btn btn-secondary" onClick={() => setCurrentStep(3)}>Back</button>
+            <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
+              <button className="btn btn-secondary" onClick={() => setCurrentStep(3)} style={{ padding: '0.75rem 2rem' }}>Back</button>
               <button 
                 className="btn btn-primary" 
-                style={{ flex: 1 }} 
+                style={{ flex: 1, padding: '0.75rem 2rem' }} 
                 onClick={handleSubmitKyc}
                 disabled={submitPackageMutation.isPending}
               >
-                {submitPackageMutation.isPending ? 'Submitting...' : 'Submit KYC'}
+                {submitPackageMutation.isPending ? 'Submitting to Review...' : 'Submit KYC'}
               </button>
             </div>
           </div>

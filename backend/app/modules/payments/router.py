@@ -76,3 +76,14 @@ async def withdraw(
         background_tasks.add_task(simulate_webhook, intent.id)
     
     return intent
+
+from app.modules.payments.schemas import CreateEmiOrderRequest, CreateEmiOrderResponse
+
+@router.post("/create-emi-order", response_model=CreateEmiOrderResponse)
+async def create_emi_order(
+    data: CreateEmiOrderRequest,
+    current_user: User = Depends(get_current_user),
+    service: PaymentService = Depends(get_service)
+):
+    """Create a Razorpay order for an EMI payment."""
+    return await service.create_emi_order(current_user.id, data)

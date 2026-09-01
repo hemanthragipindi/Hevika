@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     FIREBASE_CLIENT_EMAIL: str | None = Field(None, description="Firebase Client Email")
     FIREBASE_PRIVATE_KEY: str | None = Field(None, description="Firebase Private Key")
     
+    # Razorpay Settings
+    RAZORPAY_KEY_ID: str | None = Field(None, description="Razorpay Key ID")
+    RAZORPAY_KEY_SECRET: str | None = Field(None, description="Razorpay Key Secret")
+    RAZORPAY_WEBHOOK_SECRET: str | None = Field(None, description="Razorpay Webhook Secret for HMAC verification")
+    
     # Configure Pydantic to load from .env file
     # We resolve the path assuming .env is in the backend/ directory
     model_config = SettingsConfigDict(
