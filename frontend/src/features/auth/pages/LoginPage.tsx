@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { useAuthStore } from '../../../store/authStore';
 import { useAuth } from './../hooks/useAuth';
 import { loginSchema, LoginFormData, sendOtpSchema, mobileLoginSchema } from '../schemas';
 import { InputField } from '../../../components/ui/InputField';
 import { Button } from '../../../components/ui/Button';
 
 const LoginPage = () => {
-  const { login, loginMobile, sendOtp, error, setError, isSubmitLoading } = useAuth();
+  const { login, loginMobile, sendOtp, error, setError, isSubmitLoading, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [showPassword, setShowPassword] = useState(false);

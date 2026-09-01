@@ -55,7 +55,7 @@ export const KycDocumentsPage: React.FC = () => {
   const getDocumentStatus = (docId: string) => {
     const kycRecord = kycRecords?.find(k => k.kyc_type === docId);
     if (kycRecord) {
-      if (kycRecord.status === 'VERIFIED') return { state: 'VERIFIED', label: 'Verified', color: 'var(--success)', provider: kycRecord.attempts?.[0]?.provider_id };
+      if (kycRecord.status === 'VERIFIED') return { state: 'VERIFIED', label: 'Verified', color: 'var(--success)', provider: (kycRecord as any).attempts?.[0]?.provider_id };
       if (kycRecord.status === 'MOCK_VERIFIED') return { state: 'MOCK_VERIFIED', label: 'Mock Verified', color: 'var(--success)' };
       if (kycRecord.status === 'REJECTED') return { state: 'REJECTED', label: 'Rejected', color: 'var(--error)' };
       if (kycRecord.status === 'UNDER_REVIEW') return { state: 'UNDER_REVIEW', label: 'Under review', color: 'var(--warning)' };

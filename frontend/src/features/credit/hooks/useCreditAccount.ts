@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '../../../store/authStore';
-import api from '../../../services/api';
+import { api } from '../../../services/api';
 
 export function useCreditAccount() {
   const { user } = useAuthStore();

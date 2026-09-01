@@ -147,7 +147,7 @@ export const LoanDetailsForm = ({ product, availableCredit, onSubmit, onBack }: 
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ color: 'var(--text-secondary)' }}>Category</span>
-              <span style={{ color: 'var(--text-primary)', fontWeight: 600, padding: '0.2rem 0.5rem', backgroundColor: 'rgba(59, 130, 246, 0.1)', color: '#3b82f6', borderRadius: '4px', fontSize: '0.8rem' }}>{product.category}</span>
+              <span style={{ fontWeight: 600, padding: '0.2rem 0.5rem', backgroundColor: 'rgba(59, 130, 246, 0.1)', color: '#3b82f6', borderRadius: '4px', fontSize: '0.8rem' }}>{product.category}</span>
             </div>
             
             <div style={{ height: '1px', backgroundColor: 'var(--border)', margin: '0.5rem 0' }} />

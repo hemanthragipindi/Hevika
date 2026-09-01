@@ -98,7 +98,7 @@ export default function DashboardPage() {
       case 'LOAN_MATCHING':
       case 'OFFER_AVAILABLE':
       case 'DISBURSEMENT_PROCESSING': {
-        const app = journeyData.applications.find(a => a.status !== 'CLOSED' && a.status !== 'REJECTED' && a.status !== 'WITHDRAWN');
+        const app = journeyData.applications.find((a: any) => a.status !== 'CLOSED' && a.status !== 'REJECTED' && a.status !== 'WITHDRAWN');
         const amount = app ? Number(app.requested_amount) : 0;
         
         return (

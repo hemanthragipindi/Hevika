@@ -154,7 +154,7 @@ export const MyLoanPage: React.FC = () => {
           {[
             { label: 'Original Principal Amount', value: `₹${loan.principal_amount.toLocaleString()}` },
             { label: 'Total Interest Due', value: `₹${loan.total_interest_due.toLocaleString()}` },
-            { label: 'Disbursed On', value: loan.created_at ? new Date(loan.created_at).toLocaleDateString('en-IN') : 'N/A' }
+            { label: 'Disbursed On', value: (loan as any).created_at ? new Date((loan as any).created_at).toLocaleDateString('en-IN') : 'N/A' }
           ].map((item, i, arr) => (
             <div key={i} style={{ 
               display: 'flex', justifyContent: 'space-between', alignItems: 'center',

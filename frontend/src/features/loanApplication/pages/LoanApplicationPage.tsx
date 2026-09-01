@@ -5,7 +5,7 @@ import { LoanDetailsForm } from '../components/LoanDetailsForm';
 import { DocumentUploadStep } from '../components/DocumentUploadStep';
 import { EligibilityPreview } from '../components/EligibilityPreview';
 import { ReviewSubmit } from '../components/ReviewSubmit';
-import api from '../../../services/api';
+import { api } from '../../../services/api';
 import { loanApplicationService } from '../../../services/loanApplications';
 import { useBorrowerJourney } from '../../../hooks/api/useBorrowerJourney';
 import { LoanProductAvailable, LoanApplicationCreate } from '../types';
