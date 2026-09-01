@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { NotificationBell } from '../../components/notifications/NotificationBell';
-import { useBorrowerJourney } from '../../../hooks/api/useBorrowerJourney';
+import { useBorrowerJourney } from '../../hooks/api/useBorrowerJourney';
 
 interface HeaderProps {
   onMenuClick: () => void;
