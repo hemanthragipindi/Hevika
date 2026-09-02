@@ -6,7 +6,6 @@ from app.db.unit_of_work import UnitOfWork
 from app.api.auth_deps import require_admin, get_current_user
 from app.modules.auth.model import User
 from app.modules.admin.schemas import (
-    ApprovalRequest, AdminUserResponse, SystemStatsResponse,
     CreditTermCreate, CreditTermResponse, WithdrawalAmountOptionResponse,
     KycApplicationSummaryResponse,
     KycApplicationDetailResponse,
