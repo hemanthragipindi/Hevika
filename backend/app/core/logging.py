@@ -69,10 +69,10 @@ def setup_logging():
     root_logger.setLevel(logging.INFO)
     
     # Prevent duplicate logging from uvicorn/fastapi if needed
-    for _log in ["uvicorn", "uvicorn.error", "uvicorn.access", "fastapi"]:
-        l = logging.getLogger(_log)
-        l.handlers = [handler]
-        l.propagate = False
+    # for _log in ["uvicorn", "uvicorn.error", "uvicorn.access", "fastapi"]:
+    #     l = logging.getLogger(_log)
+    #     l.handlers = [handler]
+    #     l.propagate = False
 
 # Provide a configured logger to use across the app
 logger = structlog.get_logger()
