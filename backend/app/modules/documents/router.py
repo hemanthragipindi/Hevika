@@ -1,6 +1,7 @@
 from typing import List
-from fastapi import APIRouter, Depends, UploadFile, File, Form, Body
+from fastapi import APIRouter, Depends, Body
 
+import uuid
 from app.db.unit_of_work import UnitOfWork
 from app.modules.auth.model import User
 from app.api.auth_deps import get_current_user
@@ -15,8 +16,10 @@ from app.modules.documents.service import DocumentService
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
+from app.core.s3 import s3_service
+
 def get_document_service() -> DocumentService:
-    return DocumentService(UnitOfWork())
+    return DocumentService(UnitOfWork(), s3_service)
 
 @router.get("/types", response_model=List[DocumentTypeResponse])
 async def get_document_types(
@@ -57,17 +60,17 @@ async def confirm_upload(
         request=request
     )
 
-# DEPRECATED
-@router.post("/upload", response_model=DocumentResponse)
-async def upload_document(
-    document_type_code: str = Form(...),
-    file: UploadFile = File(...),
+@router.get("/{document_id}/view", response_model=dict)
+async def view_document(
+    document_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
     document_service: DocumentService = Depends(get_document_service)
 ):
-    """DEPRECATED: Upload a new document or a new version of an existing document."""
-    return await document_service.upload_document(
-        user_id=current_user.id,
-        document_type_code=document_type_code,
-        file=file
+    """Get a short-lived presigned URL to view a specific document securely."""
+    url = await document_service.get_presigned_view_url_for_user(
+        document_id=document_id,
+        user_id=current_user.id
     )
+    return {"url": url}
+
+# The /upload route has been removed in favor of /presigned-url + /confirm-upload flow

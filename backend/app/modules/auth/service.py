@@ -24,6 +24,10 @@ class AuthService:
             if existing_user:
                 raise ConflictException("Email already registered")
                 
+            existing_phone = await self.uow.users.get_by_phone(req.phone)
+            if existing_phone:
+                raise ConflictException("Phone number already registered")
+                
             user = await self.uow.users.create(
                 email=req.email,
                 phone=req.phone,

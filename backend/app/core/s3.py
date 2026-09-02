@@ -1,11 +1,12 @@
 import boto3
 from botocore.exceptions import ClientError
 from app.core.config import settings
+from app.core.storage import ObjectStorage
 import logging
 
 logger = logging.getLogger(__name__)
 
-class S3Service:
+class S3Service(ObjectStorage):
     def __init__(self):
         self.bucket = settings.AWS_S3_BUCKET
         if not self.bucket:
@@ -35,6 +36,24 @@ class S3Service:
             return response
         except ClientError as e:
             logger.error(f"Failed to generate presigned URL: {e}")
+            raise
+
+    def generate_presigned_get_url(self, storage_key: str, expires_in: int = 3600) -> str:
+        """
+        Generate a presigned URL to share an S3 object for HTTP GET.
+        """
+        try:
+            response = self.s3_client.generate_presigned_url(
+                'get_object',
+                Params={
+                    'Bucket': self.bucket,
+                    'Key': storage_key
+                },
+                ExpiresIn=expires_in
+            )
+            return response
+        except ClientError as e:
+            logger.error(f"Failed to generate presigned GET URL: {e}")
             raise
 
     def head_object(self, storage_key: str) -> dict:

@@ -14,6 +14,27 @@ class KycApplicationSummaryResponse(BaseModel):
 
     model_config = {"from_attributes": True}
 
+class AdminUserSummaryResponse(BaseModel):
+    user_id: uuid.UUID
+    email: str
+    first_name: Optional[str]
+    last_name: Optional[str]
+    kyc_status: str
+    has_credit: bool = False
+    created_at: datetime
+
+class AdminTransactionResponse(BaseModel):
+    id: uuid.UUID
+    user_id: uuid.UUID
+    user_name: str
+    type: str # WITHDRAWAL or REPAYMENT
+    amount: float
+    status: str
+    created_at: datetime
+    reference: Optional[str] = None
+    
+    model_config = {"from_attributes": True}
+
 class KycDocumentDetail(BaseModel):
     id: uuid.UUID
     kyc_type: str
@@ -46,6 +67,7 @@ class KycApplicationDecisionRequest(BaseModel):
     decision: str # APPROVED or REJECTED
     reason: Optional[str] = None
     credit_limit: Optional[Decimal] = None
+    term_ids: Optional[List[uuid.UUID]] = None
 
 class CreditAccountSummaryResponse(BaseModel):
     id: uuid.UUID
@@ -64,3 +86,26 @@ class CreditAccountSummaryResponse(BaseModel):
 class CreditLimitChangeRequest(BaseModel):
     new_limit: Decimal
     reason: str
+
+class WithdrawalAmountOptionResponse(BaseModel):
+    id: uuid.UUID
+    amount: Decimal
+    status: str
+    
+    model_config = {"from_attributes": True}
+
+class WithdrawalAmountOptionCreate(BaseModel):
+    amount: Decimal
+
+class CreditTermResponse(BaseModel):
+    id: uuid.UUID
+    tenure_months: int
+    interest_rate: Decimal
+    status: str
+    
+    model_config = {"from_attributes": True}
+
+class CreditTermCreate(BaseModel):
+    tenure_months: int
+    interest_rate: Decimal
+

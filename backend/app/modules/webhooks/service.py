@@ -129,7 +129,16 @@ class WebhookEventService:
                     await self._handle_disbursement_completed(ev, processing_uow)
                 elif ev.event_type == "PAYMENT_COMPLETED":
                     await self._handle_payment_completed(ev, processing_uow)
-                # Register additional handlers here as needed
+                elif ev.event_type == "payout.processed":
+                    await self._handle_payout_processed(ev, processing_uow)
+                elif ev.event_type == "payout.failed":
+                    await self._handle_payout_failed(ev, processing_uow)
+                elif ev.event_type == "payout.reversed":
+                    await self._handle_payout_reversed(ev, processing_uow)
+                elif ev.event_type == "payment.captured":
+                    await self._handle_credit_payment_captured(ev, processing_uow)
+                elif ev.event_type == "payment.failed":
+                    pass # Log or update if necessary
 
                 ev.status = "PROCESSED"
                 ev.processed_at = datetime.utcnow()
@@ -143,15 +152,6 @@ class WebhookEventService:
     ) -> None:
         """
         Idempotent handler for DISBURSEMENT_COMPLETED events.
-
-        Runs inside the caller's UoW so the business effect and the
-        PROCESSED status update commit atomically.
-
-        The Disbursements table has a unique constraint on offer_id, so a
-        duplicate call raises ValidationException ("Disbursement already
-        initiated"), which bubbles up to process_event → mark_failed.
-        That is the correct behaviour: exactly-once disbursement, and any
-        duplicate delivery is visibly recorded as FAILED.
         """
         offer_id_str = event.payload.get("offer_id")
         if not offer_id_str:
@@ -183,4 +183,67 @@ class WebhookEventService:
             account_id=account_id, 
             amount=Decimal(str(amount)), 
             transaction_ref=transaction_ref
+        )
+
+    async def _handle_payout_processed(self, event: WebhookEvent, uow: UnitOfWork) -> None:
+        payout_id = event.payload.get("payload", {}).get("payout", {}).get("entity", {}).get("id")
+        if not payout_id:
+            raise ValueError("Missing payout id")
+        
+        from app.modules.credit.service import CreditService
+        credit_service = CreditService(uow)
+        await credit_service.process_successful_payout(payout_id)
+
+    async def _handle_payout_failed(self, event: WebhookEvent, uow: UnitOfWork) -> None:
+        payout_id = event.payload.get("payload", {}).get("payout", {}).get("entity", {}).get("id")
+        if not payout_id:
+            raise ValueError("Missing payout id")
+            
+        from app.modules.credit.service import CreditService
+        credit_service = CreditService(uow)
+        await credit_service.process_failed_payout(payout_id)
+
+    async def _handle_payout_reversed(self, event: WebhookEvent, uow: UnitOfWork) -> None:
+        payout_id = event.payload.get("payload", {}).get("payout", {}).get("entity", {}).get("id")
+        if not payout_id:
+            raise ValueError("Missing payout id")
+            
+        from app.modules.credit.service import CreditService
+        credit_service = CreditService(uow)
+        await credit_service.process_reversed_payout(payout_id)
+
+    async def _handle_credit_payment_captured(self, event: WebhookEvent, uow: UnitOfWork) -> None:
+        payload = event.payload.get("payload", {}).get("payment", {}).get("entity", {})
+        payment_id = payload.get("id")
+        amount_paise = payload.get("amount")
+        currency = payload.get("currency")
+        notes = payload.get("notes", {})
+        repayment_id_str = notes.get("repayment_id")
+        
+        if not repayment_id_str or not amount_paise:
+            return # Might not be a credit repayment payment
+
+        if currency != "INR":
+            raise ValueError(f"Invalid currency: {currency}")
+            
+        from decimal import Decimal
+        amount = Decimal(amount_paise) / Decimal(100)
+        
+        from app.modules.credit.service import CreditService
+        credit_service = CreditService(uow)
+        
+        # Verify the amount matches the expected remaining amount to prevent partial/overpayment anomalies
+        from app.modules.credit.model import Repayment
+        from sqlalchemy import select
+        stmt = select(Repayment).where(Repayment.id == uuid.UUID(repayment_id_str))
+        result = await uow.session.execute(stmt)
+        repayment = result.scalars().first()
+        if repayment:
+            if amount != repayment.remaining_amount:
+                raise ValueError(f"Payment amount {amount} does not match remaining amount {repayment.remaining_amount}")
+        
+        await credit_service.allocate_repayment(
+            repayment_id=uuid.UUID(repayment_id_str),
+            amount=amount,
+            reference_id=payment_id
         )

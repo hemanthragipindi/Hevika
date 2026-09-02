@@ -1,7 +1,11 @@
 export type JourneyStage =
   | "NEEDS_KYC"
+  | "KYC_IN_PROGRESS"
   | "KYC_UNDER_REVIEW"
+  | "KYC_REJECTED"
+  | "CREDIT_PENDING"
   | "CREDIT_AVAILABLE"
+  | "WITHDRAWAL_PROCESSING"
   | "LOAN_APPLICATION"
   | "LOAN_MATCHING"
   | "OFFER_AVAILABLE"
@@ -43,4 +47,32 @@ export interface LoanAccount {
 export interface UserProfile {
   id: string;
   kyc_status: KycStatus;
+}
+
+export interface Withdrawal {
+  id: string;
+  amount: string;
+  status: "PENDING" | "PROCESSING" | "PROCESSED" | "FAILED";
+  term_id?: string;
+  interest_rate?: string;
+  tenure_months?: number;
+  interest_amount?: string;
+  total_repayment?: string;
+  due_date?: string;
+  created_at: string;
+  processed_at?: string;
+  reference_id?: string;
+}
+
+export interface WithdrawalAmountOption {
+  id: string;
+  amount: string;
+  status: "ACTIVE" | "INACTIVE";
+}
+
+export interface CreditTerm {
+  id: string;
+  tenure_months: number;
+  interest_rate: string;
+  status: "ACTIVE" | "INACTIVE";
 }

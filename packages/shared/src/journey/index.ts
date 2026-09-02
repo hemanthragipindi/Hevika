@@ -5,7 +5,8 @@ import {
   LoanApplication, 
   LoanOffer, 
   Disbursement,
-  LoanAccount
+  LoanAccount,
+  Withdrawal
 } from '../types';
 
 export interface JourneyData {
@@ -15,53 +16,34 @@ export interface JourneyData {
   offers: LoanOffer[];
   disbursements: Disbursement[];
   loans: LoanAccount[];
+  withdrawals: Withdrawal[];
 }
 
 export const deriveJourneyStage = (data: JourneyData): JourneyStage => {
-  const { profile, credit, applications, offers, disbursements, loans } = data;
+  const { profile, credit, withdrawals } = data;
 
-  // 1. Active Loan takes precedence
-  const activeLoan = loans.find(l => l.status === "ACTIVE" || l.status === "IN_ARREARS");
-  if (activeLoan) {
-    return "ACTIVE_LOAN";
+  if (withdrawals?.some(w => w.status === "PENDING" || w.status === "PROCESSING")) {
+    return "WITHDRAWAL_PROCESSING";
   }
 
-  // 2. Disbursement Processing
-  const processingDisbursement = disbursements.find(d => 
-    d.status === "INITIATED" || d.status === "PROCESSING"
-  );
-  if (processingDisbursement) {
-    return "DISBURSEMENT_PROCESSING";
+  if (profile?.kyc_status === "APPROVED") {
+    if (credit?.status === "ACTIVE") {
+      return "CREDIT_AVAILABLE";
+    }
+    return "CREDIT_PENDING";
   }
 
-  // 3. Offers Available
-  const pendingOffer = offers.find(o => o.status === "PENDING");
-  if (pendingOffer) {
-    return "OFFER_AVAILABLE";
+  if (profile?.kyc_status === "REJECTED") {
+    return "KYC_REJECTED";
   }
 
-  // 4. Loan Matching (Application is SUBMITTED or MATCHED)
-  const matchingApp = applications.find(a => a.status === "SUBMITTED" || a.status === "MATCHED");
-  if (matchingApp) {
-    return "LOAN_MATCHING";
-  }
-
-  // 5. Loan Application (Draft)
-  const draftApp = applications.find(a => a.status === "DRAFT");
-  if (draftApp) {
-    return "LOAN_APPLICATION";
-  }
-
-  // 6. Credit Available
-  if (profile?.kyc_status === "APPROVED" && credit?.status === "ACTIVE") {
-    return "CREDIT_AVAILABLE";
-  }
-
-  // 7. KYC Under Review
   if (profile?.kyc_status === "UNDER_REVIEW" || profile?.kyc_status === "SUBMITTED") {
     return "KYC_UNDER_REVIEW";
   }
 
-  // 8. Needs KYC
+  if (profile?.kyc_status === "DRAFT") {
+    return "KYC_IN_PROGRESS";
+  }
+
   return "NEEDS_KYC";
 };

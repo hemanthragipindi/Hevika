@@ -36,3 +36,12 @@ async def submit_kyc(
 ):
     """Submit the entire KYC package for final review."""
     return await kyc_service.submit_kyc(current_user.id)
+
+@router.delete("/documents/{kyc_type}")
+async def remove_document(
+    kyc_type: str,
+    current_user: User = Depends(get_current_user),
+    kyc_service: KycService = Depends(get_kyc_service)
+):
+    """Remove a document from KYC (transitions to REMOVED status)."""
+    return await kyc_service.remove_document(current_user.id, kyc_type)

@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     RAZORPAY_KEY_ID: str | None = Field(None, description="Razorpay Key ID")
     RAZORPAY_KEY_SECRET: str | None = Field(None, description="Razorpay Key Secret")
     RAZORPAY_WEBHOOK_SECRET: str | None = Field(None, description="Razorpay Webhook Secret for HMAC verification")
+    RAZORPAYX_WEBHOOK_SECRET: str | None = Field(None, description="RazorpayX Webhook Secret for HMAC verification")
+    RAZORPAYX_ACCOUNT_NUMBER: str | None = Field(None, description="RazorpayX Account Number")
+    PAYMENT_PROVIDER: str = Field("mock", description="Payment provider (mock or razorpayx)")
     
     # Configure Pydantic to load from .env file
     # We resolve the path assuming .env is in the backend/ directory

@@ -112,7 +112,7 @@ class UserService:
                 account_number_encrypted=encrypted_acc,
                 ifsc_code=data.ifsc_code,
                 bank_name=data.bank_name,
-                is_verified=False
+                is_verified=True
             )
             self.uow.user_bank_accounts.add(account)
             await self.uow.commit()

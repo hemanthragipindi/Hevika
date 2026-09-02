@@ -10,8 +10,9 @@ class KycService:
         self.uow = uow
         
     async def get_user_kyc_records(self, user_id: uuid.UUID) -> list[KycRecordResponse]:
+        from sqlalchemy.orm import selectinload
         async with self.uow as uow:
-            stmt = select(KycRecord).where(KycRecord.user_id == user_id)
+            stmt = select(KycRecord).where(KycRecord.user_id == user_id).options(selectinload(KycRecord.attempts))
             result = await uow.session.execute(stmt)
             records = result.scalars().all()
             return [KycRecordResponse.model_validate(r) for r in records]
@@ -21,6 +22,14 @@ class KycService:
         from app.modules.users.model import UserProfile
         
         async with self.uow as uow:
+            # Fetch User Profile first to check status
+            profile_stmt = select(UserProfile).where(UserProfile.user_id == user_id)
+            profile_res = await uow.session.execute(profile_stmt)
+            user_profile = profile_res.scalars().first()
+            
+            if user_profile and user_profile.kyc_status in ["UNDER_REVIEW", "APPROVED"]:
+                raise Exception(f"Cannot modify documents while KYC is {user_profile.kyc_status}")
+
             # Check if record exists
             stmt = select(KycRecord).where(
                 KycRecord.user_id == user_id, 
@@ -40,6 +49,9 @@ class KycService:
                 )
                 uow.session.add(record)
                 await uow.session.flush()
+            else:
+                # Ensure the document_id is updated for re-uploads
+                record.document_id = request.document_id
                 
             previous_status = record.status
             
@@ -57,11 +69,6 @@ class KycService:
                 )
                 uow.session.add(db_provider)
                 await uow.session.flush()
-            
-            # Fetch User Profile
-            profile_stmt = select(UserProfile).where(UserProfile.user_id == user_id)
-            profile_res = await uow.session.execute(profile_stmt)
-            user_profile = profile_res.scalars().first()
             
             # Run Provider Verification
             provider_impl = get_kyc_provider(provider_code)
@@ -106,6 +113,47 @@ class KycService:
             await uow.session.refresh(record, ["attempts"])
             return KycRecordResponse.model_validate(record)
             
+    async def remove_document(self, user_id: uuid.UUID, kyc_type: str) -> dict:
+        from app.modules.users.model import UserProfile
+        
+        async with self.uow as uow:
+            # Check profile status
+            profile_stmt = select(UserProfile).where(UserProfile.user_id == user_id)
+            profile_res = await uow.session.execute(profile_stmt)
+            user_profile = profile_res.scalars().first()
+            
+            if user_profile and user_profile.kyc_status in ["UNDER_REVIEW", "APPROVED"]:
+                raise Exception(f"Cannot remove documents while KYC is {user_profile.kyc_status}")
+                
+            # Find the active record
+            stmt = select(KycRecord).where(
+                KycRecord.user_id == user_id, 
+                KycRecord.kyc_type == kyc_type,
+                KycRecord.status != "REMOVED"
+            )
+            result = await uow.session.execute(stmt)
+            record = result.scalars().first()
+            
+            if not record:
+                return {"success": False, "message": "Document not found or already removed"}
+                
+            previous_status = record.status
+            record.status = "REMOVED"
+            
+            # Add history
+            history = KycVerificationHistory(
+                id=uuid.uuid4(),
+                kyc_record_id=record.id,
+                previous_status=previous_status,
+                new_status="REMOVED",
+                changed_by=user_id,
+                reason="Removed by user"
+            )
+            uow.session.add(history)
+            
+            await uow.commit()
+            return {"success": True, "message": "Document removed successfully"}
+
     async def submit_kyc(self, user_id: uuid.UUID) -> dict:
         from app.modules.users.model import UserProfile
         

@@ -3,7 +3,7 @@ from decimal import Decimal
 from typing import Dict, Any
 
 class BasePayoutProvider:
-    async def initiate_payout(self, amount: Decimal, bank_account_id: str, reference_id: str) -> Dict[str, Any]:
+    async def initiate_payout(self, amount: Decimal, bank_account_id: str, reference_id: str, user_name: str, account_number: str, ifsc: str) -> Dict[str, Any]:
         """
         Initiates a payout to a verified bank account.
         Returns a dictionary containing provider_payout_id and status.
@@ -11,10 +11,9 @@ class BasePayoutProvider:
         raise NotImplementedError
 
 class MockRazorpayXProvider(BasePayoutProvider):
-    async def initiate_payout(self, amount: Decimal, bank_account_id: str, reference_id: str) -> Dict[str, Any]:
+    async def initiate_payout(self, amount: Decimal, bank_account_id: str, reference_id: str, user_name: str, account_number: str, ifsc: str) -> Dict[str, Any]:
         """
         Simulates initiating a RazorpayX payout.
-        In a real scenario, this would create a contact, fund account, and then the payout.
         """
         return {
             "provider_payout_id": f"pout_{uuid.uuid4().hex[:14]}",
@@ -23,20 +22,90 @@ class MockRazorpayXProvider(BasePayoutProvider):
         }
 
 class RazorpayXPayoutProvider(BasePayoutProvider):
-    async def initiate_payout(self, amount: Decimal, bank_account_id: str, reference_id: str) -> Dict[str, Any]:
+    async def initiate_payout(self, amount: Decimal, bank_account_id: str, reference_id: str, user_name: str, account_number: str, ifsc: str) -> Dict[str, Any]:
         """
-        Real integration with RazorpayX.
-        For Phase 5, this is a skeleton that will be implemented when live credentials are provided.
+        Real integration with RazorpayX using httpx.
         """
-        # TODO: Implement real RazorpayX API call
-        # 1. Create Contact
-        # 2. Create Fund Account
-        # 3. Create Payout
-        raise NotImplementedError("RazorpayX live integration pending credentials")
+        import httpx
+        from app.core.config import settings
+        import base64
+        import logging
+        logger = logging.getLogger(__name__)
+
+        key_id = settings.RAZORPAY_KEY_ID
+        key_secret = settings.RAZORPAY_KEY_SECRET
+
+        if not key_id or not key_secret:
+            raise ValueError("Razorpay credentials are not configured")
+
+        auth_str = base64.b64encode(f"{key_id}:{key_secret}".encode()).decode()
+        headers = {
+            "Authorization": f"Basic {auth_str}",
+            "Content-Type": "application/json"
+        }
+
+        async with httpx.AsyncClient(base_url="https://api.razorpay.com/v1") as client:
+            try:
+                # 1. Create Contact (In a real system, you'd save this ID. We'll create it on the fly for now)
+                contact_payload = {
+                    "name": user_name,
+                    "type": "customer",
+                    "reference_id": str(bank_account_id)
+                }
+                contact_res = await client.post("/contacts", json=contact_payload, headers=headers)
+                contact_res.raise_for_status()
+                contact_id = contact_res.json()["id"]
+
+                # 2. Create Fund Account
+                fund_account_payload = {
+                    "contact_id": contact_id,
+                    "account_type": "bank_account",
+                    "bank_account": {
+                        "name": user_name,
+                        "ifsc": ifsc,
+                        "account_number": account_number
+                    }
+                }
+                fund_res = await client.post("/fund_accounts", json=fund_account_payload, headers=headers)
+                fund_res.raise_for_status()
+                fund_account_id = fund_res.json()["id"]
+
+                # 3. Create Payout
+                payout_payload = {
+                    "account_number": settings.RAZORPAYX_ACCOUNT_NUMBER, # RazorpayX virtual account number
+                    "fund_account_id": fund_account_id,
+                    "amount": int(amount * 100), # Razorpay uses paise
+                    "currency": "INR",
+                    "mode": "IMPS",
+                    "purpose": "payout",
+                    "reference_id": reference_id
+                }
+                
+                # We need the RAZORPAYX_ACCOUNT_NUMBER in settings, or we can use a hardcoded test account if not present.
+                payout_account = getattr(settings, "RAZORPAYX_ACCOUNT_NUMBER", "7878780080316316")
+                payout_payload["account_number"] = payout_account
+                
+                payout_res = await client.post("/payouts", json=payout_payload, headers=headers)
+                payout_res.raise_for_status()
+                payout_data = payout_res.json()
+
+                return {
+                    "provider_payout_id": payout_data["id"],
+                    "status": "PROCESSING",
+                    "reference_id": reference_id
+                }
+
+            except httpx.HTTPStatusError as e:
+                logger.error(f"Razorpay API Error: {e.response.text}")
+                raise Exception(f"Payment provider error: {e.response.status_code}")
+            except Exception as e:
+                logger.error(f"Razorpay unexpected error: {str(e)}")
+                raise
 
 def get_payout_provider() -> BasePayoutProvider:
     import os
-    provider_name = os.getenv("PAYMENT_PROVIDER", "mock").lower()
+    from app.core.config import settings
+    provider_name = getattr(settings, "PAYMENT_PROVIDER", "mock").lower()
     if provider_name == "razorpayx":
         return RazorpayXPayoutProvider()
     return MockRazorpayXProvider()

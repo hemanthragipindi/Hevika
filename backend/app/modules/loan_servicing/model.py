@@ -59,7 +59,7 @@ class LoanAccount(Base, UUIDModel, TimestampMixin, VersionMixin):
     repayment_schedules: Mapped[list["RepaymentSchedule"]] = relationship(
         "RepaymentSchedule", back_populates="loan_account"
     )
-    repayments: Mapped[list["Repayment"]] = relationship("Repayment", back_populates="loan_account")
+    repayments: Mapped[list["Repayment"]] = relationship("app.modules.loan_servicing.model.Repayment", back_populates="loan_account")
 
 
 class LoanAccountStatusHistory(Base, UUIDModel):

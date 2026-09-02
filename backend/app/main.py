@@ -52,6 +52,16 @@ add_exception_handlers(app)
 
 app.include_router(api_router, prefix="/api/v1")
 
+import os
+from app.modules.auth.router import router as auth_router
+from app.modules.users.router import router as users_router
+from app.modules.kyc.router import router as kyc_router
+from app.modules.documents.router import router as documents_router
+from app.modules.admin.router import router as admin_router
+from app.modules.credit.router import router as credit_router
+
+# Static files are no longer served locally (migrated to S3/Object Storage)
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("app.main:app", host="0.0.0.0", port=8000, reload=True)

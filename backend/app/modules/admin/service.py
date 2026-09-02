@@ -1,6 +1,7 @@
 import uuid
 from typing import List, Dict, Any
 from datetime import datetime, timezone
+from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
@@ -18,6 +19,34 @@ from app.modules.admin.schemas import (
 class AdminKycService:
     def __init__(self, uow: UnitOfWork):
         self.uow = uow
+
+    async def list_all_users(self) -> List[Any]:
+        from app.modules.credit.model import CreditAccount
+        from app.modules.admin.schemas import AdminUserSummaryResponse
+        async with self.uow as uow:
+            stmt = select(UserProfile).join(User).options(selectinload(UserProfile.user))
+            result = await uow.session.execute(stmt)
+            profiles = result.scalars().all()
+            
+            stmt_credit = select(CreditAccount.user_id)
+            result_credit = await uow.session.execute(stmt_credit)
+            credit_user_ids = {uid for uid in result_credit.scalars().all()}
+            
+            response = []
+            for profile in profiles:
+                response.append(AdminUserSummaryResponse(
+                    user_id=profile.user_id,
+                    email=profile.user.email,
+                    first_name=profile.first_name,
+                    last_name=profile.last_name,
+                    kyc_status=profile.kyc_status,
+                    has_credit=profile.user_id in credit_user_ids,
+                    created_at=profile.user.created_at
+                ))
+            
+            # Sort by created_at desc
+            response.sort(key=lambda x: x.created_at, reverse=True)
+            return response
 
     async def list_pending_applications(self) -> List[KycApplicationSummaryResponse]:
         async with self.uow as uow:
@@ -46,8 +75,11 @@ class AdminKycService:
             if not profile:
                 raise Exception("Profile not found")
 
-            # Get Documents
-            stmt_docs = select(KycRecord).where(KycRecord.user_id == user_id)
+            # 2. Get documents
+            stmt_docs = select(KycRecord).where(
+                KycRecord.user_id == user_id,
+                KycRecord.status != "REMOVED"
+            )
             result_docs = await uow.session.execute(stmt_docs)
             records = result_docs.scalars().all()
 
@@ -108,6 +140,8 @@ class AdminKycService:
             if new_status == "APPROVED":
                 if request.credit_limit is None or request.credit_limit <= 0:
                     raise ValidationException("A positive credit limit is required when approving an application.")
+                if not request.term_ids:
+                    raise ValidationException("At least one credit term must be assigned when approving an application.")
 
                 # Independent Verification
                 # 1. Personal details complete
@@ -115,12 +149,15 @@ class AdminKycService:
                     raise ValidationException("Personal details are incomplete.")
 
                 # 2. Check documents
-                stmt_docs = select(KycRecord).where(KycRecord.user_id == user_id)
+                stmt_docs = select(KycRecord).where(
+                    KycRecord.user_id == user_id,
+                    KycRecord.status != "REMOVED"
+                )
                 result_docs = await uow.session.execute(stmt_docs)
                 records = result_docs.scalars().all()
 
                 # Basic rule: enforce all mandatory documents are present and verified.
-                mandatory_docs = {"PAN", "AADHAAR", "ADDRESS_PROOF", "INCOME_PROOF"}
+                mandatory_docs = {"PAN", "AADHAAR", "ADDRESS_PROOF"}
                 uploaded_doc_types = set()
 
                 if len(records) == 0:
@@ -153,6 +190,15 @@ class AdminKycService:
                     reason=request.reason or "Initial assignment upon KYC approval"
                 )
                 uow.session.add(limit_history)
+
+                # Assign Credit Terms
+                from app.modules.credit.model import CreditAccountTerm
+                for term_id in request.term_ids:
+                    acc_term = CreditAccountTerm(
+                        credit_account_id=credit_account.id,
+                        term_id=term_id
+                    )
+                    uow.session.add(acc_term)
 
             previous_status = profile.kyc_status
             profile.kyc_status = new_status
@@ -260,5 +306,119 @@ class AdminKycService:
                 metadata_data={"new_limit": str(new_limit), "reason": reason}
             )
             
+            
             await uow.commit()
             return {"success": True, "new_limit": new_limit}
+
+    async def list_all_transactions(self) -> List[Any]:
+        from app.modules.credit.model import CreditWithdrawal, CreditLedgerEntry
+        from app.modules.admin.schemas import AdminTransactionResponse
+        
+        async with self.uow as uow:
+            # 1. Fetch all users for name lookup
+            stmt_profiles = select(UserProfile)
+            res_profiles = await uow.session.execute(stmt_profiles)
+            profiles = {p.user_id: p for p in res_profiles.scalars().all()}
+            
+            # 2. Fetch withdrawals
+            stmt_w = select(CreditWithdrawal).options(selectinload(CreditWithdrawal.account))
+            res_w = await uow.session.execute(stmt_w)
+            withdrawals = res_w.scalars().all()
+            
+            # 3. Fetch ledger entries
+            stmt_l = select(CreditLedgerEntry).options(selectinload(CreditLedgerEntry.account))
+            res_l = await uow.session.execute(stmt_l)
+            ledger = res_l.scalars().all()
+            
+            response = []
+            
+            for w in withdrawals:
+                profile = profiles.get(w.account.user_id)
+                name = f"{profile.first_name or ''} {profile.last_name or ''}".strip() if profile else "Unknown"
+                response.append(AdminTransactionResponse(
+                    id=w.id,
+                    user_id=w.account.user_id,
+                    user_name=name,
+                    type="WITHDRAWAL",
+                    amount=float(w.amount),
+                    status=w.status,
+                    created_at=w.created_at,
+                    reference=w.reference_id
+                ))
+                
+            for l in ledger:
+                # To avoid duplicating withdrawals, we only show REPAYMENT here, 
+                # or we can show DISBURSEMENT as well if we want.
+                # Let's show only REPAYMENTS for ledger to keep the view clean (withdrawals represent the debits).
+                if l.transaction_type == "REPAYMENT":
+                    profile = profiles.get(l.account.user_id)
+                    name = f"{profile.first_name or ''} {profile.last_name or ''}".strip() if profile else "Unknown"
+                    response.append(AdminTransactionResponse(
+                        id=l.id,
+                        user_id=l.account.user_id,
+                        user_name=name,
+                        type="REPAYMENT",
+                        amount=float(l.amount),
+                        status="COMPLETED",
+                        created_at=l.created_at,
+                        reference=l.reference_id
+                    ))
+                    
+            response.sort(key=lambda x: x.created_at, reverse=True)
+            return response
+
+    async def list_amount_options(self) -> List[Any]:
+        from app.modules.credit.model import WithdrawalAmountOption
+        async with self.uow as uow:
+            stmt = select(WithdrawalAmountOption).order_by(WithdrawalAmountOption.amount)
+            res = await uow.session.execute(stmt)
+            return list(res.scalars().all())
+
+    async def create_amount_option(self, amount: Decimal) -> Any:
+        from app.modules.credit.model import WithdrawalAmountOption
+        async with self.uow as uow:
+            opt = WithdrawalAmountOption(amount=amount)
+            uow.session.add(opt)
+            await uow.commit()
+            await uow.session.refresh(opt)
+            return opt
+
+    async def toggle_amount_option(self, opt_id: uuid.UUID) -> Any:
+        from app.modules.credit.model import WithdrawalAmountOption
+        async with self.uow as uow:
+            stmt = select(WithdrawalAmountOption).where(WithdrawalAmountOption.id == opt_id)
+            res = await uow.session.execute(stmt)
+            opt = res.scalars().first()
+            if opt:
+                opt.status = "INACTIVE" if opt.status == "ACTIVE" else "ACTIVE"
+                await uow.commit()
+                await uow.session.refresh(opt)
+            return opt
+
+    async def list_credit_terms(self) -> List[Any]:
+        from app.modules.credit.model import CreditTerm
+        async with self.uow as uow:
+            stmt = select(CreditTerm).order_by(CreditTerm.tenure_months, CreditTerm.interest_rate)
+            res = await uow.session.execute(stmt)
+            return list(res.scalars().all())
+
+    async def create_credit_term(self, tenure_months: int, interest_rate: Decimal) -> Any:
+        from app.modules.credit.model import CreditTerm
+        async with self.uow as uow:
+            term = CreditTerm(tenure_months=tenure_months, interest_rate=interest_rate)
+            uow.session.add(term)
+            await uow.commit()
+            await uow.session.refresh(term)
+            return term
+
+    async def toggle_credit_term(self, term_id: uuid.UUID) -> Any:
+        from app.modules.credit.model import CreditTerm
+        async with self.uow as uow:
+            stmt = select(CreditTerm).where(CreditTerm.id == term_id)
+            res = await uow.session.execute(stmt)
+            term = res.scalars().first()
+            if term:
+                term.status = "INACTIVE" if term.status == "ACTIVE" else "ACTIVE"
+                await uow.commit()
+                await uow.session.refresh(term)
+            return term

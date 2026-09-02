@@ -14,6 +14,11 @@ class UserRepository(BaseRepository[User]):
         result = await self.session.execute(stmt)
         return result.scalars().first()
 
+    async def get_by_phone(self, phone: str) -> Optional[User]:
+        stmt = select(User).where(User.phone == phone)
+        result = await self.session.execute(stmt)
+        return result.scalars().first()
+
 class RefreshTokenRepository(BaseRepository[RefreshToken]):
     def __init__(self, session: AsyncSession):
         super().__init__(model=RefreshToken, session=session)

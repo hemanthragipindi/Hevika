@@ -6,7 +6,8 @@ import base64
 
 # In a real system, this would be loaded from env/secrets manager
 # For this implementation, we'll use a fixed key if one isn't in the environment
-_encryption_key_base64 = os.environ.get("BANK_ACCOUNT_ENCRYPTION_KEY", base64.b64encode(os.urandom(32)).decode('utf-8'))
+_default_key = "aGV2aWthZGV2ZWxvcG1lbnRrZXkyMDI0MDAwMDAwMDA=" # base64 of 'hevikadevelopmentkey202400000000'
+_encryption_key_base64 = os.environ.get("BANK_ACCOUNT_ENCRYPTION_KEY", _default_key)
 _encryption_key = base64.b64decode(_encryption_key_base64)
 # We use argon2-cffi directly, which defaults to Argon2id, time_cost=3, memory_cost=65536, parallelism=4
 ph = PasswordHasher()

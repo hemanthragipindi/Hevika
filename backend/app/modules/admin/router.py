@@ -22,6 +22,15 @@ router = APIRouter(
 def get_admin_kyc_service() -> AdminKycService:
     return AdminKycService(UnitOfWork())
 
+from app.modules.admin.schemas import AdminUserSummaryResponse
+
+@router.get("/users", response_model=List[AdminUserSummaryResponse])
+async def list_all_users(
+    admin_service: AdminKycService = Depends(get_admin_kyc_service)
+):
+    """List all registered users."""
+    return await admin_service.list_all_users()
+
 @router.get("/applications", response_model=List[KycApplicationSummaryResponse])
 async def list_pending_applications(
     admin_service: AdminKycService = Depends(get_admin_kyc_service)
@@ -106,3 +115,59 @@ async def change_credit_limit(
         return await admin_service.change_credit_limit(account_id, current_admin.id, request.new_limit, request.reason)
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+@router.get("/users/{user_id}/repayments")
+async def get_user_repayments(
+    user_id: uuid.UUID,
+    admin_service: AdminKycService = Depends(get_admin_kyc_service)
+):
+    """Get all repayments for a specific user."""
+    from app.modules.credit.model import Repayment
+    from app.modules.credit.service import CreditService
+    try:
+        credit_service = CreditService(admin_service.uow)
+        repayments = await credit_service.get_repayments(user_id)
+        return repayments
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+from app.modules.admin.schemas import (
+    WithdrawalAmountOptionResponse, WithdrawalAmountOptionCreate,
+    CreditTermResponse, CreditTermCreate
+)
+
+@router.get("/settings/amount-options", response_model=List[WithdrawalAmountOptionResponse])
+async def list_amount_options(admin_service: AdminKycService = Depends(get_admin_kyc_service)):
+    return await admin_service.list_amount_options()
+
+@router.post("/settings/amount-options", response_model=WithdrawalAmountOptionResponse)
+async def create_amount_option(
+    request: WithdrawalAmountOptionCreate,
+    admin_service: AdminKycService = Depends(get_admin_kyc_service)
+):
+    return await admin_service.create_amount_option(request.amount)
+
+@router.put("/settings/amount-options/{opt_id}/toggle", response_model=WithdrawalAmountOptionResponse)
+async def toggle_amount_option(
+    opt_id: uuid.UUID,
+    admin_service: AdminKycService = Depends(get_admin_kyc_service)
+):
+    return await admin_service.toggle_amount_option(opt_id)
+
+@router.get("/settings/credit-terms", response_model=List[CreditTermResponse])
+async def list_credit_terms(admin_service: AdminKycService = Depends(get_admin_kyc_service)):
+    return await admin_service.list_credit_terms()
+
+@router.post("/settings/credit-terms", response_model=CreditTermResponse)
+async def create_credit_term(
+    request: CreditTermCreate,
+    admin_service: AdminKycService = Depends(get_admin_kyc_service)
+):
+    return await admin_service.create_credit_term(request.tenure_months, request.interest_rate)
+
+@router.put("/settings/credit-terms/{term_id}/toggle", response_model=CreditTermResponse)
+async def toggle_credit_term(
+    term_id: uuid.UUID,
+    admin_service: AdminKycService = Depends(get_admin_kyc_service)
+):
+    return await admin_service.toggle_credit_term(term_id)
