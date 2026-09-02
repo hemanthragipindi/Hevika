@@ -9,6 +9,7 @@ import {
   LoanOffer, 
   Disbursement,
   LoanAccount,
+  Withdrawal,
   JourneyData,
   deriveJourneyStage 
 } from '@hevika/shared';
@@ -74,7 +75,7 @@ export const useBorrowerJourney = () => {
   const loansQuery = useQuery({
     queryKey: ['loans'],
     queryFn: async () => {
-      const { data } = await axios.get<LoanAccount[]>(`${API_BASE}/loan-servicing/`, { headers });
+      const { data } = await axios.get<LoanAccount[]>(`${API_BASE}/loan-accounts/`, { headers });
       return data;
     },
     enabled,
@@ -104,6 +105,24 @@ export const useBorrowerJourney = () => {
     }
   });
 
+  const withdrawalsQuery = useQuery({
+    queryKey: ['withdrawals'],
+    queryFn: async () => {
+      try {
+        const { data } = await axios.get<Withdrawal[]>(`${API_BASE}/credit/withdrawals`, { headers });
+        return data;
+      } catch (err: any) {
+        if (err.response?.status === 404) return [];
+        throw err;
+      }
+    },
+    enabled,
+    refetchInterval: (query) => {
+      const hasPending = query.state.data?.some(w => w.status === 'PENDING' || w.status === 'PROCESSING');
+      return hasPending ? 3000 : false;
+    }
+  });
+
   useEffect(() => {
     if (disbursementQuery.data?.status === 'PROCESSED') {
       // Invalidate queries to fetch latest credit and loans
@@ -113,7 +132,7 @@ export const useBorrowerJourney = () => {
     }
   }, [disbursementQuery.data?.status, queryClient]);
 
-  const isLoading = profileQuery.isLoading || creditQuery.isLoading || applicationsQuery.isLoading || loansQuery.isLoading;
+  const isLoading = profileQuery.isLoading || creditQuery.isLoading || applicationsQuery.isLoading || loansQuery.isLoading || withdrawalsQuery.isLoading;
 
   const journeyData: JourneyData = {
     profile: profileQuery.data ?? null,
@@ -122,6 +141,7 @@ export const useBorrowerJourney = () => {
     offers: offersQuery.data ?? [],
     disbursements: disbursementQuery.data ? [disbursementQuery.data] : [],
     loans: loansQuery.data ?? [],
+    withdrawals: withdrawalsQuery.data ?? [],
   };
 
   const stage = deriveJourneyStage(journeyData);
@@ -136,7 +156,8 @@ export const useBorrowerJourney = () => {
       applications: applicationsQuery,
       offers: offersQuery,
       loans: loansQuery,
-      disbursement: disbursementQuery
+      disbursement: disbursementQuery,
+      withdrawals: withdrawalsQuery
     }
   };
 };

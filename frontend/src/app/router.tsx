@@ -36,14 +36,20 @@ import { RequireAdmin } from '../components/common/RequireAdmin';
 import { AdminKycDashboard } from '../features/admin/pages/AdminKycDashboard';
 import { AdminKycDetail } from '../features/admin/pages/AdminKycDetail';
 import { AdminCreditManagement } from '../features/admin/pages/AdminCreditManagement';
+import { AdminCreditSettings } from '../features/admin/pages/AdminCreditSettings';
 import { CreditOverviewPage } from '../features/credit/pages/CreditOverviewPage';
+import { AdminUsersList } from '../features/admin/pages/AdminUsersList';
+import { AdminTransactions } from '../features/admin/pages/AdminTransactions';
 
 import AdminLoginPage from '../features/auth/pages/AdminLoginPage';
+import { AdminLayout } from '../layouts/AdminLayout';
+import { ErrorBoundary } from '../components/common/ErrorBoundary';
 
 export const router = createBrowserRouter([
   {
     path: '/',
     element: <App />,
+    errorElement: <ErrorBoundary />,
     children: [
       {
         path: '/',
@@ -62,7 +68,7 @@ export const router = createBrowserRouter([
         element: <RegisterPage />,
       },
       {
-        // Authenticated Routes wrapper
+        // Authenticated Borrower Routes wrapper
         element: (
           <PrivateRoute>
             <RequireKycInitiated>
@@ -83,6 +89,7 @@ export const router = createBrowserRouter([
             path: '/profile',
             element: <ProfilePage />,
           },
+          // Loan routes preserved but hidden from UI navigation per PRD
           {
             path: '/loans',
             element: <MyApplicationsPage />,
@@ -148,6 +155,20 @@ export const router = createBrowserRouter([
             element: <CreditOverviewPage />,
           },
           {
+            path: '/credit/repayments',
+            async lazy() {
+              const { RepaymentsPage } = await import('../features/credit/pages/RepaymentsPage');
+              return { Component: RepaymentsPage };
+            }
+          },
+          {
+            path: '/credit/repayments/:id',
+            async lazy() {
+              const { RepaymentDetailsPage } = await import('../features/credit/pages/RepaymentDetailsPage');
+              return { Component: RepaymentDetailsPage };
+            }
+          },
+          {
             path: '/wallet',
             element: <WalletPage />,
           },
@@ -175,21 +196,45 @@ export const router = createBrowserRouter([
             path: '/payments/failed',
             element: <PaymentFailedPage />,
           },
+        ]
+      },
+      {
+        // Authenticated Admin Routes wrapper
+        element: (
+          <PrivateRoute>
+            <RequireAdmin>
+              <AdminLayout />
+            </RequireAdmin>
+          </PrivateRoute>
+        ),
+        children: [
+          {
+            path: '/admin/dashboard',
+            element: <Navigate to="/admin/kyc" replace />,
+          },
           {
             path: '/admin/kyc',
-            element: (
-              <RequireAdmin>
-                <AdminKycDashboard />
-              </RequireAdmin>
-            ),
+            element: <AdminKycDashboard />,
           },
           {
             path: '/admin/kyc/:userId',
-            element: (
-              <RequireAdmin>
-                <AdminKycDetail />
-              </RequireAdmin>
-            ),
+            element: <AdminKycDetail />,
+          },
+          {
+            path: '/admin/credit',
+            element: <AdminCreditManagement />,
+          },
+          {
+            path: '/admin/settings',
+            element: <AdminCreditSettings />,
+          },
+          {
+            path: '/admin/users',
+            element: <AdminUsersList />,
+          },
+          {
+            path: '/admin/transactions',
+            element: <AdminTransactions />,
           },
         ]
       }

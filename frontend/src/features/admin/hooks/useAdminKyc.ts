@@ -1,5 +1,31 @@
 import { useState, useEffect, useCallback } from 'react';
-import { adminApi, KycApplicationSummaryResponse, KycApplicationDetailResponse } from '../../../services/adminApi';
+import { adminApi, KycApplicationSummaryResponse, KycApplicationDetailResponse, AdminUserSummaryResponse } from '../../../services/adminApi';
+
+export function useAllUsers() {
+  const [data, setData] = useState<AdminUserSummaryResponse[] | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchUsers = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await adminApi.getAllUsers();
+      setData(response);
+    } catch (err: any) {
+      console.error(err);
+      setError(err?.message || 'Failed to fetch users');
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchUsers();
+  }, [fetchUsers]);
+
+  return { data, isLoading, error, refetch: fetchUsers };
+}
 
 export function usePendingApplications() {
   const [data, setData] = useState<KycApplicationSummaryResponse[] | null>(null);

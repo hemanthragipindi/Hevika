@@ -23,12 +23,14 @@ export const Button: React.FC<ButtonProps> = ({
           background: 'var(--primary)',
           color: 'white',
           border: '1px solid transparent',
+          boxShadow: '0 2px 4px rgba(0, 102, 255, 0.2)',
         };
       case 'outline':
         return {
-          background: 'transparent',
-          color: 'var(--primary)',
-          border: '1px solid var(--primary)',
+          background: 'var(--bg-card)',
+          color: 'var(--text-primary)',
+          border: '1px solid var(--border)',
+          boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)',
         };
       case 'ghost':
         return {

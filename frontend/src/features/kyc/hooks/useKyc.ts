@@ -56,3 +56,18 @@ export function useSubmitKycPackage() {
 
   return { mutateAsync, isPending };
 }
+
+export function useRemoveDocument() {
+  const [isPending, setIsPending] = useState(false);
+
+  const mutateAsync = async (kycType: string) => {
+    setIsPending(true);
+    try {
+      return await kycApi.removeDocument(kycType);
+    } finally {
+      setIsPending(false);
+    }
+  };
+
+  return { mutateAsync, isPending };
+}

@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useNotificationStore } from '../../store/notificationStore';
+import { useAuthStore } from '../../store/authStore';
 import { formatDistanceToNow } from 'date-fns';
 import './notifications.css';
 
@@ -27,52 +28,7 @@ export const NotificationBell: React.FC = () => {
     };
   }, [isOpen]);
 
-  // WebSocket Connection for real-time notifications
-  useEffect(() => {
-    let ws: WebSocket | null = null;
-    
-    const connectWs = async () => {
-      try {
-        const { notificationApi } = await import('../../services/notificationApi');
-        const ticket = await notificationApi.getWsTicket();
-        // Determine WS URL based on current protocol/host
-        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        // In dev, API is usually on 8000
-        const host = window.location.hostname === 'localhost' ? 'localhost:8000' : window.location.host;
-        const wsUrl = `${protocol}//${host}/notifications/ws?ticket=${ticket}`;
-        
-        ws = new WebSocket(wsUrl);
-        
-        ws.onopen = () => {
-          console.log('Notification WebSocket connected');
-        };
-        
-        ws.onmessage = (event) => {
-          try {
-            const data = JSON.parse(event.data);
-            useNotificationStore.getState().addNotification(data);
-          } catch (e) {
-            console.error('Error parsing notification WS message', e);
-          }
-        };
-        
-        ws.onclose = () => {
-          console.log('Notification WebSocket disconnected');
-          // Simple reconnect logic could go here
-        };
-      } catch (err) {
-        console.error('Failed to connect to notification WS', err);
-      }
-    };
 
-    connectWs();
-    
-    return () => {
-      if (ws) {
-        ws.close();
-      }
-    };
-  }, []);
 
   const toggleDropdown = () => setIsOpen(!isOpen);
 

@@ -1,95 +1,224 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { WalletTransactionResponse } from '../types';
-import { walletService } from '../services';
+import { creditApi } from '../../../services/creditApi';
+import { Card, CardContent } from '../../../components/ui/Card';
+import { Badge } from '../../../components/ui/Badge';
+import { ArrowDownRight, ArrowUpRight, Clock, Filter, ArrowLeft } from 'lucide-react';
+
+interface UnifiedTransaction {
+  id: string;
+  title: string;
+  amount: number;
+  date: Date;
+  status: string;
+  isDebit: boolean;
+  reference?: string;
+}
 
 export const TransactionsPage: React.FC = () => {
   const navigate = useNavigate();
-  const [transactions, setTransactions] = useState<WalletTransactionResponse[]>([]);
+  const [transactions, setTransactions] = useState<UnifiedTransaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<'ALL' | 'CREDIT' | 'DEBIT'>('ALL');
+  const [filter, setFilter] = useState<'ALL' | 'WITHDRAWALS' | 'REPAYMENTS'>('ALL');
 
   useEffect(() => {
     let mounted = true;
-    walletService.getTransactions().then(data => {
-      if (mounted) {
-        setTransactions(data);
-        setLoading(false);
+    
+    const fetchAll = async () => {
+      try {
+        const [ledger, withdrawals] = await Promise.all([
+          creditApi.getTransactions().catch(() => []),
+          creditApi.getWithdrawals().catch(() => [])
+        ]);
+        
+        if (!mounted) return;
+        
+        const unified: UnifiedTransaction[] = [];
+        
+        // Add Withdrawals (Both pending and processed)
+        withdrawals.forEach((w: any) => {
+          unified.push({
+            id: w.id,
+            title: 'Withdrawal to Bank',
+            amount: w.amount,
+            date: new Date(w.created_at),
+            status: w.status,
+            isDebit: false, // For credit account, a withdrawal is increasing exposure
+            reference: w.reference_id
+          });
+        });
+        
+        // Add Repayments from ledger
+        ledger.forEach((l: any) => {
+          if (l.transaction_type === 'REPAYMENT') {
+            unified.push({
+              id: l.id,
+              title: 'Credit Repayment',
+              amount: l.amount,
+              date: new Date(l.created_at),
+              status: 'COMPLETED',
+              isDebit: true, // Repayment decreases exposure
+              reference: l.reference_id
+            });
+          }
+        });
+        
+        unified.sort((a, b) => b.date.getTime() - a.date.getTime());
+        setTransactions(unified);
+        
+      } catch (err) {
+        if (mounted) setError('Failed to fetch transactions');
+      } finally {
+        if (mounted) setLoading(false);
       }
-    }).catch(err => {
-      if (mounted) {
-        setError('Failed to fetch transactions');
-        setLoading(false);
-      }
-    });
+    };
+    
+    fetchAll();
+    
     return () => { mounted = false; };
   }, []);
 
   const filteredTransactions = transactions.filter(tx => {
     if (filter === 'ALL') return true;
-    return tx.entry_type === filter;
+    if (filter === 'WITHDRAWALS') return tx.title.includes('Withdrawal');
+    if (filter === 'REPAYMENTS') return tx.title.includes('Repayment');
+    return true;
   });
 
   if (loading) {
-    return <div style={{ padding: '24px', textAlign: 'center', color: '#f8fafc' }}>Loading transactions...</div>;
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '50vh' }}>
+        <div className="spinner" style={{ width: '32px', height: '32px', border: '3px solid var(--border)', borderTopColor: 'var(--primary)', borderRadius: '50%' }} />
+      </div>
+    );
   }
 
   if (error) {
-    return <div style={{ padding: '24px', textAlign: 'center', color: '#ef4444' }}>{error}</div>;
+    return (
+      <div style={{ maxWidth: '600px', margin: '2rem auto', textAlign: 'center' }}>
+        <Card style={{ border: '1px solid var(--error)', background: 'rgba(239, 68, 68, 0.05)' }}>
+          <CardContent style={{ padding: '2rem' }}>
+            <p style={{ color: 'var(--error)', margin: 0 }}>{error}</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   return (
-    <div className="page-container" style={{ maxWidth: '800px' }}>
-      <button onClick={() => navigate('/wallet')} style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '8px', padding: 0 }}>
-        ← Back to Wallet
+    <div style={{ maxWidth: '800px', margin: '0 auto', padding: '1.5rem 1rem' }}>
+      
+      <button 
+        onClick={() => navigate('/dashboard')} 
+        style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', marginBottom: '1.5rem', display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: 0, fontSize: '0.875rem' }}
+      >
+        <ArrowLeft size={16} /> Back to Dashboard
       </button>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-        <h1 className="section-title" style={{ margin: 0 }}>Transactions</h1>
-        <select 
-          value={filter}
-          onChange={(e) => setFilter(e.target.value as any)}
-          style={{ 
-            background: 'var(--bg-secondary)', color: 'var(--text-primary)', border: '1px solid var(--border)', 
-            padding: '8px 16px', borderRadius: 'var(--radius-md)', outline: 'none'
-          }}
-        >
-          <option value="ALL">All</option>
-          <option value="CREDIT">Credits In</option>
-          <option value="DEBIT">Debits Out</option>
-        </select>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '2rem' }}>
+        <div>
+          <h1 style={{ fontSize: '1.75rem', fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 0.25rem 0' }}>Activity</h1>
+          <p style={{ color: 'var(--text-secondary)', margin: 0, fontSize: '0.95rem' }}>Your transaction history</p>
+        </div>
+        
+        <div style={{ position: 'relative' }}>
+          <select 
+            value={filter}
+            onChange={(e) => setFilter(e.target.value as any)}
+            style={{ 
+              appearance: 'none',
+              background: 'var(--bg-card)', 
+              color: 'var(--text-primary)', 
+              border: '1px solid var(--border)', 
+              padding: '0.5rem 2.5rem 0.5rem 1rem', 
+              borderRadius: 'var(--radius-full)', 
+              outline: 'none',
+              fontSize: '0.875rem',
+              cursor: 'pointer'
+            }}
+          >
+            <option value="ALL">All Types</option>
+            <option value="WITHDRAWALS">Withdrawals</option>
+            <option value="REPAYMENTS">Repayments</option>
+          </select>
+          <div style={{ position: 'absolute', right: '0.75rem', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: 'var(--text-secondary)' }}>
+            <Filter size={14} />
+          </div>
+        </div>
       </div>
 
-      <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-        {filteredTransactions.length === 0 ? (
-          <div style={{ padding: '48px', textAlign: 'center', color: 'var(--text-secondary)' }}>
-            No transactions found.
-          </div>
-        ) : (
-          filteredTransactions.map((tx, idx) => (
-            <div key={tx.id} style={{ 
-              display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 24px',
-              borderBottom: idx < filteredTransactions.length - 1 ? '1px solid var(--border)' : 'none'
-            }}>
-              <div>
-                <div style={{ color: 'var(--text-primary)', fontWeight: 600, marginBottom: '4px' }}>{tx.type.replace('_', ' ')}</div>
-                <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
-                  {new Date(tx.created_at).toLocaleString()} • <span style={{ color: tx.status === 'COMPLETED' ? 'var(--success)' : tx.status === 'FAILED' ? 'var(--error)' : 'var(--warning)' }}>{tx.status}</span>
-                </div>
-                {tx.reference && <div style={{ color: 'var(--text-secondary)', opacity: 0.8, fontSize: '0.75rem', marginTop: '4px' }}>Ref: {tx.reference}</div>}
+      <Card>
+        <CardContent style={{ padding: 0 }}>
+          {filteredTransactions.length === 0 ? (
+            <div style={{ padding: '4rem 2rem', textAlign: 'center' }}>
+              <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'var(--bg-hover)', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem auto' }}>
+                <Clock size={24} />
               </div>
-              <div style={{ 
-                color: tx.entry_type === 'CREDIT' ? 'var(--success)' : 'var(--text-primary)', 
-                fontWeight: 700, fontSize: '1.1rem',
-                textAlign: 'right'
-              }}>
-                {tx.entry_type === 'CREDIT' ? '+' : '-'}₹{tx.amount.toLocaleString()}
-              </div>
+              <h3 style={{ fontSize: '1.1rem', fontWeight: 500, color: 'var(--text-primary)', margin: '0 0 0.5rem 0' }}>No transactions yet</h3>
+              <p style={{ color: 'var(--text-secondary)', margin: 0, fontSize: '0.875rem' }}>
+                When you withdraw or repay, your activity will show up here.
+              </p>
             </div>
-          ))
-        )}
-      </div>
+          ) : (
+            filteredTransactions.map((tx, idx) => (
+              <div 
+                key={tx.id} 
+                style={{ 
+                  display: 'flex', 
+                  justifyContent: 'space-between', 
+                  alignItems: 'center', 
+                  padding: '1.25rem 1.5rem',
+                  borderBottom: idx < filteredTransactions.length - 1 ? '1px solid var(--border)' : 'none'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                  <div style={{ 
+                    width: '40px', 
+                    height: '40px', 
+                    borderRadius: '50%', 
+                    background: tx.isDebit ? 'rgba(34, 197, 94, 0.1)' : 'rgba(0, 102, 255, 0.1)', 
+                    color: tx.isDebit ? 'var(--success)' : 'var(--primary)',
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'center' 
+                  }}>
+                    {tx.isDebit ? <ArrowDownRight size={20} /> : <ArrowUpRight size={20} />}
+                  </div>
+                  <div>
+                    <div style={{ color: 'var(--text-primary)', fontWeight: 500, fontSize: '0.95rem', marginBottom: '0.25rem' }}>
+                      {tx.title}
+                    </div>
+                    <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
+                      {tx.date.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                      {tx.reference && ` • Ref: ${tx.reference.slice(0, 8)}`}
+                    </div>
+                  </div>
+                </div>
+                
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ 
+                    color: 'var(--text-primary)', 
+                    fontWeight: 600, 
+                    fontSize: '1rem',
+                    marginBottom: '0.25rem'
+                  }}>
+                    {tx.isDebit ? '+' : '-'}₹{tx.amount.toLocaleString()}
+                  </div>
+                  
+                  {tx.status === 'PROCESSED' || tx.status === 'COMPLETED' ? (
+                    <Badge variant="success">Completed</Badge>
+                  ) : tx.status === 'FAILED' ? (
+                    <Badge variant="error">Failed</Badge>
+                  ) : (
+                    <Badge variant="warning">Processing</Badge>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 };

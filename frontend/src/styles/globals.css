@@ -1,27 +1,30 @@
 @import './components.css';
 
 :root {
-  /* HSL Colors */
-  --color-bg-primary: 222 47% 11%;     /* Deep Navy */
-  --color-bg-secondary: 222 47% 15%;
-  --color-bg-card: 222 47% 15%;
+  /* Minimalistic Fintech Palette */
+  --color-bg-primary: 0 0% 98%;        /* Very Light Neutral (F9F9F9) */
+  --color-bg-secondary: 0 0% 100%;     /* Surface White */
+  --color-bg-card: 0 0% 100%;          /* Surface White */
+  --color-bg-hover: 210 20% 96%;
   
-  --color-accent-blue: 217 91% 60%;    /* Electric Blue */
-  --color-accent-blue-hover: 217 91% 50%;
+  --color-accent-blue: 214 100% 45%;   /* Professional Blue */
+  --color-accent-blue-hover: 214 100% 35%;
   
-  --color-text-primary: 0 0% 100%;
-  --color-text-secondary: 215 20.2% 65.1%;
+  --color-text-primary: 222 47% 11%;   /* Deep Navy / Near Black */
+  --color-text-secondary: 215 16% 47%; /* Muted Gray */
   
-  --color-error: 0 84.2% 60.2%;
-  --color-success: 142.1 76.2% 36.3%;
+  --color-error: 0 84% 60%;
+  --color-success: 142 76% 36%;
+  --color-warning: 38 92% 50%;
   
-  --color-border: 217.2 32.6% 17.5%;
-  --color-input: 217.2 32.6% 17.5%;
+  --color-border: 214 32% 91%;         /* Subtle Border */
+  --color-input: 214 32% 91%;
   
   /* Variables */
   --bg-primary: hsl(var(--color-bg-primary));
   --bg-secondary: hsl(var(--color-bg-secondary));
   --bg-card: hsl(var(--color-bg-card));
+  --bg-hover: hsl(var(--color-bg-hover));
   --text-primary: hsl(var(--color-text-primary));
   --text-secondary: hsl(var(--color-text-secondary));
   --border: hsl(var(--color-border));
@@ -30,6 +33,7 @@
   --primary-hover: hsl(var(--color-accent-blue-hover));
   --error: hsl(var(--color-error));
   --success: hsl(var(--color-success));
+  --warning: hsl(var(--color-warning));
 
   /* Spacing */
   --space-1: 0.25rem;
@@ -92,7 +96,7 @@ a:hover {
 .auth-panel-left {
   flex: 1;
   display: none;
-  background: radial-gradient(circle at top left, hsl(var(--color-bg-secondary)), hsl(var(--color-bg-primary)));
+  background: radial-gradient(circle at top left, hsl(var(--color-bg-primary)), hsl(var(--color-bg-secondary)));
   padding: var(--space-6);
   position: relative;
   overflow: hidden;
@@ -105,7 +109,7 @@ a:hover {
   left: -10%;
   width: 70%;
   height: 70%;
-  background: radial-gradient(circle, rgba(59, 130, 246, 0.15) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(0, 102, 255, 0.05) 0%, transparent 70%);
   border-radius: 50%;
   filter: blur(60px);
 }

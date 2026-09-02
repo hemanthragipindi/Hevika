@@ -13,8 +13,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@hevika/shared": "*",
     "@emailjs/browser": "^4.4.1",
+    "@hevika/shared": "*",
     "@hookform/resolvers": "^3.9.0",
     "@tanstack/react-query": "^5.102.8",
     "axios": "^1.7.7",

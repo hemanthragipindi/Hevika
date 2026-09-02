@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { NotificationBell } from '../../components/notifications/NotificationBell';
+import { Home, CreditCard, ArrowDownCircle, List, User } from 'lucide-react';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -33,57 +34,35 @@ export const Sidebar = ({ isOpen, setIsOpen }: SidebarProps) => {
             onClick={closeSidebar}
             end
           >
-            📊 Dashboard
+            <Home size={18} /> Home
           </NavLink>
           <NavLink 
-            to="/account" 
+            to="/credit" 
             className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
             onClick={closeSidebar}
           >
-            💳 My Account
+            <CreditCard size={18} /> Credit
           </NavLink>
           <NavLink 
-            to="/loans" 
+            to="/wallet/withdraw" 
             className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
             onClick={closeSidebar}
           >
-            📄 Loans
-          </NavLink>
-          <NavLink 
-            to="/wallet" 
-            className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
-            onClick={closeSidebar}
-            end
-          >
-            💰 Wallet
+            <ArrowDownCircle size={18} /> Withdraw
           </NavLink>
           <NavLink 
             to="/wallet/transactions" 
             className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
             onClick={closeSidebar}
           >
-            🔁 Transactions
+            <List size={18} /> Transactions
           </NavLink>
           <NavLink 
-            to="/documents" 
+            to="/account" 
             className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
             onClick={closeSidebar}
           >
-            📁 Documents
-          </NavLink>
-          <NavLink 
-            to="/support" 
-            className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
-            onClick={closeSidebar}
-          >
-            🎧 Support
-          </NavLink>
-          <NavLink 
-            to="/settings" 
-            className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
-            onClick={closeSidebar}
-          >
-            ⚙️ Settings
+            <User size={18} /> Profile
           </NavLink>
         </nav>
       </aside>

@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom';
+import { Home, CreditCard, ArrowDownCircle, List, User } from 'lucide-react';
 
 export const MobileBottomNav = () => {
   return (
@@ -8,29 +9,36 @@ export const MobileBottomNav = () => {
         className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
         end
       >
-        <span className="bottom-nav-icon">🏠</span>
+        <span className="bottom-nav-icon"><Home size={20} /></span>
         <span className="bottom-nav-label">Home</span>
       </NavLink>
       <NavLink 
-        to="/wallet" 
+        to="/credit" 
         className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
       >
-        <span className="bottom-nav-icon">💳</span>
-        <span className="bottom-nav-label">Wallet</span>
+        <span className="bottom-nav-icon"><CreditCard size={20} /></span>
+        <span className="bottom-nav-label">Credit</span>
       </NavLink>
       <NavLink 
-        to="/loans" 
+        to="/wallet/withdraw" 
         className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
       >
-        <span className="bottom-nav-icon">📋</span>
-        <span className="bottom-nav-label">Loans</span>
+        <span className="bottom-nav-icon"><ArrowDownCircle size={20} /></span>
+        <span className="bottom-nav-label">Withdraw</span>
+      </NavLink>
+      <NavLink 
+        to="/wallet/transactions" 
+        className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
+      >
+        <span className="bottom-nav-icon"><List size={20} /></span>
+        <span className="bottom-nav-label">Activity</span>
       </NavLink>
       <NavLink 
         to="/account" 
         className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
       >
-        <span className="bottom-nav-icon">👤</span>
-        <span className="bottom-nav-label">Account</span>
+        <span className="bottom-nav-icon"><User size={20} /></span>
+        <span className="bottom-nav-label">Profile</span>
       </NavLink>
     </nav>
   );

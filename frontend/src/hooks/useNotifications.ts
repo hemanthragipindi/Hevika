@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { notificationApi } from '../services/notificationApi';
 import { useNotificationStore } from '../store/notificationStore';
+import { useAuthStore } from '../store/authStore';
 import { useAuth } from '../features/auth/hooks/useAuth';
 
 const MAX_RECONNECT_DELAY = 30000;
@@ -17,17 +18,21 @@ export const useNotifications = () => {
   const reconnectTimeoutRef = useRef<number | null>(null);
 
   const connect = async () => {
-    if (!isAuthenticated || !user) return;
+    if (!useAuthStore.getState().isAuthenticated) return;
     
     try {
       // 1. Get short-lived ticket
       const ticket = await notificationApi.getWsTicket();
       
       // 2. Establish WebSocket
-      // Determine ws protocol based on current location
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const host = window.location.hostname === 'localhost' ? 'localhost:8000' : window.location.host;
-      const wsUrl = `${protocol}//${host}/api/v1/notifications/ws?ticket=${encodeURIComponent(ticket)}`;
+      let wsUrl = '';
+      if (import.meta.env.VITE_WS_URL) {
+        wsUrl = `${import.meta.env.VITE_WS_URL}?ticket=${encodeURIComponent(ticket)}`;
+      } else {
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const host = window.location.hostname === 'localhost' ? 'localhost:8000' : window.location.host;
+        wsUrl = `${protocol}//${host}/api/v1/notifications/ws?ticket=${encodeURIComponent(ticket)}`;
+      }
       
       const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
@@ -56,7 +61,7 @@ export const useNotifications = () => {
         setIsConnected(false);
         wsRef.current = null;
         
-        if (isAuthenticated) {
+        if (useAuthStore.getState().isAuthenticated) {
           // Schedule reconnect with exponential backoff
           const delay = reconnectDelayRef.current;
           reconnectTimeoutRef.current = window.setTimeout(() => {
@@ -76,7 +81,7 @@ export const useNotifications = () => {
     } catch (error) {
       console.error('Failed to connect to notifications WebSocket:', error);
       // Retry getting ticket and connecting
-      if (isAuthenticated) {
+      if (useAuthStore.getState().isAuthenticated) {
         const delay = reconnectDelayRef.current;
         reconnectTimeoutRef.current = window.setTimeout(() => {
           connect();

@@ -34,8 +34,8 @@ const LoginPage = () => {
         setError('Administrators must log in through the Admin Portal (/admin/login).');
         return;
       }
-      const from = location.state?.from?.pathname || '/dashboard';
-      navigate(from, { replace: true });
+      // Always take borrowers to the Dashboard after login
+      navigate('/dashboard', { replace: true });
     }
   };
 
@@ -72,8 +72,8 @@ const LoginPage = () => {
         setError('Administrators must log in through the Admin Portal (/admin/login).');
         return;
       }
-      const from = location.state?.from?.pathname || '/dashboard';
-      navigate(from, { replace: true });
+      // Always take borrowers to the Dashboard after login
+      navigate('/dashboard', { replace: true });
     }
   };
 

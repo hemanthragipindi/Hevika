@@ -20,23 +20,30 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(
               width: '100%',
               padding: '0.75rem 1rem',
               paddingRight: icon ? '2.5rem' : '1rem',
-              background: 'rgba(0,0,0,0.2)',
+              background: 'var(--bg-card)',
               border: `1px solid ${error ? 'var(--error)' : 'var(--border)'}`,
               borderRadius: 'var(--radius-md)',
               color: 'var(--text-primary)',
               outline: 'none',
-              transition: 'border-color var(--transition-fast)',
+              transition: 'border-color var(--transition-fast), box-shadow var(--transition-fast)',
+              boxShadow: '0 1px 2px rgba(0, 0, 0, 0.02)'
             }}
             onFocus={(e) => {
-              if (!error) e.target.style.borderColor = 'var(--primary)';
+              if (!error) {
+                e.target.style.borderColor = 'var(--primary)';
+                e.target.style.boxShadow = '0 0 0 3px rgba(0, 102, 255, 0.1)';
+              }
             }}
             onBlur={(e) => {
-              if (!error) e.target.style.borderColor = 'var(--border)';
+              if (!error) {
+                e.target.style.borderColor = 'var(--border)';
+                e.target.style.boxShadow = '0 1px 2px rgba(0, 0, 0, 0.02)';
+              }
             }}
             {...props}
           />
           {icon && (
-            <div style={{ position: 'absolute', right: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)', cursor: 'pointer' }}>
+            <div style={{ position: 'absolute', right: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }}>
               {icon}
             </div>
           )}

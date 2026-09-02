@@ -9,6 +9,16 @@ export interface KycApplicationSummaryResponse {
   submitted_at: string;
 }
 
+export interface AdminUserSummaryResponse {
+  user_id: string;
+  email: string;
+  first_name?: string;
+  last_name?: string;
+  kyc_status: string;
+  has_credit: boolean;
+  created_at: string;
+}
+
 export interface KycDocumentDetail {
   id: string;
   kyc_type: string;
@@ -45,6 +55,11 @@ export interface CreditAccountSummaryResponse {
 }
 
 export const adminApi = {
+  getAllUsers: async (): Promise<AdminUserSummaryResponse[]> => {
+    const response = await api.get<AdminUserSummaryResponse[]>('/admin/users');
+    return response.data;
+  },
+
   getPendingApplications: async (): Promise<KycApplicationSummaryResponse[]> => {
     const response = await api.get<KycApplicationSummaryResponse[]>('/admin/kyc/applications');
     return response.data;
@@ -65,8 +80,8 @@ export const adminApi = {
     return response.data;
   },
 
-  decideApplication: async (userId: string, decision: 'APPROVED' | 'REJECTED', reason?: string, credit_limit?: number): Promise<{ success: boolean; status: string }> => {
-    const response = await api.post(`/admin/kyc/applications/${userId}/decide`, { decision, reason, credit_limit });
+  decideApplication: async (userId: string, decision: 'APPROVED' | 'REJECTED', reason?: string, credit_limit?: number, term_ids?: string[]): Promise<{ success: boolean; status: string }> => {
+    const response = await api.post(`/admin/kyc/applications/${userId}/decide`, { decision, reason, credit_limit, term_ids });
     return response.data;
   },
 
@@ -75,8 +90,18 @@ export const adminApi = {
     return response.data;
   },
 
-  changeCreditLimit: async (accountId: string, newLimit: number, reason: string): Promise<{ success: boolean; new_limit: number }> => {
-    const response = await api.post(`/admin/credit/accounts/${accountId}/limit`, { new_limit: newLimit, reason });
+  changeCreditLimit: async (accountId: string, newLimit: number, reason: string): Promise<any> => {
+    const response = await api.post(`/admin/kyc/credit/accounts/${accountId}/limit`, { new_limit: newLimit, reason });
+    return response.data;
+  },
+
+  getUserRepayments: async (userId: string): Promise<any[]> => {
+    const response = await api.get(`/admin/kyc/users/${userId}/repayments`);
+    return response.data;
+  },
+
+  listTransactions: async () => {
+    const response = await api.get('/admin/transactions');
     return response.data;
   }
 };

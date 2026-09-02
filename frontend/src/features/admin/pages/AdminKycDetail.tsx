@@ -2,6 +2,52 @@ import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useApplicationDetails } from '../hooks/useAdminKyc';
 import { adminApi } from '../../../services/adminApi';
+import { api } from '../../../services/api';
+import { CreditTerm } from '@hevika/shared';
+import { useQuery } from '@tanstack/react-query';
+
+const AdminUserRepayments: React.FC<{ userId: string }> = ({ userId }) => {
+  const { data: repayments, isLoading } = useQuery({
+    queryKey: ['admin_user_repayments', userId],
+    queryFn: () => adminApi.getUserRepayments(userId),
+    enabled: !!userId,
+  });
+
+  if (isLoading) return <p>Loading repayments...</p>;
+  if (!repayments || repayments.length === 0) return <p style={{ color: 'var(--text-secondary)' }}>No repayments found.</p>;
+
+  return (
+    <table style={{ width: '100%', textAlign: 'left', borderCollapse: 'collapse' }}>
+      <thead>
+        <tr style={{ borderBottom: '1px solid var(--border)' }}>
+          <th style={{ padding: '0.5rem 0' }}>Due Date</th>
+          <th style={{ padding: '0.5rem 0' }}>Total Due</th>
+          <th style={{ padding: '0.5rem 0' }}>Remaining</th>
+          <th style={{ padding: '0.5rem 0' }}>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {repayments.map(r => (
+          <tr key={r.id} style={{ borderBottom: '1px solid var(--border)' }}>
+            <td style={{ padding: '0.5rem 0' }}>{new Date(r.due_date).toLocaleDateString()}</td>
+            <td style={{ padding: '0.5rem 0' }}>₹{r.total_due}</td>
+            <td style={{ padding: '0.5rem 0' }}>₹{r.remaining_amount}</td>
+            <td style={{ padding: '0.5rem 0' }}>
+              <span className="status-badge" style={{ 
+                backgroundColor: r.status === 'PAID' ? 'var(--success)' : 
+                                 r.status === 'PARTIAL' ? 'var(--warning)' : 'var(--primary)',
+                color: 'white'
+              }}>
+                {r.status}
+              </span>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+};
+
 
 export const AdminKycDetail: React.FC = () => {
   const { userId } = useParams<{ userId: string }>();
@@ -10,6 +56,15 @@ export const AdminKycDetail: React.FC = () => {
   const [viewingDocUrl, setViewingDocUrl] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [creditLimit, setCreditLimit] = useState<number | ''>('');
+  const [availableTerms, setAvailableTerms] = useState<CreditTerm[]>([]);
+  const [selectedTermIds, setSelectedTermIds] = useState<Set<string>>(new Set());
+
+  React.useEffect(() => {
+    // Fetch active credit terms
+    api.get('/admin/kyc/settings/credit-terms').then(res => {
+      setAvailableTerms(res.data.filter((t: CreditTerm) => t.status === 'ACTIVE'));
+    }).catch(err => console.error(err));
+  }, []);
 
   if (isLoading) return <div className="page-container"><p>Loading details...</p></div>;
   if (error || !application) return <div className="page-container"><p className="error">{error || 'Not found'}</p></div>;
@@ -39,16 +94,28 @@ export const AdminKycDetail: React.FC = () => {
   };
 
   const handleApplicationDecision = async (decision: 'APPROVED' | 'REJECTED') => {
-    if (decision === 'APPROVED' && (!creditLimit || creditLimit <= 0)) {
-      alert("Please enter a valid credit limit.");
-      return;
+    if (decision === 'APPROVED') {
+      if (!creditLimit || creditLimit <= 0) {
+        alert("Please enter a valid credit limit.");
+        return;
+      }
+      if (selectedTermIds.size === 0) {
+        alert("Please select at least one credit term.");
+        return;
+      }
     }
     const reason = decision === 'REJECTED' ? prompt('Please enter a rejection reason for the entire application:') : 'Application approved';
     if (decision === 'REJECTED' && !reason) return;
 
     try {
       setIsSubmitting(true);
-      await adminApi.decideApplication(application.user_id, decision, reason || undefined, decision === 'APPROVED' ? Number(creditLimit) : undefined);
+      await adminApi.decideApplication(
+        application.user_id, 
+        decision, 
+        reason || undefined, 
+        decision === 'APPROVED' ? Number(creditLimit) : undefined,
+        decision === 'APPROVED' ? Array.from(selectedTermIds) : undefined
+      );
       alert(`Application ${decision}`);
       navigate('/admin/kyc');
     } catch (err: any) {
@@ -170,6 +237,36 @@ export const AdminKycDetail: React.FC = () => {
               />
             </div>
 
+            <div style={{ marginBottom: '1.5rem' }}>
+              <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>
+                Assign Credit Terms
+              </label>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: '1rem' }}>
+                Select which loan products (terms) this borrower is eligible for.
+              </p>
+              
+              <div className="stack-v" style={{ gap: '0.5rem' }}>
+                {availableTerms.map(term => (
+                  <label key={term.id} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                    <input 
+                      type="checkbox" 
+                      checked={selectedTermIds.has(term.id)}
+                      onChange={(e) => {
+                        const newSet = new Set(selectedTermIds);
+                        if (e.target.checked) newSet.add(term.id);
+                        else newSet.delete(term.id);
+                        setSelectedTermIds(newSet);
+                      }}
+                    />
+                    {term.tenure_months} Months @ {term.interest_rate}% Interest
+                  </label>
+                ))}
+                {availableTerms.length === 0 && (
+                  <p style={{ color: 'var(--error)' }}>No active credit terms found in Settings.</p>
+                )}
+              </div>
+            </div>
+
             <div className="stack-h" style={{ gap: '1rem' }}>
               <button 
                 className="btn btn-primary" 
@@ -184,6 +281,14 @@ export const AdminKycDetail: React.FC = () => {
                 disabled={isSubmitting}
               >Reject Application</button>
             </div>
+          </div>
+        )}
+
+        {/* Repayments Section */}
+        {application.kyc_status === 'APPROVED' && (
+          <div className="card">
+            <h3 style={{ margin: '0 0 1rem 0' }}>Borrower Repayments</h3>
+            <AdminUserRepayments userId={application.user_id} />
           </div>
         )}
       </div>

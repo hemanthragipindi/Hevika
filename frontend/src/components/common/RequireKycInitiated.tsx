@@ -10,11 +10,7 @@ export const RequireKycInitiated = ({ children }: { children: React.ReactNode })
     return <>{children}</>;
   }
 
-  if (user && user.user_type === 'BORROWER') {
-    if (user.kyc_status === 'NONE' || user.kyc_status === 'REJECTED') {
-      return <Navigate to="/kyc" replace />;
-    }
-  }
-
+  // Disabled global KYC redirect per PRD.
+  // The dashboard will now handle showing the KYC status and prompts.
   return <>{children}</>;
 };
