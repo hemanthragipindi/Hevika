@@ -88,7 +88,7 @@ class CreditService:
                 due_date=due_date,
                 agreement_document_id=agreement_document_id,
                 agreement_version=agreement_version,
-                agreement_generated_at=datetime.datetime.now(datetime.timezone.utc), # Technically from generated_at in preview, but here for DB
+                agreement_generated_at=datetime.datetime.now(datetime.timezone.utc),
                 agreement_accepted_at=datetime.datetime.now(datetime.timezone.utc),
                 agreement_accepted_ip=ip_address
             )
@@ -111,26 +111,60 @@ class CreditService:
             res_prof = await uow.session.execute(stmt_prof)
             prof = res_prof.scalars().first()
 
-            from app.modules.payments.payout_provider import get_payout_provider
-            provider = get_payout_provider()
-            
-            try:
-                payout_res = await provider.initiate_payout(
-                    amount=amount,
-                    bank_account_id=str(bank_account_id),
-                    reference_id=str(withdrawal.id),
-                    user_name=bank.account_holder_name or f"{prof.first_name} {prof.last_name}",
-                    account_number=bank.account_number_encrypted,
-                    ifsc=bank.ifsc_code
-                )
-                withdrawal.status = payout_res.get("status", "PROCESSING")
-                withdrawal.reference_id = payout_res.get("provider_payout_id")
-            except Exception as e:
-                withdrawal.status = "FAILED"
-                withdrawal.failure_reason = str(e)
-            
+            # Store info we need for the provider call outside the transaction
+            provider_kwargs = {
+                "amount": amount,
+                "bank_account_id": str(bank_account_id),
+                "reference_id": str(withdrawal.id),
+                "user_name": bank.account_holder_name or f"{prof.first_name} {prof.last_name}",
+                "account_number": bank.account_number_encrypted,
+                "ifsc": bank.ifsc_code
+            }
+
+            withdrawal_id = withdrawal.id
             await uow.commit()
-            await uow.session.refresh(withdrawal)
+            
+        # --- PHASE B: EXTERNAL PROVIDER CALL (Outside DB Transaction) ---
+        from app.modules.payments.payout_provider import get_payout_provider
+        provider = get_payout_provider()
+        
+        try:
+            payout_res = await provider.initiate_payout(**provider_kwargs)
+            new_status = payout_res.get("status", "PROCESSING")
+            new_ref = payout_res.get("provider_payout_id")
+            failure_reason = None
+        except Exception as e:
+            import httpx
+            if isinstance(e, httpx.HTTPStatusError):
+                # 400 (Bad Request) and 422 (Unprocessable Entity) are usually definitive validation failures.
+                # 401/403 (Auth), 404 (Not Found), 429 (Rate Limit), 408 (Timeout) might be ambiguous or transient API issues.
+                if e.response.status_code in (400, 422):
+                    new_status = "FAILED"
+                    failure_reason = f"Provider rejected (Definitive): {e.response.status_code} - {e.response.text}"
+                else:
+                    new_status = "PENDING_RECONCILIATION"
+                    failure_reason = f"Provider 4xx/5xx error (Ambiguous): {e.response.status_code} - {e.response.text}"
+            elif isinstance(e, httpx.RequestError):
+                new_status = "PENDING_RECONCILIATION"
+                failure_reason = f"Provider network/timeout error: {str(e)}"
+            else:
+                new_status = "PENDING_RECONCILIATION"
+                failure_reason = f"Unexpected error: {str(e)}"
+            new_ref = None
+            
+        # --- PHASE C: DATABASE TRANSACTION (Update Provider Status) ---
+        async with self.uow as uow:
+            stmt_update = select(CreditWithdrawal).where(CreditWithdrawal.id == withdrawal_id).with_for_update()
+            res_update = await uow.session.execute(stmt_update)
+            withdrawal = res_update.scalars().first()
+            if withdrawal:
+                withdrawal.status = new_status
+                if new_ref:
+                    withdrawal.reference_id = new_ref
+                if failure_reason:
+                    withdrawal.failure_reason = failure_reason
+                await uow.commit()
+                await uow.session.refresh(withdrawal)
             return withdrawal
 
     async def mock_process_withdrawal(self, withdrawal_id: uuid.UUID) -> None:
@@ -146,21 +180,28 @@ class CreditService:
                 return
             reference_id = withdrawal.reference_id
             
-        await self.process_successful_payout(reference_id)
+        await self.process_successful_payout(withdrawal_id, reference_id)
 
-    async def process_successful_payout(self, reference_id: str) -> None:
-        """Called by WebhookEventService when payout.processed arrives."""
+    async def process_successful_payout(self, withdrawal_id: uuid.UUID, provider_payout_id: str) -> None:
+        """Canonical financial processing for a successful payout."""
         from app.modules.credit.model import CreditWithdrawal, CreditLedgerEntry, CreditAccount, Repayment
         async with self.uow as uow:
-            # reference_id in webhook is the withdrawal.id (because we sent it in initiate_payout)
-            # or it might be the provider_payout_id depending on how webhook is parsed.
-            # Assuming WebhookEventService passes the provider_payout_id (which is reference_id on withdrawal)
-            stmt = select(CreditWithdrawal).where(CreditWithdrawal.reference_id == reference_id).with_for_update()
+            stmt = select(CreditWithdrawal).where(CreditWithdrawal.id == withdrawal_id).with_for_update()
             result = await uow.session.execute(stmt)
             withdrawal = result.scalars().first()
             
-            if not withdrawal or withdrawal.status != "PROCESSING":
-                return # Idempotent
+            if not withdrawal or withdrawal.status == "PROCESSED":
+                return # Idempotent if already processed
+            
+            # Transition safety: Only INITIATED, PENDING_RECONCILIATION, or PROCESSING can become PROCESSED
+            if withdrawal.status not in ("INITIATED", "PENDING_RECONCILIATION", "PROCESSING"):
+                return
+                
+            if not withdrawal.reference_id:
+                withdrawal.reference_id = provider_payout_id
+            elif withdrawal.reference_id != provider_payout_id:
+                # Reference mismatch - reject
+                raise ValueError("Provider payout ID mismatch")
 
             stmt_acc = select(CreditAccount).where(CreditAccount.id == withdrawal.credit_account_id).with_for_update()
             res_acc = await uow.session.execute(stmt_acc)
@@ -199,27 +240,38 @@ class CreditService:
             
             await uow.commit()
 
-    async def process_failed_payout(self, reference_id: str) -> None:
+    async def process_failed_payout(self, withdrawal_id: uuid.UUID, provider_payout_id: str, reason: str = "Payout failed from provider.") -> None:
         from app.modules.credit.model import CreditWithdrawal
         async with self.uow as uow:
-            stmt = select(CreditWithdrawal).where(CreditWithdrawal.reference_id == reference_id).with_for_update()
+            stmt = select(CreditWithdrawal).where(CreditWithdrawal.id == withdrawal_id).with_for_update()
             result = await uow.session.execute(stmt)
             withdrawal = result.scalars().first()
             
-            if withdrawal and withdrawal.status == "PROCESSING":
-                withdrawal.status = "FAILED"
-                withdrawal.failure_reason = "Payout failed from provider."
-                await uow.commit()
+            if not withdrawal or withdrawal.status in ("FAILED", "PROCESSED", "REVERSED"):
+                return
+                
+            if withdrawal.reference_id and withdrawal.reference_id != provider_payout_id:
+                raise ValueError("Provider payout ID mismatch")
+                
+            withdrawal.status = "FAILED"
+            withdrawal.failure_reason = reason
+            if not withdrawal.reference_id:
+                withdrawal.reference_id = provider_payout_id
+                
+            await uow.commit()
 
-    async def process_reversed_payout(self, reference_id: str) -> None:
+    async def process_reversed_payout(self, withdrawal_id: uuid.UUID, provider_payout_id: str) -> None:
         from app.modules.credit.model import CreditWithdrawal, CreditLedgerEntry, CreditAccount
         async with self.uow as uow:
-            stmt = select(CreditWithdrawal).where(CreditWithdrawal.reference_id == reference_id).with_for_update()
+            stmt = select(CreditWithdrawal).where(CreditWithdrawal.id == withdrawal_id).with_for_update()
             result = await uow.session.execute(stmt)
             withdrawal = result.scalars().first()
             
-            if not withdrawal:
+            if not withdrawal or withdrawal.status == "REVERSED":
                 return
+                
+            if withdrawal.reference_id and withdrawal.reference_id != provider_payout_id:
+                raise ValueError("Provider payout ID mismatch")
 
             if withdrawal.status == "PROCESSED":
                 # We need to reverse the financial math
@@ -465,15 +517,9 @@ class CreditService:
         """
         from app.modules.credit.model import Repayment, CreditAccount, CreditLedgerEntry
         from app.core.exceptions import ValidationException
+        from sqlalchemy.exc import IntegrityError
         
         async with self.uow as uow:
-            # Check if this exact payment reference is already processed (ledger entry exists)
-            # Reference ID here should be the razorpay_payment_id
-            stmt_check = select(CreditLedgerEntry).where(CreditLedgerEntry.reference_id == reference_id)
-            res_check = await uow.session.execute(stmt_check)
-            if res_check.scalars().first():
-                return # Already processed this payment
-
             # Lock repayment
             stmt_rep = select(Repayment).where(Repayment.id == repayment_id).with_for_update()
             res_rep = await uow.session.execute(stmt_rep)
@@ -481,14 +527,24 @@ class CreditService:
             if not repayment:
                 raise ValidationException("Repayment not found")
                 
-            if repayment.status == "PAID":
-                return # Can't allocate to an already fully paid repayment unless overpayment logic exists
-                
             # Lock account
             stmt_acc = select(CreditAccount).where(CreditAccount.id == repayment.credit_account_id).with_for_update()
             res_acc = await uow.session.execute(stmt_acc)
             account = res_acc.scalars().first()
             
+            # Idempotency check AFTER locks
+            stmt_check = select(CreditLedgerEntry).where(CreditLedgerEntry.reference_id == reference_id)
+            res_check = await uow.session.execute(stmt_check)
+            if res_check.scalars().first():
+                return # Already processed this payment
+
+            if repayment.status == "PAID":
+                return # Can't allocate to an already fully paid repayment unless overpayment logic exists
+                
+            # Authoritative amount validation
+            if amount > repayment.remaining_amount:
+                raise ValidationException(f"Payment amount {amount} exceeds remaining repayment amount {repayment.remaining_amount}")
+                
             # Allocation logic
             remaining_to_allocate = amount
             
@@ -527,6 +583,10 @@ class CreditService:
             )
             uow.session.add(ledger_entry)
             
-            await uow.commit()
+            try:
+                await uow.commit()
+            except IntegrityError:
+                await uow.rollback()
+                return # Concurrent transaction beat us and inserted the ledger entry
 
 

@@ -5,6 +5,20 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
+from app.modules.admin.model import AdminAuditLog
+from app.core.middleware import request_id_var
+
+def create_audit_record(admin_id, action, resource_type, resource_id, reason=None, metadata=None):
+    return AdminAuditLog(
+        admin_user_id=admin_id,
+        action=action,
+        resource_type=resource_type,
+        resource_id=str(resource_id),
+        request_id=request_id_var.get(None),
+        reason=reason,
+        metadata_=metadata
+    )
+
 from app.db.unit_of_work import UnitOfWork
 from app.modules.auth.model import User
 from app.modules.users.model import UserProfile
@@ -228,6 +242,16 @@ class AdminKycService:
                 metadata_data={"status": new_status, "reason": request.reason}
             )
             
+            # Add Admin Audit Record
+            uow.session.add(create_audit_record(
+                admin_id=admin_id,
+                action=f"KYC_{new_status}",
+                resource_type="UserProfile",
+                resource_id=user_id,
+                reason=request.reason,
+                metadata={"new_status": new_status, "credit_limit": str(request.credit_limit) if request.credit_limit else None}
+            ))
+            
             await uow.commit()
             return {"success": True, "status": profile.kyc_status}
 
@@ -286,14 +310,14 @@ class AdminKycService:
             uow.session.add(limit_history)
             
             # Audit log
-            from app.modules.audit.service import AuditService
-            audit = AuditService(uow.session)
-            await audit.log(
+            uow.session.add(create_audit_record(
+                admin_id=admin_id,
                 action="CREDIT_LIMIT_CHANGED",
-                entity_type="CreditAccount",
-                entity_id=account.id,
-                new_values={"new_limit": str(new_limit), "reason": reason}
-            )
+                resource_type="CreditAccount",
+                resource_id=account.id,
+                reason=reason,
+                metadata={"new_limit": str(new_limit), "previous_limit": str(previous_limit)}
+            ))
             
             # Notification
             from app.modules.notifications.service import NotificationService
@@ -374,16 +398,25 @@ class AdminKycService:
             res = await uow.session.execute(stmt)
             return list(res.scalars().all())
 
-    async def create_amount_option(self, amount: Decimal) -> Any:
+    async def create_amount_option(self, admin_id: uuid.UUID, amount: Decimal) -> Any:
         from app.modules.credit.model import WithdrawalAmountOption
         async with self.uow as uow:
             opt = WithdrawalAmountOption(amount=amount)
             uow.session.add(opt)
+            
+            uow.session.add(create_audit_record(
+                admin_id=admin_id,
+                action="CREATE_AMOUNT_OPTION",
+                resource_type="WithdrawalAmountOption",
+                resource_id="new",
+                metadata={"amount": str(amount)}
+            ))
+            
             await uow.commit()
             await uow.session.refresh(opt)
             return opt
 
-    async def toggle_amount_option(self, opt_id: uuid.UUID) -> Any:
+    async def toggle_amount_option(self, admin_id: uuid.UUID, opt_id: uuid.UUID) -> Any:
         from app.modules.credit.model import WithdrawalAmountOption
         async with self.uow as uow:
             stmt = select(WithdrawalAmountOption).where(WithdrawalAmountOption.id == opt_id)
@@ -391,6 +424,13 @@ class AdminKycService:
             opt = res.scalars().first()
             if opt:
                 opt.status = "INACTIVE" if opt.status == "ACTIVE" else "ACTIVE"
+                uow.session.add(create_audit_record(
+                    admin_id=admin_id,
+                    action="TOGGLE_AMOUNT_OPTION",
+                    resource_type="WithdrawalAmountOption",
+                    resource_id=str(opt_id),
+                    metadata={"new_status": opt.status}
+                ))
                 await uow.commit()
                 await uow.session.refresh(opt)
             return opt
@@ -402,16 +442,23 @@ class AdminKycService:
             res = await uow.session.execute(stmt)
             return list(res.scalars().all())
 
-    async def create_credit_term(self, tenure_months: int, interest_rate: Decimal) -> Any:
+    async def create_credit_term(self, admin_id: uuid.UUID, tenure_months: int, interest_rate: Decimal) -> Any:
         from app.modules.credit.model import CreditTerm
         async with self.uow as uow:
             term = CreditTerm(tenure_months=tenure_months, interest_rate=interest_rate)
             uow.session.add(term)
+            uow.session.add(create_audit_record(
+                admin_id=admin_id,
+                action="CREATE_CREDIT_TERM",
+                resource_type="CreditTerm",
+                resource_id="new",
+                metadata={"tenure_months": tenure_months, "interest_rate": str(interest_rate)}
+            ))
             await uow.commit()
             await uow.session.refresh(term)
             return term
 
-    async def toggle_credit_term(self, term_id: uuid.UUID) -> Any:
+    async def toggle_credit_term(self, admin_id: uuid.UUID, term_id: uuid.UUID) -> Any:
         from app.modules.credit.model import CreditTerm
         async with self.uow as uow:
             stmt = select(CreditTerm).where(CreditTerm.id == term_id)
@@ -419,6 +466,13 @@ class AdminKycService:
             term = res.scalars().first()
             if term:
                 term.status = "INACTIVE" if term.status == "ACTIVE" else "ACTIVE"
+                uow.session.add(create_audit_record(
+                    admin_id=admin_id,
+                    action="TOGGLE_CREDIT_TERM",
+                    resource_type="CreditTerm",
+                    resource_id=str(term_id),
+                    metadata={"new_status": term.status}
+                ))
                 await uow.commit()
                 await uow.session.refresh(term)
             return term

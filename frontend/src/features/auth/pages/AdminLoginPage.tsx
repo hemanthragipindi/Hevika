@@ -33,26 +33,26 @@ const AdminLoginPage = () => {
   };
 
   return (
-    <div className="auth-container" style={{ background: 'var(--bg-dark)' }}>
-      <div className="auth-panel-left" style={{ background: 'linear-gradient(135deg, #1e3a8a 0%, #172554 100%)' }}>
+    <div className="auth-container">
+      <div className="auth-panel-left" style={{ background: 'var(--bg-hover)' }}>
         <div style={{ position: 'relative', zIndex: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', marginBottom: '3rem' }}>
             <div style={{ width: 40, height: 40, borderRadius: 8, background: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginRight: '1rem', fontWeight: 'bold', fontSize: '1.5rem', color: 'white' }}>
               H
             </div>
-            <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'white' }}>Hevika Admin</h1>
+            <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)' }}>Hevika Admin</h1>
           </div>
-          <h2 style={{ fontSize: '3rem', fontWeight: 700, lineHeight: 1.1, marginBottom: '1.5rem', color: 'white' }}>
-            Secure <br/><span style={{ color: '#60a5fa' }}>Administration</span> Portal.
+          <h2 style={{ fontSize: '3rem', fontWeight: 700, lineHeight: 1.1, marginBottom: '1.5rem', color: 'var(--text-primary)' }}>
+            Secure <br/><span style={{ color: 'var(--primary)' }}>Administration</span> Portal.
           </h2>
-          <p style={{ fontSize: '1.125rem', color: '#93c5fd', maxWidth: '400px' }}>
+          <p style={{ fontSize: '1.125rem', color: 'var(--text-secondary)', maxWidth: '400px' }}>
             Manage KYC approvals, credit limits, and system configurations securely.
           </p>
         </div>
       </div>
 
       <div className="auth-panel-right">
-        <div className="auth-card glass" style={{ borderColor: 'rgba(59, 130, 246, 0.3)' }}>
+        <div className="auth-card" style={{ border: '1px solid var(--border)' }}>
           <div className="auth-header">
             <h1 className="auth-title">Admin Sign In</h1>
             <p className="auth-subtitle">Enter your credentials to access the admin portal</p>

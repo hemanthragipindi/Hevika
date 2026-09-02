@@ -39,40 +39,25 @@ export default function DashboardPage() {
     const available = Number(credit.available_credit);
     
     return (
-      <Card style={{ marginBottom: '2rem', background: 'linear-gradient(135deg, var(--bg-card) 0%, rgba(0, 102, 255, 0.02) 100%)' }}>
+      <Card style={{ marginBottom: '2rem', border: '1px solid var(--border)', boxShadow: 'none' }}>
         <CardContent style={{ padding: '2rem' }}>
           <div style={{ color: 'var(--text-secondary)', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: 500 }}>
             Available Credit
           </div>
-          <div style={{ fontSize: '3rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '2rem', letterSpacing: '-0.02em' }}>
+          <div style={{ fontSize: '2.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.5rem', letterSpacing: '-0.02em' }}>
             ₹{available.toLocaleString()}
           </div>
-          
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem', fontSize: '0.875rem' }}>
-            <span style={{ color: 'var(--text-secondary)' }}>
-              Used: <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>₹{used.toLocaleString()}</span>
-            </span>
-            <span style={{ color: 'var(--text-secondary)' }}>
-              Limit: <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>₹{limit.toLocaleString()}</span>
-            </span>
+          <div style={{ color: 'var(--text-secondary)', marginBottom: '2rem', fontSize: '0.875rem' }}>
+            of ₹{limit.toLocaleString()}
           </div>
           
-          <Progress 
-            value={used} 
-            max={limit} 
-            color="var(--primary)" 
-            height="8px"
-            style={{ marginBottom: '2rem' }}
-          />
-
           <button 
             className="btn btn-primary" 
             onClick={() => navigate('/wallet/withdraw')}
             disabled={available <= 0}
-            style={{ width: '100%', padding: '1rem', fontSize: '1rem', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.5rem' }}
+            style={{ width: '100%', padding: '0.75rem', fontSize: '0.95rem' }}
           >
-            <Download size={18} />
-            {available > 0 ? 'Withdraw Money' : 'Credit Limit Reached'}
+            {available > 0 ? 'Withdraw' : 'Credit Limit Reached'}
           </button>
         </CardContent>
       </Card>
@@ -195,15 +180,15 @@ export default function DashboardPage() {
     }
 
     return (
-      <Card style={{ marginBottom: '2rem' }}>
+      <Card style={{ marginBottom: '2rem', border: '1px solid var(--border)', boxShadow: 'none' }}>
         <CardContent style={{ padding: '1.5rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 600, margin: 0 }}>Recent Activity</h3>
+            <h3 style={{ fontSize: '1.1rem', fontWeight: 600, margin: 0, color: 'var(--text-primary)' }}>Recent Activity</h3>
             <button 
               onClick={() => navigate('/wallet/transactions')}
-              style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', fontSize: '0.875rem', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+              style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', fontSize: '0.875rem', cursor: 'pointer' }}
             >
-              View All <ChevronRight size={16} />
+              [ View all ]
             </button>
           </div>
           
@@ -213,22 +198,14 @@ export default function DashboardPage() {
                 key={act.id} 
                 style={{ 
                   display: 'flex', 
+                  justifyContent: 'space-between', 
                   alignItems: 'center', 
-                  gap: '1rem',
-                  padding: '1rem 0',
+                  padding: '0.75rem 0',
                   borderBottom: idx === activities.length - 1 ? 'none' : '1px solid var(--border)' 
                 }}
               >
-                <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'var(--bg-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: act.color }}>
-                  <act.icon size={20} />
-                </div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 500, color: 'var(--text-primary)', fontSize: '0.95rem' }}>{act.title}</div>
-                  <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{act.desc}</div>
-                </div>
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                  {act.time}
-                </div>
+                <div style={{ fontWeight: 400, color: 'var(--text-primary)', fontSize: '0.95rem' }}>{act.title}</div>
+                <div style={{ fontWeight: 500, color: 'var(--text-primary)', fontSize: '0.95rem' }}>{act.desc}</div>
               </div>
             ))}
           </div>

@@ -97,7 +97,7 @@ const LoginPage = () => {
       </div>
 
       <div className="auth-panel-right">
-        <div className="auth-card glass">
+        <div className="auth-card" style={{ border: '1px solid var(--border)' }}>
           <div className="auth-header">
             <h1 className="auth-title">Welcome back</h1>
             <p className="auth-subtitle">Sign in to your account to continue</p>

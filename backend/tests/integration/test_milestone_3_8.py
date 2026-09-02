@@ -12,7 +12,7 @@ from app.modules.auth.service import AuthService
 from app.modules.kyc.service import KycService
 from app.modules.users.service import UserService
 from app.modules.users.schemas import UserProfileUpdate, UserEmploymentCreate
-from app.modules.kyc.schemas import KycVerificationRequest
+from app.modules.kyc.schemas import KycDocumentRequest
 from app.modules.loan_applications.service import LoanApplicationService
 from app.modules.lender_matching.service import LenderMatchingService
 from app.modules.lender_matching.offer_service import LoanOfferService
@@ -230,7 +230,7 @@ async def test_payment_idempotency_recovery(setup_lender_product):
         uow.session.add(Document(id=doc_id, user_id=user.id, document_type_id=dt.id, status="UPLOADED", version=1))
         await uow.session.commit()
 
-    await kyc.submit_for_verification(user.id, KycVerificationRequest(
+    await kyc.submit_for_verification(user.id, KycDocumentRequest(
         kyc_type="IDENTITY", 
         document_type_code="ID_PROOF", 
         document_id=doc_id

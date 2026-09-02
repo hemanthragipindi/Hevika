@@ -10,6 +10,13 @@ class BasePayoutProvider:
         """
         raise NotImplementedError
 
+    async def get_payouts_by_reference(self, reference_id: str) -> Dict[str, Any]:
+        """
+        Retrieves payouts by the merchant reference_id.
+        Returns a dictionary containing count and items.
+        """
+        raise NotImplementedError
+
 class MockRazorpayXProvider(BasePayoutProvider):
     async def initiate_payout(self, amount: Decimal, bank_account_id: str, reference_id: str, user_name: str, account_number: str, ifsc: str) -> Dict[str, Any]:
         """
@@ -19,6 +26,15 @@ class MockRazorpayXProvider(BasePayoutProvider):
             "provider_payout_id": f"pout_{uuid.uuid4().hex[:14]}",
             "status": "PROCESSING",
             "reference_id": reference_id
+        }
+
+    async def get_payouts_by_reference(self, reference_id: str) -> Dict[str, Any]:
+        """
+        Simulates retrieving payouts by reference_id.
+        """
+        return {
+            "count": 0,
+            "items": []
         }
 
 class RazorpayXPayoutProvider(BasePayoutProvider):
@@ -100,6 +116,40 @@ class RazorpayXPayoutProvider(BasePayoutProvider):
                 raise Exception(f"Payment provider error: {e.response.status_code}")
             except Exception as e:
                 logger.error(f"Razorpay unexpected error: {str(e)}")
+                raise
+
+    async def get_payouts_by_reference(self, reference_id: str) -> Dict[str, Any]:
+        """
+        Retrieves payouts from RazorpayX by reference_id.
+        """
+        import httpx
+        from app.core.config import settings
+        import base64
+        import logging
+        logger = logging.getLogger(__name__)
+
+        key_id = settings.RAZORPAY_KEY_ID
+        key_secret = settings.RAZORPAY_KEY_SECRET
+
+        if not key_id or not key_secret:
+            raise ValueError("Razorpay credentials are not configured")
+
+        auth_str = base64.b64encode(f"{key_id}:{key_secret}".encode()).decode()
+        headers = {
+            "Authorization": f"Basic {auth_str}",
+            "Content-Type": "application/json"
+        }
+
+        async with httpx.AsyncClient(base_url="https://api.razorpay.com/v1") as client:
+            try:
+                res = await client.get(f"/payouts", params={"reference_id": reference_id}, headers=headers)
+                res.raise_for_status()
+                return res.json()
+            except httpx.HTTPStatusError as e:
+                logger.error(f"Razorpay API Error fetching payout: {e.response.text}")
+                raise
+            except Exception as e:
+                logger.error(f"Razorpay unexpected error fetching payout: {str(e)}")
                 raise
 
 def get_payout_provider() -> BasePayoutProvider:

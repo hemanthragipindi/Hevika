@@ -17,3 +17,5 @@ from app.modules.support.model import *
 from app.modules.users.model import *
 from app.modules.webhooks.model import *
 from app.modules.wallet.model import *
+from app.modules.admin.model import *
+from app.modules.credit.model import *

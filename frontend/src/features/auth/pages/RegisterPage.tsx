@@ -100,7 +100,7 @@ const RegisterPage = () => {
       </div>
 
       <div className="auth-panel-right">
-        <div className="auth-card glass" style={{ maxWidth: '540px' }}>
+        <div className="auth-card" style={{ border: '1px solid var(--border)', maxWidth: '540px' }}>
           <div className="auth-header">
             <h1 className="auth-title">Create an account</h1>
             <p className="auth-subtitle">

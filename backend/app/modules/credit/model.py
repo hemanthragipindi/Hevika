@@ -74,7 +74,7 @@ class CreditWithdrawal(Base, UUIDModel, TimestampMixin):
 
     credit_account_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("credit_accounts.id", ondelete="RESTRICT"), nullable=False)
     amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False)
-    status: Mapped[str] = mapped_column(String, default="INITIATED", nullable=False) # INITIATED, PROCESSING, PROCESSED, FAILED, REVERSED
+    status: Mapped[str] = mapped_column(String, default="INITIATED", nullable=False) # INITIATED, PROCESSING, PENDING_RECONCILIATION, PROCESSED, FAILED, REVERSED
     bank_account_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("user_bank_accounts.id", ondelete="RESTRICT"), nullable=False)
     reference_id: Mapped[str | None] = mapped_column(String, nullable=True) # E.g., payout ID from Razorpay
     failure_reason: Mapped[str | None] = mapped_column(String, nullable=True)

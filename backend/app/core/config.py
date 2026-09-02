@@ -34,6 +34,11 @@ class Settings(BaseSettings):
     RAZORPAYX_ACCOUNT_NUMBER: str | None = Field(None, description="RazorpayX Account Number")
     PAYMENT_PROVIDER: str = Field("mock", description="Payment provider (mock or razorpayx)")
     
+    # Observability & Audit Settings (M5)
+    TRUST_PROXY_HEADERS: bool = Field(False, description="Trust X-Forwarded-For headers")
+    SENTRY_DSN: str | None = Field(None, description="Sentry DSN for error tracking")
+    SLACK_WEBHOOK_URL: str | None = Field(None, description="Slack Webhook URL for financial safety alerts")
+    
     # Configure Pydantic to load from .env file
     # We resolve the path assuming .env is in the backend/ directory
     model_config = SettingsConfigDict(

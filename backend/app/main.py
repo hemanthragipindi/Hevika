@@ -12,6 +12,42 @@ from contextlib import asynccontextmanager
 from app.core.firebase import initialize_firebase
 from app.modules.notifications.dispatcher import dispatcher
 
+from app.core.logging import setup_logging, SENSITIVE_KEYS
+from app.core.middleware import RequestContextMiddleware, request_id_var
+from app.core.config import settings
+
+# 1. Setup Structured Logging
+setup_logging()
+
+# 2. Setup Sentry (if configured)
+if settings.SENTRY_DSN:
+    import sentry_sdk
+    from sentry_sdk.integrations.fastapi import FastApiIntegration
+
+    def before_send(event, hint):
+        # Redact sensitive data from Sentry events
+        request_info = event.get("request", {})
+        if request_info and "data" in request_info:
+            data = request_info["data"]
+            if isinstance(data, dict):
+                for k in data.keys():
+                    if any(s in k.lower() for s in SENSITIVE_KEYS):
+                        data[k] = "[REDACTED]"
+        
+        # Inject request_id
+        req_id = request_id_var.get("unknown")
+        if req_id != "unknown":
+            event.setdefault("tags", {})["request_id"] = req_id
+            
+        return event
+
+    sentry_sdk.init(
+        dsn=settings.SENTRY_DSN,
+        integrations=[FastApiIntegration()],
+        traces_sample_rate=1.0,
+        before_send=before_send,
+    )
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Initialize Firebase Admin SDK
@@ -32,7 +68,9 @@ app = FastAPI(
 )
 
 from fastapi.middleware.cors import CORSMiddleware
-from app.core.config import settings
+
+# 3. Add Request Context Middleware (MUST be before CORS/others so it wraps them)
+app.add_middleware(RequestContextMiddleware)
 
 app.add_middleware(
     CORSMiddleware,
@@ -59,6 +97,13 @@ from app.modules.kyc.router import router as kyc_router
 from app.modules.documents.router import router as documents_router
 from app.modules.admin.router import router as admin_router
 from app.modules.credit.router import router as credit_router
+
+# 4. Metrics Endpoint
+from prometheus_client import make_asgi_app
+# This endpoint should be restricted at the deployment layer (e.g., Nginx, ALB) in M7
+# For M5, we expose it directly so Prometheus can scrape it locally.
+metrics_app = make_asgi_app()
+app.mount("/metrics", metrics_app)
 
 # Static files are no longer served locally (migrated to S3/Object Storage)
 

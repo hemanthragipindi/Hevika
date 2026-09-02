@@ -2,23 +2,23 @@
 
 :root {
   /* Minimalistic Fintech Palette */
-  --color-bg-primary: 0 0% 98%;        /* Very Light Neutral (F9F9F9) */
-  --color-bg-secondary: 0 0% 100%;     /* Surface White */
-  --color-bg-card: 0 0% 100%;          /* Surface White */
-  --color-bg-hover: 210 20% 96%;
+  --color-bg-primary: 210 40% 98%;     /* #F8FAFC */
+  --color-bg-secondary: 0 0% 100%;     /* #FFFFFF */
+  --color-bg-card: 0 0% 100%;          /* #FFFFFF */
+  --color-bg-hover: 210 40% 96%;       /* #F1F5F9 */
   
-  --color-accent-blue: 214 100% 45%;   /* Professional Blue */
-  --color-accent-blue-hover: 214 100% 35%;
+  --color-accent-blue: 222 47% 11%;    /* #0F172A Primary action */
+  --color-accent-blue-hover: 217 33% 17%; /* #1E293B */
   
-  --color-text-primary: 222 47% 11%;   /* Deep Navy / Near Black */
-  --color-text-secondary: 215 16% 47%; /* Muted Gray */
+  --color-text-primary: 222 47% 11%;   /* #0F172A */
+  --color-text-secondary: 215 16% 47%; /* #64748B */
   
-  --color-error: 0 84% 60%;
-  --color-success: 142 76% 36%;
-  --color-warning: 38 92% 50%;
+  --color-error: 0 84% 60%;            /* #DC2626 */
+  --color-success: 142 76% 36%;        /* #16A34A */
+  --color-warning: 38 92% 50%;         /* #D97706 */
   
-  --color-border: 214 32% 91%;         /* Subtle Border */
-  --color-input: 214 32% 91%;
+  --color-border: 214 32% 91%;         /* #E2E8F0 */
+  --color-input: 214 32% 91%;          /* #E2E8F0 */
   
   /* Variables */
   --bg-primary: hsl(var(--color-bg-primary));
@@ -78,14 +78,7 @@ a:hover {
   color: var(--primary-hover);
 }
 
-/* Glassmorphism helpers */
-.glass {
-  background: rgba(255, 255, 255, 0.03);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
-}
+/* Removed glassmorphism per UI guidelines */
 
 /* Auth specific layouts */
 .auth-container {
@@ -96,22 +89,10 @@ a:hover {
 .auth-panel-left {
   flex: 1;
   display: none;
-  background: radial-gradient(circle at top left, hsl(var(--color-bg-primary)), hsl(var(--color-bg-secondary)));
+  background-color: var(--bg-hover);
   padding: var(--space-6);
   position: relative;
   overflow: hidden;
-}
-
-.auth-panel-left::before {
-  content: "";
-  position: absolute;
-  top: -20%;
-  left: -10%;
-  width: 70%;
-  height: 70%;
-  background: radial-gradient(circle, rgba(0, 102, 255, 0.05) 0%, transparent 70%);
-  border-radius: 50%;
-  filter: blur(60px);
 }
 
 @media (min-width: 1024px) {

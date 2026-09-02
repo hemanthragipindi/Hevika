@@ -4,14 +4,21 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.db.unit_of_work import UnitOfWork
 from app.api.auth_deps import require_admin, get_current_user
-from app.modules.auth.model import User
+from app.schemas.responses import PaginatedResponse
 from app.modules.admin.schemas import (
+    ApprovalRequest, AdminUserResponse, SystemStatsResponse,
+    CreditTermCreate, CreditTermResponse, WithdrawalAmountOptionResponse,
     KycApplicationSummaryResponse,
     KycApplicationDetailResponse,
     KycDocumentDecisionRequest,
     KycApplicationDecisionRequest
 )
+from app.modules.credit.model import CreditWithdrawal
+from app.modules.credit.reconciliation import ReconciliationService
 from app.modules.admin.service import AdminKycService
+
+def get_uow():
+    return UnitOfWork()
 
 router = APIRouter(
     prefix="/admin/kyc",
@@ -57,7 +64,8 @@ async def view_document(
 ):
     """Get a short-lived presigned URL to view a document securely."""
     from app.modules.documents.service import DocumentService
-    document_service = DocumentService(admin_service.uow)
+    from app.core.s3 import s3_service
+    document_service = DocumentService(admin_service.uow, s3_service)
     try:
         url = await document_service.get_presigned_view_url(document_id)
         return {"url": url}
@@ -143,16 +151,18 @@ async def list_amount_options(admin_service: AdminKycService = Depends(get_admin
 @router.post("/settings/amount-options", response_model=WithdrawalAmountOptionResponse)
 async def create_amount_option(
     request: WithdrawalAmountOptionCreate,
+    current_admin: User = Depends(get_current_user),
     admin_service: AdminKycService = Depends(get_admin_kyc_service)
 ):
-    return await admin_service.create_amount_option(request.amount)
+    return await admin_service.create_amount_option(current_admin.id, request.amount)
 
 @router.put("/settings/amount-options/{opt_id}/toggle", response_model=WithdrawalAmountOptionResponse)
 async def toggle_amount_option(
     opt_id: uuid.UUID,
+    current_admin: User = Depends(get_current_user),
     admin_service: AdminKycService = Depends(get_admin_kyc_service)
 ):
-    return await admin_service.toggle_amount_option(opt_id)
+    return await admin_service.toggle_amount_option(current_admin.id, opt_id)
 
 @router.get("/settings/credit-terms", response_model=List[CreditTermResponse])
 async def list_credit_terms(admin_service: AdminKycService = Depends(get_admin_kyc_service)):
@@ -161,13 +171,66 @@ async def list_credit_terms(admin_service: AdminKycService = Depends(get_admin_k
 @router.post("/settings/credit-terms", response_model=CreditTermResponse)
 async def create_credit_term(
     request: CreditTermCreate,
+    current_admin: User = Depends(get_current_user),
     admin_service: AdminKycService = Depends(get_admin_kyc_service)
 ):
-    return await admin_service.create_credit_term(request.tenure_months, request.interest_rate)
+    return await admin_service.create_credit_term(current_admin.id, request.tenure_months, request.interest_rate)
 
 @router.put("/settings/credit-terms/{term_id}/toggle", response_model=CreditTermResponse)
 async def toggle_credit_term(
     term_id: uuid.UUID,
+    current_admin: User = Depends(get_current_user),
     admin_service: AdminKycService = Depends(get_admin_kyc_service)
 ):
-    return await admin_service.toggle_credit_term(term_id)
+    return await admin_service.toggle_credit_term(current_admin.id, term_id)
+
+@router.get("/withdrawals")
+async def list_withdrawals(
+    status: str = None,
+    uow: UnitOfWork = Depends(get_uow),
+    admin_service: AdminKycService = Depends(get_admin_kyc_service)
+):
+    from sqlalchemy import select
+    # Simple endpoint for now. Ideally this goes into a service layer.
+    async with uow:
+        stmt = select(CreditWithdrawal)
+        if status:
+            stmt = stmt.where(CreditWithdrawal.status == status)
+        res = await uow.session.execute(stmt)
+        withdrawals = res.scalars().all()
+        return [
+            {
+                "id": w.id,
+                "amount": w.amount,
+                "status": w.status,
+                "created_at": w.created_at,
+                "reference_id": w.reference_id,
+                "credit_account_id": w.credit_account_id
+            } for w in withdrawals
+        ]
+
+@router.post("/withdrawals/reconcile")
+async def reconcile_withdrawals(
+    min_age_minutes: int = 5,
+    current_admin: User = Depends(get_current_user),
+    uow: UnitOfWork = Depends(get_uow),
+    admin_service: AdminKycService = Depends(get_admin_kyc_service)
+):
+    reconciliation_service = ReconciliationService(uow)
+    results = await reconciliation_service.reconcile_withdrawals(min_age_minutes)
+    
+    # Audit log
+    from app.modules.admin.model import AdminAuditLog
+    from app.core.middleware import request_id_var
+    async with uow:
+        uow.session.add(AdminAuditLog(
+            admin_user_id=current_admin.id,
+            action="MANUAL_RECONCILIATION",
+            resource_type="System",
+            resource_id="reconciliation",
+            request_id=request_id_var.get(None),
+            metadata_=results
+        ))
+        await uow.commit()
+        
+    return results
