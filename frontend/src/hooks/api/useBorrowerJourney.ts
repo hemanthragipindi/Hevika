@@ -14,11 +14,12 @@ import {
   deriveJourneyStage 
 } from '@hevika/shared';
 
+import { queryClient } from '../../main';
+
 const API_BASE = '/api/v1';
 
 export const useBorrowerJourney = () => {
   const { accessToken } = useAuthStore();
-  const queryClient = useQueryClient();
   
   const headers = {
     Authorization: `Bearer ${accessToken}`,
@@ -28,6 +29,7 @@ export const useBorrowerJourney = () => {
 
   const profileQuery = useQuery({
     queryKey: ['profile'],
+    queryClient,
     queryFn: async () => {
       const { data } = await axios.get<UserProfile>(`${API_BASE}/users/me/profile`, { headers });
       return data;
@@ -37,6 +39,7 @@ export const useBorrowerJourney = () => {
 
   const creditQuery = useQuery({
     queryKey: ['credit'],
+    queryClient,
     queryFn: async () => {
       try {
         const { data } = await axios.get<CreditAccount>(`${API_BASE}/credit/account`, { headers });
@@ -51,6 +54,7 @@ export const useBorrowerJourney = () => {
 
   const applicationsQuery = useQuery({
     queryKey: ['applications'],
+    queryClient,
     queryFn: async () => {
       const { data } = await axios.get<LoanApplication[]>(`${API_BASE}/loan-applications`, { headers });
       return data;
@@ -64,6 +68,7 @@ export const useBorrowerJourney = () => {
   
   const offersQuery = useQuery({
     queryKey: ['offers', activeApp?.id],
+    queryClient,
     queryFn: async () => {
       if (!activeApp) return [];
       const { data } = await axios.get<LoanOffer[]>(`${API_BASE}/loan-offers/application/${activeApp.id}`, { headers });
@@ -74,6 +79,7 @@ export const useBorrowerJourney = () => {
 
   const loansQuery = useQuery({
     queryKey: ['loans'],
+    queryClient,
     queryFn: async () => {
       const { data } = await axios.get<LoanAccount[]>(`${API_BASE}/loan-accounts/`, { headers });
       return data;
@@ -85,6 +91,7 @@ export const useBorrowerJourney = () => {
   
   const disbursementQuery = useQuery({
     queryKey: ['disbursement', activeOffer?.id],
+    queryClient,
     queryFn: async () => {
       if (!activeOffer) return null;
       try {
@@ -107,6 +114,7 @@ export const useBorrowerJourney = () => {
 
   const withdrawalsQuery = useQuery({
     queryKey: ['withdrawals'],
+    queryClient,
     queryFn: async () => {
       try {
         const { data } = await axios.get<Withdrawal[]>(`${API_BASE}/credit/withdrawals`, { headers });

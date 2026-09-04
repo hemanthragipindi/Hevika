@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '../../../components/ui/Card';
 import { Calendar, AlertCircle, ChevronRight, CreditCard } from 'lucide-react';
 import { Withdrawal } from '@hevika/shared';
+import { queryClient } from '../../../main';
 
 interface Props {
   withdrawals?: Withdrawal[]; // Keep for backwards compatibility with Dashboard signature, but don't use
@@ -14,6 +15,7 @@ export const UpcomingRepaymentCard: React.FC<Props> = () => {
   
   const { data: repayments } = useQuery<any[]>({
     queryKey: ['repayments'],
+    queryClient,
     queryFn: async () => {
       const response = await fetch('/api/v1/credit/repayments', {
         headers: {
