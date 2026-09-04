@@ -6,7 +6,7 @@
   "rewrites": [
     {
       "source": "/api/v1/:path*",
-      "destination": "http://148.113.6.63:8000/api/v1/:path*"
+      "destination": "https://hevika-bacend.onrender.com/api/v1/:path*"
     },
     {
       "source": "/(.*)",
