@@ -32,6 +32,7 @@ import app.modules.webhooks.model  # noqa
 import app.modules.idempotency.model  # noqa
 import app.modules.wallet.model  # noqa
 import app.modules.payments.model  # noqa
+import app.modules.admin.model  # noqa
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
