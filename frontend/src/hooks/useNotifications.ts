@@ -6,6 +6,7 @@ import { useAuth } from '../features/auth/hooks/useAuth';
 
 const MAX_RECONNECT_DELAY = 30000;
 const INITIAL_RECONNECT_DELAY = 1000;
+const MAX_RECONNECT_ATTEMPTS = 3;
 
 export const useNotifications = () => {
   const { user, isAuthenticated } = useAuth();
@@ -16,9 +17,17 @@ export const useNotifications = () => {
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectDelayRef = useRef(INITIAL_RECONNECT_DELAY);
   const reconnectTimeoutRef = useRef<number | null>(null);
+  const reconnectAttemptsRef = useRef(0);
 
   const connect = async () => {
     if (!useAuthStore.getState().isAuthenticated) return;
+    
+    // Stop retrying after MAX_RECONNECT_ATTEMPTS failures
+    if (reconnectAttemptsRef.current >= MAX_RECONNECT_ATTEMPTS) {
+      console.warn('WebSocket: Max reconnect attempts reached, giving up.');
+      return;
+    }
+    reconnectAttemptsRef.current += 1;
     
     try {
       // 1. Get short-lived ticket
@@ -39,8 +48,9 @@ export const useNotifications = () => {
 
       ws.onopen = () => {
         setIsConnected(true);
-        // Reset reconnect delay on successful connection
+        // Reset reconnect delay and attempts on successful connection
         reconnectDelayRef.current = INITIAL_RECONNECT_DELAY;
+        reconnectAttemptsRef.current = 0;
         
         // If we previously connected and got disconnected, we should sync missed notifications
         if (isInitialized) {
@@ -61,7 +71,7 @@ export const useNotifications = () => {
         setIsConnected(false);
         wsRef.current = null;
         
-        if (useAuthStore.getState().isAuthenticated) {
+        if (useAuthStore.getState().isAuthenticated && reconnectAttemptsRef.current < MAX_RECONNECT_ATTEMPTS) {
           // Schedule reconnect with exponential backoff
           const delay = reconnectDelayRef.current;
           reconnectTimeoutRef.current = window.setTimeout(() => {
@@ -81,7 +91,7 @@ export const useNotifications = () => {
     } catch (error) {
       console.error('Failed to connect to notifications WebSocket:', error);
       // Retry getting ticket and connecting
-      if (useAuthStore.getState().isAuthenticated) {
+      if (useAuthStore.getState().isAuthenticated && reconnectAttemptsRef.current < MAX_RECONNECT_ATTEMPTS) {
         const delay = reconnectDelayRef.current;
         reconnectTimeoutRef.current = window.setTimeout(() => {
           connect();
@@ -104,6 +114,7 @@ export const useNotifications = () => {
     
     setIsConnected(false);
     reconnectDelayRef.current = INITIAL_RECONNECT_DELAY;
+    reconnectAttemptsRef.current = 0;
   };
 
   useEffect(() => {
