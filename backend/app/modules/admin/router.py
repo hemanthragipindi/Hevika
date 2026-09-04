@@ -66,7 +66,7 @@ async def view_document(
     from app.core.s3 import s3_service
     document_service = DocumentService(admin_service.uow, s3_service)
     try:
-        url = await document_service.get_presigned_view_url(document_id)
+        url, mime_type = await document_service.get_presigned_view_url(document_id)
         return {"url": url}
     except Exception as e:
         raise HTTPException(status_code=404, detail=str(e))
