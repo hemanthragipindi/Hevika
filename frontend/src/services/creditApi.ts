@@ -20,8 +20,8 @@ export interface WithdrawRequest {
 }
 
 export interface WithdrawalOptionsResponse {
-  amount_options: WithdrawalAmountOption[];
-  credit_terms: CreditTerm[];
+  available_amounts: number[];
+  allowed_terms: CreditTerm[];
 }
 
 export interface WithdrawPreviewRequest {

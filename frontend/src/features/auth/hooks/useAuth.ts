@@ -58,11 +58,11 @@ export const useAuth = () => {
     }
   };
 
-  const sendOtp = async (phone: string) => {
+  const sendOtp = async (phone: string, purpose: 'LOGIN' | 'REGISTER' = 'LOGIN') => {
     setIsSubmitLoading(true);
     setError(null);
     try {
-      const response = await authService.sendOtp({ phone });
+      const response = await authService.sendOtp({ phone, purpose });
       return response.otp || true;
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Failed to send OTP');

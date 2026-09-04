@@ -3,6 +3,7 @@ import hashlib
 from typing import List, Dict, Any
 from fastapi import UploadFile
 from sqlalchemy import select, func
+from sqlalchemy.orm import selectinload
 
 from app.db.unit_of_work import UnitOfWork
 from app.modules.documents.model import Document, DocumentVersion
@@ -51,7 +52,6 @@ class DocumentService:
                 version_number = 1
             else:
                 document.status = "INITIATED"
-                from sqlalchemy import select, func
                 stmt = select(func.max(DocumentVersion.version_number)).where(DocumentVersion.document_id == document.id)
                 result = await self.uow.session.execute(stmt)
                 max_version = result.scalar() or 0
@@ -96,7 +96,6 @@ class DocumentService:
     async def confirm_upload(self, user_id: uuid.UUID, request: UploadConfirmRequest) -> Document:
         async with self.uow:
             # Verify the version belongs to the user
-            from sqlalchemy import select
             stmt = select(DocumentVersion).where(
                 DocumentVersion.id == request.version_id,
                 DocumentVersion.document_id == request.document_id,
@@ -133,7 +132,6 @@ class DocumentService:
             document.status = "UPLOADED"
             await self.uow.session.flush()
             
-            from sqlalchemy.orm import selectinload
             stmt_refresh = select(Document).where(Document.id == document.id).options(selectinload(Document.versions))
             res = await self.uow.session.execute(stmt_refresh)
             return res.scalar_one()
@@ -141,8 +139,64 @@ class DocumentService:
 
 
 
-    async def get_presigned_view_url(self, document_id: uuid.UUID) -> str:
-        from sqlalchemy import select, func
+    async def direct_upload(self, user_id: uuid.UUID, document_type_code: str, file: UploadFile) -> Document:
+        if file.content_type not in ALLOWED_MIME_TYPES:
+            raise ValidationException(f"Invalid file type. Allowed: {ALLOWED_MIME_TYPES}")
+            
+        file.file.seek(0, 2)
+        size = file.file.tell()
+        file.file.seek(0)
+        
+        if size > MAX_FILE_SIZE:
+            raise ValidationException("File too large. Maximum size is 10MB.")
+            
+        async with self.uow:
+            doc_type = await self.uow.document_types.get_by_code(document_type_code)
+            if not doc_type:
+                raise NotFoundException("Document type not found")
+            
+            document = await self.uow.documents.get_by_user_and_type(user_id, doc_type.id)
+            if not document:
+                document = Document(
+                    user_id=user_id,
+                    document_type_id=doc_type.id,
+                    status="UPLOADED"
+                )
+                self.uow.documents.add(document)
+                await self.uow.session.flush()
+                version_number = 1
+            else:
+                document.status = "UPLOADED"
+                stmt = select(func.max(DocumentVersion.version_number)).where(DocumentVersion.document_id == document.id)
+                result = await self.uow.session.execute(stmt)
+                max_version = result.scalar() or 0
+                version_number = max_version + 1
+
+            version_id = uuid.uuid4()
+            storage_key = f"documents/{user_id}/{document.id}/{version_id}/original"
+            
+            self.storage.upload_fileobj(file.file, storage_key, file.content_type)
+            
+            version = DocumentVersion(
+                id=version_id,
+                document_id=document.id,
+                version_number=version_number,
+                storage_provider="s3",
+                storage_key=storage_key,
+                original_filename=file.filename,
+                mime_type=file.content_type,
+                file_size_bytes=size,
+                checksum=None,
+                uploaded_by=user_id
+            )
+            self.uow.document_versions.add(version)
+            await self.uow.commit()
+            
+            stmt_refresh = select(Document).where(Document.id == document.id).options(selectinload(Document.versions))
+            res = await self.uow.session.execute(stmt_refresh)
+            return res.scalar_one()
+
+    async def get_presigned_view_url(self, document_id: uuid.UUID):
         async with self.uow:
             # Get the latest version of the document
             stmt = select(DocumentVersion).where(DocumentVersion.document_id == document_id).order_by(DocumentVersion.version_number.desc()).limit(1)
@@ -152,14 +206,14 @@ class DocumentService:
             if not version:
                 raise NotFoundException("Document not found")
                 
-            return self.storage.generate_presigned_get_url(
+            url = self.storage.generate_presigned_get_url(
                 storage_key=version.storage_key,
                 expires_in=3600
             )
+            return url, version.mime_type
 
-    async def get_presigned_view_url_for_user(self, document_id: uuid.UUID, user_id: uuid.UUID) -> str:
+    async def get_presigned_view_url_for_user(self, document_id: uuid.UUID, user_id: uuid.UUID):
         """Get a presigned view URL, strictly ensuring the document belongs to the requesting user."""
-        from sqlalchemy import select
         async with self.uow:
             # Check ownership
             stmt = select(Document).where(Document.id == document_id, Document.user_id == user_id)

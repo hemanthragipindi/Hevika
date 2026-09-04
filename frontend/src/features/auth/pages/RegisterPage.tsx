@@ -32,7 +32,7 @@ const RegisterPage = () => {
       return;
     }
     
-    const response = await sendOtp(fullPhone);
+    const response = await sendOtp(fullPhone, 'REGISTER');
     if (response) {
       if (typeof response === 'string') {
         setGeneratedOtp(response);

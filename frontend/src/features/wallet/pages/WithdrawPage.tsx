@@ -183,6 +183,12 @@ export const WithdrawPage: React.FC = () => {
   // Calculate progress width
   const progressPercent = ((step - 1) / 4) * 100;
 
+  // Compute display amounts with fallback
+  const fallbackAmounts = [1000, 2000, 3000, 5000, 10000, 20000];
+  const displayAmounts = options.available_amounts.length > 0 
+    ? options.available_amounts 
+    : fallbackAmounts.filter(a => a <= account.available_credit);
+
   return (
     <div style={{ maxWidth: '600px', margin: '0 auto', padding: '1.5rem 1rem' }}>
       
@@ -233,21 +239,21 @@ export const WithdrawPage: React.FC = () => {
             </div>
             
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-              {options.amount_options.length === 0 ? (
+              {displayAmounts.length === 0 ? (
                 <div style={{ padding: '1.5rem', background: 'var(--bg-hover)', borderRadius: '8px', textAlign: 'center', color: 'var(--text-secondary)', border: '1px solid var(--border)' }}>
                   No amounts available within your current limit.
                 </div>
               ) : (
                 <div className="grid-responsive" style={{ gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                  {options.amount_options.map(opt => (
+                  {displayAmounts.map(amt => (
                     <div 
-                      key={opt.id}
-                      onClick={() => { setAmount(opt.amount.toString()); setError(null); }}
+                      key={amt}
+                      onClick={() => { setAmount(amt.toString()); setError(null); }}
                       style={{ 
                         padding: '1.25rem', 
                         borderRadius: '12px', 
-                        border: `2px solid ${amount === opt.amount.toString() ? 'var(--primary)' : 'var(--border)'}`, 
-                        background: amount === opt.amount.toString() ? 'rgba(0, 102, 255, 0.02)' : 'var(--bg-primary)', 
+                        border: `2px solid ${amount === amt.toString() ? 'var(--primary)' : 'var(--border)'}`, 
+                        background: amount === amt.toString() ? 'rgba(0, 102, 255, 0.02)' : 'var(--bg-primary)', 
                         cursor: 'pointer', 
                         display: 'flex', 
                         alignItems: 'center', 
@@ -256,10 +262,10 @@ export const WithdrawPage: React.FC = () => {
                         transition: 'all 0.2s ease'
                       }}
                     >
-                      <span style={{ fontSize: '1.25rem', fontWeight: 600, color: amount === opt.amount.toString() ? 'var(--primary)' : 'var(--text-primary)' }}>
-                        ₹{opt.amount.toLocaleString()}
+                      <span style={{ fontSize: '1.25rem', fontWeight: 600, color: amount === amt.toString() ? 'var(--primary)' : 'var(--text-primary)' }}>
+                        ₹{amt.toLocaleString()}
                       </span>
-                      {amount === opt.amount.toString() && (
+                      {amount === amt.toString() && (
                         <div style={{ position: 'absolute', top: '-8px', right: '-8px', background: 'var(--bg-primary)', borderRadius: '50%' }}>
                           <CheckCircle2 size={24} color="var(--primary)" fill="currentColor" stroke="var(--bg-primary)" />
                         </div>
@@ -297,13 +303,13 @@ export const WithdrawPage: React.FC = () => {
             </div>
             
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-              {options.credit_terms.length === 0 ? (
+              {options.allowed_terms.length === 0 ? (
                 <div style={{ padding: '1.5rem', background: 'var(--bg-hover)', borderRadius: '8px', textAlign: 'center', color: 'var(--text-secondary)', border: '1px solid var(--border)' }}>
                   No terms available.
                 </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                  {options.credit_terms.map(term => (
+                  {options.allowed_terms.map(term => (
                     <div 
                       key={term.id}
                       onClick={() => { setTermId(term.id); setError(null); }}

@@ -23,6 +23,7 @@ class MobileRefreshRequest(BaseModel):
 
 class SendOTPRequest(BaseModel):
     phone: str
+    purpose: str = "LOGIN"
 
 class VerifyOTPRequest(BaseModel):
     phone: str

@@ -28,40 +28,21 @@ export const documentsService = {
   },
 
   uploadDocument: async (documentTypeCode: string, file: File): Promise<Document> => {
-    // 1. Request presigned URL
-    const presignedReq: PresignedUrlRequest = {
-      filename: file.name,
-      document_type_code: documentTypeCode,
-      file_size_bytes: file.size,
-      content_type: file.type,
-    };
-    
-    const { data: presignedData } = await api.post<PresignedUrlResponse>('/documents/presigned-url', presignedReq);
+    const formData = new FormData();
+    formData.append('document_type_code', documentTypeCode);
+    formData.append('file', file);
 
-    // 2. Upload file to S3 using native fetch (bypassing axios to avoid injecting Auth headers)
-    const uploadResponse = await fetch(presignedData.presigned_url, {
-      method: 'PUT',
-      body: file,
+    const { data: document } = await api.post<Document>('/documents/upload', formData, {
       headers: {
-        'Content-Type': file.type,
+        'Content-Type': 'multipart/form-data',
       },
-    });
-
-    if (!uploadResponse.ok) {
-      throw new Error(`Failed to upload file to storage: ${uploadResponse.statusText}`);
-    }
-
-    // 3. Confirm upload with backend
-    const { data: document } = await api.post<Document>('/documents/confirm-upload', {
-      document_id: presignedData.document_id,
-      version_id: presignedData.version_id,
     });
 
     return document;
   },
 
-  getViewUrl: async (documentId: string): Promise<string> => {
-    const response = await api.get<{ url: string }>(`/documents/${documentId}/view`);
-    return response.data.url;
+  getViewUrl: async (documentId: string): Promise<{ url: string; mime_type: string }> => {
+    const response = await api.get<{ url: string; mime_type: string }>(`/documents/${documentId}/view`);
+    return response.data;
   },
 };

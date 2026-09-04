@@ -29,6 +29,7 @@ export interface RegisterRequest {
 
 export interface SendOTPRequest {
   phone: string;
+  purpose?: 'LOGIN' | 'REGISTER';
 }
 
 export interface VerifyOTPRequest {

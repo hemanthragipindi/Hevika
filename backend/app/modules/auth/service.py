@@ -141,12 +141,24 @@ class AuthService:
                 await self.uow.session.commit()
 
     async def send_otp(self, req: SendOTPRequest) -> str:
-        otp = generate_otp()
-        otp_hash = hash_password(otp)
-        expires_at = datetime.now(timezone.utc) + timedelta(minutes=5)
-        
         async with self.uow:
-            # We add it via the session directly since we don't have a specific repo for OTPCode yet
+            stmt = select(User).where(User.phone == req.phone)
+            result = await self.uow.session.execute(stmt)
+            user = result.scalars().first()
+            
+            if req.purpose == "LOGIN":
+                if not user:
+                    raise NotFoundException("User with this phone number not found")
+                if user.status != "ACTIVE":
+                    raise AuthorizationException("Account is inactive", status_code=403)
+            elif req.purpose == "REGISTER":
+                if user:
+                    raise ConflictException("User with this phone number already exists")
+                    
+            otp = generate_otp()
+            otp_hash = hash_password(otp)
+            expires_at = datetime.now(timezone.utc) + timedelta(minutes=5)
+            
             otp_record = OTPCode(phone=req.phone, otp_hash=otp_hash, expires_at=expires_at)
             self.uow.session.add(otp_record)
             await self.uow.session.commit()

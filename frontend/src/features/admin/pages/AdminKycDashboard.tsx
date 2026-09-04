@@ -23,38 +23,40 @@ export const AdminKycDashboard: React.FC = () => {
 
       <div className="card">
         {applications && applications.length > 0 ? (
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-            <thead>
-              <tr style={{ borderBottom: '1px solid var(--border)', color: 'var(--text-secondary)' }}>
-                <th style={{ padding: '1rem 0' }}>Name</th>
-                <th style={{ padding: '1rem 0' }}>Email</th>
-                <th style={{ padding: '1rem 0' }}>Submitted At</th>
-                <th style={{ padding: '1rem 0' }}>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {applications.map((app) => (
-                <tr key={app.user_id} style={{ borderBottom: '1px solid var(--border)' }}>
-                  <td style={{ padding: '1rem 0', fontWeight: 500 }}>
-                    {app.first_name} {app.last_name}
-                  </td>
-                  <td style={{ padding: '1rem 0', color: 'var(--text-secondary)' }}>{app.email}</td>
-                  <td style={{ padding: '1rem 0', color: 'var(--text-secondary)' }}>
-                    {new Date(app.submitted_at).toLocaleDateString()}
-                  </td>
-                  <td style={{ padding: '1rem 0' }}>
-                    <button 
-                      className="btn btn-primary"
-                      style={{ padding: '0.5rem 1rem', fontSize: '0.875rem' }}
-                      onClick={() => navigate(`/admin/kyc/${app.user_id}`)}
-                    >
-                      Review
-                    </button>
-                  </td>
+          <div className="table-responsive">
+            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid var(--border)', color: 'var(--text-secondary)' }}>
+                  <th style={{ padding: '1rem 0' }}>Name</th>
+                  <th style={{ padding: '1rem 0' }}>Email</th>
+                  <th style={{ padding: '1rem 0' }}>Submitted At</th>
+                  <th style={{ padding: '1rem 0' }}>Action</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {applications.map((app) => (
+                  <tr key={app.user_id} style={{ borderBottom: '1px solid var(--border)' }}>
+                    <td style={{ padding: '1rem 0', fontWeight: 500 }}>
+                      {app.first_name} {app.last_name}
+                    </td>
+                    <td style={{ padding: '1rem 0', color: 'var(--text-secondary)' }}>{app.email}</td>
+                    <td style={{ padding: '1rem 0', color: 'var(--text-secondary)' }}>
+                      {new Date(app.submitted_at).toLocaleDateString()}
+                    </td>
+                    <td style={{ padding: '1rem 0' }}>
+                      <button 
+                        className="btn btn-primary"
+                        style={{ padding: '0.5rem 1rem', fontSize: '0.875rem' }}
+                        onClick={() => navigate(`/admin/kyc/${app.user_id}`)}
+                      >
+                        Review
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         ) : (
           <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-secondary)' }}>
             <span style={{ fontSize: '2rem' }}>🎉</span>

@@ -37,29 +37,30 @@ class AdminKycService:
     async def list_all_users(self) -> List[Any]:
         from app.modules.credit.model import CreditAccount
         from app.modules.admin.schemas import AdminUserSummaryResponse
+        from sqlalchemy import exists
         async with self.uow as uow:
-            stmt = select(UserProfile).join(User).options(selectinload(UserProfile.user))
+            has_credit_subquery = exists().where(CreditAccount.user_id == UserProfile.user_id).correlate(UserProfile)
+            stmt = (
+                select(UserProfile, has_credit_subquery.label("has_credit"))
+                .join(User)
+                .options(selectinload(UserProfile.user))
+                .order_by(User.created_at.desc())
+            )
             result = await uow.session.execute(stmt)
-            profiles = result.scalars().all()
-            
-            stmt_credit = select(CreditAccount.user_id)
-            result_credit = await uow.session.execute(stmt_credit)
-            credit_user_ids = {uid for uid in result_credit.scalars().all()}
+            rows = result.all()
             
             response = []
-            for profile in profiles:
+            for profile, has_credit in rows:
                 response.append(AdminUserSummaryResponse(
                     user_id=profile.user_id,
                     email=profile.user.email,
                     first_name=profile.first_name,
                     last_name=profile.last_name,
                     kyc_status=profile.kyc_status,
-                    has_credit=profile.user_id in credit_user_ids,
+                    has_credit=has_credit,
                     created_at=profile.user.created_at
                 ))
             
-            # Sort by created_at desc
-            response.sort(key=lambda x: x.created_at, reverse=True)
             return response
 
     async def list_pending_applications(self) -> List[KycApplicationSummaryResponse]:
@@ -258,21 +259,18 @@ class AdminKycService:
     async def list_credit_accounts(self) -> List[Any]:
         from app.modules.credit.model import CreditAccount
         async with self.uow as uow:
-            stmt = select(CreditAccount).options(selectinload(CreditAccount.user))
+            stmt = (
+                select(CreditAccount, UserProfile)
+                .outerjoin(UserProfile, CreditAccount.user_id == UserProfile.user_id)
+                .options(selectinload(CreditAccount.user))
+            )
             result = await uow.session.execute(stmt)
-            accounts = result.scalars().all()
+            rows = result.all()
             
             from app.modules.admin.schemas import CreditAccountSummaryResponse
             
-            # Need to get profile for first/last name
-            # For simplicity in this mock MVP, we'll fetch profiles
-            stmt_profiles = select(UserProfile)
-            res_profiles = await uow.session.execute(stmt_profiles)
-            profiles = {p.user_id: p for p in res_profiles.scalars().all()}
-            
             response = []
-            for acc in accounts:
-                profile = profiles.get(acc.user_id)
+            for acc, profile in rows:
                 response.append(CreditAccountSummaryResponse(
                     id=acc.id,
                     user_id=acc.user_id,
@@ -339,20 +337,23 @@ class AdminKycService:
         from app.modules.admin.schemas import AdminTransactionResponse
         
         async with self.uow as uow:
-            # 1. Fetch all users for name lookup
-            stmt_profiles = select(UserProfile)
-            res_profiles = await uow.session.execute(stmt_profiles)
-            profiles = {p.user_id: p for p in res_profiles.scalars().all()}
-            
-            # 2. Fetch withdrawals
+            # 1. Fetch withdrawals
             stmt_w = select(CreditWithdrawal).options(selectinload(CreditWithdrawal.account))
             res_w = await uow.session.execute(stmt_w)
             withdrawals = res_w.scalars().all()
             
-            # 3. Fetch ledger entries
+            # 2. Fetch ledger entries
             stmt_l = select(CreditLedgerEntry).options(selectinload(CreditLedgerEntry.account))
             res_l = await uow.session.execute(stmt_l)
             ledger = res_l.scalars().all()
+            
+            # 3. Fetch only relevant profiles for name lookup
+            user_ids = {w.account.user_id for w in withdrawals} | {l.account.user_id for l in ledger}
+            profiles = {}
+            if user_ids:
+                stmt_profiles = select(UserProfile).where(UserProfile.user_id.in_(user_ids))
+                res_profiles = await uow.session.execute(stmt_profiles)
+                profiles = {p.user_id: p for p in res_profiles.scalars().all()}
             
             response = []
             

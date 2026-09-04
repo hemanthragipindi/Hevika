@@ -40,6 +40,8 @@ import { AdminCreditSettings } from '../features/admin/pages/AdminCreditSettings
 import { CreditOverviewPage } from '../features/credit/pages/CreditOverviewPage';
 import { AdminUsersList } from '../features/admin/pages/AdminUsersList';
 import { AdminTransactions } from '../features/admin/pages/AdminTransactions';
+import { AdminWithdrawals } from '../features/admin/pages/AdminWithdrawals';
+import { AdminAuditLogs } from '../features/admin/pages/AdminAuditLogs';
 
 import AdminLoginPage from '../features/auth/pages/AdminLoginPage';
 import { AdminLayout } from '../layouts/AdminLayout';
@@ -235,6 +237,14 @@ export const router = createBrowserRouter([
           {
             path: '/admin/transactions',
             element: <AdminTransactions />,
+          },
+          {
+            path: '/admin/withdrawals',
+            element: <AdminWithdrawals />,
+          },
+          {
+            path: '/admin/audit',
+            element: <AdminAuditLogs />,
           },
         ]
       }

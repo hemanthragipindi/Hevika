@@ -22,7 +22,8 @@ const AdminLoginPage = () => {
     const success = await login(data);
     if (success) {
       const user = useAuthStore.getState().user;
-      if (user?.user_type !== 'ADMIN') {
+      const isAdmin = user?.user_type === 'ADMIN' || user?.user_type === 'PLATFORM_STAFF' || user?.roles?.includes('ADMIN');
+      if (!isAdmin) {
         await logout();
         setError('Unauthorized access. This portal is for administrators only.');
         return;

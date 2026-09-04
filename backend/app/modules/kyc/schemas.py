@@ -20,6 +20,7 @@ class KycRecordResponse(BaseModel):
     user_id: uuid.UUID
     kyc_type: str
     status: str
+    document_id: Optional[uuid.UUID] = None
     extracted_data: Optional[dict] = None
     match_result: Optional[dict] = None
     verified_at: Optional[datetime]

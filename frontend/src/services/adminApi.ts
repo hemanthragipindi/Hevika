@@ -2,7 +2,7 @@ import { api } from './api';
 
 export interface KycApplicationSummaryResponse {
   user_id: string;
-  email: string;
+  email?: string;
   first_name?: string;
   last_name?: string;
   kyc_status: string;
@@ -11,12 +11,23 @@ export interface KycApplicationSummaryResponse {
 
 export interface AdminUserSummaryResponse {
   user_id: string;
-  email: string;
+  email?: string;
   first_name?: string;
   last_name?: string;
   kyc_status: string;
   has_credit: boolean;
   created_at: string;
+}
+
+export interface AdminWithdrawalResponse {
+  id: string;
+  user_id: string;
+  user_name: string;
+  email?: string;
+  amount: number;
+  status: string;
+  created_at: string;
+  reference_id?: string;
 }
 
 export interface KycDocumentDetail {
@@ -32,7 +43,7 @@ export interface KycDocumentDetail {
 
 export interface KycApplicationDetailResponse {
   user_id: string;
-  email: string;
+  email?: string;
   first_name?: string;
   last_name?: string;
   dob?: string;
@@ -46,7 +57,7 @@ export interface CreditAccountSummaryResponse {
   user_id: string;
   first_name?: string;
   last_name?: string;
-  email: string;
+  email?: string;
   approved_limit: number;
   outstanding_exposure: number;
   available_credit: number;
@@ -56,7 +67,7 @@ export interface CreditAccountSummaryResponse {
 
 export const adminApi = {
   getAllUsers: async (): Promise<AdminUserSummaryResponse[]> => {
-    const response = await api.get<AdminUserSummaryResponse[]>('/admin/users');
+    const response = await api.get<AdminUserSummaryResponse[]>('/admin/kyc/users');
     return response.data;
   },
 
@@ -86,7 +97,7 @@ export const adminApi = {
   },
 
   getCreditAccounts: async (): Promise<CreditAccountSummaryResponse[]> => {
-    const response = await api.get<CreditAccountSummaryResponse[]>('/admin/credit/accounts');
+    const response = await api.get<CreditAccountSummaryResponse[]>('/admin/kyc/credit/accounts');
     return response.data;
   },
 
@@ -101,7 +112,29 @@ export const adminApi = {
   },
 
   listTransactions: async () => {
-    const response = await api.get('/admin/transactions');
+    const response = await api.get('/admin/kyc/transactions');
+    return response.data;
+  },
+
+  listWithdrawals: async (): Promise<AdminWithdrawalResponse[]> => {
+    const response = await api.get<AdminWithdrawalResponse[]>('/admin/kyc/withdrawals');
+    return response.data;
+  },
+
+  getAuditLogs: async (limit: number = 50, offset: number = 0): Promise<AdminAuditLogResponse[]> => {
+    const response = await api.get<AdminAuditLogResponse[]>(`/admin/kyc/audit?limit=${limit}&offset=${offset}`);
     return response.data;
   }
 };
+
+export interface AdminAuditLogResponse {
+  id: string;
+  admin_user_id: string;
+  action: string;
+  resource_type: string;
+  resource_id: string;
+  request_id?: string;
+  reason?: string;
+  metadata_?: Record<string, any>;
+  timestamp: string;
+}

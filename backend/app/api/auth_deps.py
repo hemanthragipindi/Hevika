@@ -111,7 +111,7 @@ async def require_admin(current_user: User = Depends(get_current_user)) -> User:
     """
     Dependency that ensures the user has the ADMIN role.
     """
-    is_admin = any(role.code == "ADMIN" for role in current_user.roles)
-    if not is_admin and current_user.user_type != "ADMIN":
+    is_admin = any(role.name == "ADMIN" for role in current_user.roles)
+    if not is_admin and current_user.user_type != "ADMIN" and current_user.user_type != "PLATFORM_STAFF":
         raise AuthorizationException("Admin access required", status_code=403)
     return current_user

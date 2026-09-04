@@ -71,7 +71,20 @@ class MockKycProvider(KycProvider):
             "error_code": None
         }
 
+class DigilockerProvider(KycProvider):
+    async def verify(self, kyc_type: str, document_id: uuid.UUID, user_profile: Any) -> Dict[str, Any]:
+        return {
+            "status": "VERIFIED",
+            "provider": "DIGILOCKER",
+            "extracted_data": {"source": "DigiLocker Mock API"},
+            "match_result": {"identity_verified": True},
+            "result": {"message": "Document verified successfully via DigiLocker API (Mock)"},
+            "error_code": None
+        }
+
 def get_kyc_provider(provider_type: str) -> KycProvider:
     if provider_type == "MOCK":
         return MockKycProvider()
+    if provider_type == "DIGILOCKER":
+        return DigilockerProvider()
     return ManualDocumentProvider()

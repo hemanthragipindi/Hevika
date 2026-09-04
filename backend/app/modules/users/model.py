@@ -20,7 +20,7 @@ class UserProfile(Base, UUIDModel, TimestampMixin, VersionMixin):
     last_name: Mapped[str] = mapped_column(String, nullable=False)
     dob: Mapped[date | None] = mapped_column(Date, nullable=True)
     gender: Mapped[str | None] = mapped_column(String, nullable=True)
-    kyc_status: Mapped[str] = mapped_column(String, default="NONE", nullable=False)
+    kyc_status: Mapped[str] = mapped_column(String, default="NONE", nullable=False, index=True)
     metadata_: Mapped[dict | None] = mapped_column("metadata", JSONB, nullable=True)
     
     user: Mapped["User"] = relationship("User", back_populates="profile")
@@ -28,7 +28,7 @@ class UserProfile(Base, UUIDModel, TimestampMixin, VersionMixin):
 class UserAddress(Base, UUIDModel, TimestampMixin, VersionMixin):
     __tablename__ = "user_addresses"
     
-    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True)
     address_type: Mapped[str] = mapped_column(String, nullable=False)
     address_line1: Mapped[str] = mapped_column(String, nullable=False)
     address_line2: Mapped[str | None] = mapped_column(String, nullable=True)
@@ -43,7 +43,7 @@ class UserAddress(Base, UUIDModel, TimestampMixin, VersionMixin):
 class UserEmployment(Base, UUIDModel, TimestampMixin, VersionMixin):
     __tablename__ = "user_employments"
     
-    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True)
     employment_type: Mapped[str] = mapped_column(String, nullable=False)
     employer_name: Mapped[str | None] = mapped_column(String, nullable=True)
     monthly_income: Mapped[Decimal | None] = mapped_column(Numeric(15, 2), nullable=True)
@@ -55,7 +55,7 @@ class UserEmployment(Base, UUIDModel, TimestampMixin, VersionMixin):
 class UserBankAccount(Base, UUIDModel, TimestampMixin, VersionMixin):
     __tablename__ = "user_bank_accounts"
     
-    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True)
     account_holder_name: Mapped[str] = mapped_column(String, nullable=False)
     account_number_encrypted: Mapped[str] = mapped_column(Text, nullable=False)
     ifsc_code: Mapped[str] = mapped_column(String, nullable=False)

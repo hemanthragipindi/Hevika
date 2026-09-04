@@ -13,7 +13,7 @@ export const RequireAdmin: React.FC<{ children: React.ReactNode }> = ({ children
     return <Navigate to="/login" replace />;
   }
 
-  const isAdmin = user.user_type === 'ADMIN' || user.roles?.some((r: any) => r.code === 'ADMIN');
+  const isAdmin = user.user_type === 'ADMIN' || user.user_type === 'PLATFORM_STAFF' || user.roles?.includes('ADMIN');
 
   if (!isAdmin) {
     return <Navigate to="/dashboard" replace />;

@@ -53,53 +53,55 @@ export const AdminCreditManagement: React.FC = () => {
 
       <div className="card">
         {accounts && accounts.length > 0 ? (
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-            <thead>
-              <tr style={{ borderBottom: '1px solid var(--border)', color: 'var(--text-secondary)' }}>
-                <th style={{ padding: '1rem 0' }}>User Name</th>
-                <th style={{ padding: '1rem 0' }}>Email</th>
-                <th style={{ padding: '1rem 0' }}>Status</th>
-                <th style={{ padding: '1rem 0' }}>Limit (₹)</th>
-                <th style={{ padding: '1rem 0' }}>Exposure (₹)</th>
-                <th style={{ padding: '1rem 0' }}>Available (₹)</th>
-                <th style={{ padding: '1rem 0' }}>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {accounts.map((acc) => (
-                <tr key={acc.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                  <td style={{ padding: '1rem 0', fontWeight: 500 }}>
-                    {acc.first_name} {acc.last_name}
-                  </td>
-                  <td style={{ padding: '1rem 0', color: 'var(--text-secondary)' }}>{acc.email}</td>
-                  <td style={{ padding: '1rem 0' }}>
-                    <span className="status-badge" style={{ 
-                      backgroundColor: acc.status === 'ACTIVE' ? 'var(--success)' : 'var(--error)', 
-                      color: 'white' 
-                    }}>
-                      {acc.status}
-                    </span>
-                  </td>
-                  <td style={{ padding: '1rem 0', fontWeight: 600 }}>₹{acc.approved_limit}</td>
-                  <td style={{ padding: '1rem 0', color: 'var(--error)' }}>₹{acc.outstanding_exposure}</td>
-                  <td style={{ padding: '1rem 0', color: 'var(--primary)' }}>₹{acc.available_credit}</td>
-                  <td style={{ padding: '1rem 0' }}>
-                    <button 
-                      className="btn btn-secondary"
-                      style={{ padding: '0.5rem 1rem', fontSize: '0.875rem' }}
-                      onClick={() => {
-                        setSelectedAccountId(acc.id);
-                        setNewLimit(acc.approved_limit.toString());
-                        setReason('');
-                      }}
-                    >
-                      Change Limit
-                    </button>
-                  </td>
+          <div className="table-responsive">
+            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid var(--border)', color: 'var(--text-secondary)' }}>
+                  <th style={{ padding: '1rem 0' }}>User Name</th>
+                  <th style={{ padding: '1rem 0' }}>Email</th>
+                  <th style={{ padding: '1rem 0' }}>Status</th>
+                  <th style={{ padding: '1rem 0' }}>Limit (₹)</th>
+                  <th style={{ padding: '1rem 0' }}>Exposure (₹)</th>
+                  <th style={{ padding: '1rem 0' }}>Available (₹)</th>
+                  <th style={{ padding: '1rem 0' }}>Action</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {accounts.map((acc) => (
+                  <tr key={acc.id} style={{ borderBottom: '1px solid var(--border)' }}>
+                    <td style={{ padding: '1rem 0', fontWeight: 500 }}>
+                      {acc.first_name} {acc.last_name}
+                    </td>
+                    <td style={{ padding: '1rem 0', color: 'var(--text-secondary)' }}>{acc.email}</td>
+                    <td style={{ padding: '1rem 0' }}>
+                      <span className="status-badge" style={{ 
+                        backgroundColor: acc.status === 'ACTIVE' ? 'var(--success)' : 'var(--error)', 
+                        color: 'white' 
+                      }}>
+                        {acc.status}
+                      </span>
+                    </td>
+                    <td style={{ padding: '1rem 0', fontWeight: 600 }}>₹{acc.approved_limit}</td>
+                    <td style={{ padding: '1rem 0', color: 'var(--error)' }}>₹{acc.outstanding_exposure}</td>
+                    <td style={{ padding: '1rem 0', color: 'var(--primary)' }}>₹{acc.available_credit}</td>
+                    <td style={{ padding: '1rem 0' }}>
+                      <button 
+                        className="btn btn-secondary"
+                        style={{ padding: '0.5rem 1rem', fontSize: '0.875rem' }}
+                        onClick={() => {
+                          setSelectedAccountId(acc.id);
+                          setNewLimit(acc.approved_limit.toString());
+                          setReason('');
+                        }}
+                      >
+                        Change Limit
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         ) : (
           <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-secondary)' }}>
             <p>No credit accounts found.</p>
@@ -113,7 +115,7 @@ export const AdminCreditManagement: React.FC = () => {
           backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', 
           alignItems: 'center', justifyContent: 'center', zIndex: 1000 
         }}>
-          <div className="card" style={{ width: '400px', backgroundColor: 'var(--bg-primary)' }}>
+          <div className="card" style={{ width: '100%', maxWidth: '400px', margin: '1rem', backgroundColor: 'var(--bg-primary)' }}>
             <h3 style={{ margin: '0 0 1rem 0' }}>Change Credit Limit</h3>
             <form onSubmit={handleSubmit} className="stack-v" style={{ gap: '1rem' }}>
               <div>

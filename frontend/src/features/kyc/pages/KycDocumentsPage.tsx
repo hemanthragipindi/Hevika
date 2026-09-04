@@ -161,10 +161,28 @@ export const KycDocumentsPage: React.FC = () => {
     );
   }
 
+  const handleDigilockerVerify = async (docId: string, documentId: string) => {
+    try {
+      await submitDocMutation.mutateAsync({
+        kyc_type: docId,
+        document_id: documentId,
+        provider: 'DIGILOCKER'
+      });
+      await refetchKyc();
+      alert('Document verified via DigiLocker successfully!');
+    } catch (err: any) {
+      alert(err?.message || 'Failed to verify with DigiLocker');
+    }
+  };
+
   const renderDocumentList = (docs: typeof KYC_IDENTITY_DOCS) => {
     return docs.map((req, index) => {
       const status = getDocumentStatus(req.id);
       const isUploading = uploadingDocId === req.id;
+      
+      const doc = documents.find(d => d.id === status.documentId);
+      const latestVersion = doc?.versions?.sort((a, b) => b.version_number - a.version_number)[0];
+      const filename = latestVersion?.original_filename;
 
       return (
         <React.Fragment key={req.id}>
@@ -179,7 +197,9 @@ export const KycDocumentsPage: React.FC = () => {
             onFileChange={handleFileChange}
             onView={status.documentId ? () => setPreviewDoc({ id: status.documentId as string, title: req.title }) : undefined}
             onRemove={() => handleRemoveDocument(req.id)}
+            onDigilockerVerify={status.documentId ? () => handleDigilockerVerify(req.id, status.documentId as string) : undefined}
             rejectionReason={status.reason as string | undefined}
+            filename={filename}
           />
           {index < docs.length - 1 && <div style={{ height: '1px', backgroundColor: 'var(--border)' }} />}
         </React.Fragment>

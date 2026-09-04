@@ -11,7 +11,9 @@ interface DocumentUploadCardProps {
   onFileChange: (e: React.ChangeEvent<HTMLInputElement>, docId: string) => void;
   onView?: () => void;
   onRemove?: () => void;
+  onDigilockerVerify?: () => void;
   rejectionReason?: string;
+  filename?: string;
 }
 
 export const DocumentUploadCard: React.FC<DocumentUploadCardProps> = ({
@@ -25,7 +27,9 @@ export const DocumentUploadCard: React.FC<DocumentUploadCardProps> = ({
   onFileChange,
   onView,
   onRemove,
-  rejectionReason
+  onDigilockerVerify,
+  rejectionReason,
+  filename
 }) => {
   const [showRemoveConfirm, setShowRemoveConfirm] = useState(false);
 
@@ -59,23 +63,27 @@ export const DocumentUploadCard: React.FC<DocumentUploadCardProps> = ({
           {statusState === 'UPLOADED' && (
             <div style={{ fontSize: '0.9rem', color: 'var(--success)', marginTop: '0.25rem', fontWeight: 500 }}>
               ✓ Uploaded
+              {filename && <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 400, marginTop: '0.25rem' }}>📄 {filename}</div>}
             </div>
           )}
           {statusState === 'UNDER_REVIEW' && (
             <div style={{ fontSize: '0.9rem', color: 'var(--warning)', marginTop: '0.25rem', fontWeight: 500 }}>
               ⏳ Under Review
+              {filename && <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 400, marginTop: '0.25rem' }}>📄 {filename}</div>}
               <p style={{ color: 'var(--text-secondary)', fontWeight: 400, marginTop: '0.25rem' }}>Your document is being reviewed.</p>
             </div>
           )}
           {statusState === 'VERIFIED' && (
             <div style={{ fontSize: '0.9rem', color: 'var(--success)', marginTop: '0.25rem', fontWeight: 500 }}>
               ✓ Verified
+              {filename && <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 400, marginTop: '0.25rem' }}>📄 {filename}</div>}
               <p style={{ color: 'var(--text-secondary)', fontWeight: 400, marginTop: '0.25rem' }}>Your document has been verified.</p>
             </div>
           )}
           {statusState === 'REJECTED' && (
             <div style={{ fontSize: '0.9rem', color: 'var(--error)', marginTop: '0.25rem', fontWeight: 500 }}>
               ✕ Document Rejected
+              {filename && <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 400, marginTop: '0.25rem' }}>📄 {filename}</div>}
               <p style={{ color: 'var(--text-secondary)', fontWeight: 400, marginTop: '0.25rem' }}>Reason: {rejectionReason || 'Verification failed. Please ensure the document is clear.'}</p>
             </div>
           )}
@@ -150,7 +158,7 @@ export const DocumentUploadCard: React.FC<DocumentUploadCardProps> = ({
             )}
 
             {/* Re-upload Button */}
-            {['UPLOADED', 'REJECTED'].includes(statusState) && (
+            {['UPLOADED', 'UNDER_REVIEW', 'REJECTED'].includes(statusState) && (
               <label 
                 className="btn btn-secondary" 
                 style={{ 
@@ -161,13 +169,31 @@ export const DocumentUploadCard: React.FC<DocumentUploadCardProps> = ({
                   margin: 0
                 }}
               >
-                {isUploading ? 'Uploading...' : 'Re-upload'}
+                {isUploading ? 'Uploading...' : 'Modify'}
                 <input type="file" accept=".jpg,.jpeg,.png,.pdf" style={{ display: 'none' }} onChange={(e) => onFileChange(e, id)} disabled={isUploading} />
               </label>
             )}
 
+            {/* DigiLocker Button (Active) */}
+            {['UPLOADED', 'UNDER_REVIEW', 'REJECTED'].includes(statusState) && id !== 'INCOME_PROOF' && onDigilockerVerify && (
+              <button 
+                type="button"
+                onClick={onDigilockerVerify}
+                className="btn btn-secondary"
+                style={{ 
+                  padding: '0.4rem 0.75rem', 
+                  fontSize: '0.85rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.4rem'
+                }}
+              >
+                🔐 Verify with DigiLocker
+              </button>
+            )}
+
             {/* Remove Button */}
-            {statusState === 'UPLOADED' && onRemove && (
+            {['UPLOADED', 'UNDER_REVIEW', 'REJECTED'].includes(statusState) && onRemove && (
               <button type="button" className="btn btn-secondary" style={{ padding: '0.4rem 0.75rem', fontSize: '0.85rem', color: 'var(--error)' }} onClick={handleRemoveClick}>
                 Remove
               </button>

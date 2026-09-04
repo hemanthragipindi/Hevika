@@ -29,7 +29,8 @@ const LoginPage = () => {
     const success = await login(data);
     if (success) {
       const user = useAuthStore.getState().user;
-      if (user?.user_type === 'ADMIN') {
+      const isAdmin = user?.user_type === 'ADMIN' || user?.user_type === 'PLATFORM_STAFF' || user?.roles?.includes('ADMIN');
+      if (isAdmin) {
         await logout();
         setError('Administrators must log in through the Admin Portal (/admin/login).');
         return;
@@ -67,7 +68,8 @@ const LoginPage = () => {
     const success = await loginMobile(fullPhone, otp);
     if (success) {
       const user = useAuthStore.getState().user;
-      if (user?.user_type === 'ADMIN') {
+      const isAdmin = user?.user_type === 'ADMIN' || user?.user_type === 'PLATFORM_STAFF' || user?.roles?.includes('ADMIN');
+      if (isAdmin) {
         await logout();
         setError('Administrators must log in through the Admin Portal (/admin/login).');
         return;

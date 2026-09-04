@@ -9,14 +9,16 @@ interface DocumentPreviewModalProps {
 
 export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({ documentId, title, onClose }) => {
   const [viewUrl, setViewUrl] = useState<string | null>(null);
+  const [mimeType, setMimeType] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const fetchUrl = async () => {
       try {
-        const url = await documentsService.getViewUrl(documentId);
-        setViewUrl(url);
+        const result = await documentsService.getViewUrl(documentId);
+        setViewUrl(result.url);
+        setMimeType(result.mime_type);
       } catch (err: any) {
         setError(err?.message || 'Failed to load document preview.');
       } finally {
@@ -36,7 +38,7 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({ docu
   }, [onClose]);
 
   // Determine if PDF
-  const isPdf = viewUrl?.toLowerCase().includes('.pdf') || viewUrl?.includes('response-content-type=application%2Fpdf');
+  const isPdf = mimeType === 'application/pdf' || viewUrl?.toLowerCase()?.includes('.pdf') || viewUrl?.includes('response-content-type=application%2Fpdf');
 
   return (
     <div style={{

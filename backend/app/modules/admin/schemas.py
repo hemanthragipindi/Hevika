@@ -6,9 +6,9 @@ from decimal import Decimal
 
 class KycApplicationSummaryResponse(BaseModel):
     user_id: uuid.UUID
-    email: str
-    first_name: Optional[str]
-    last_name: Optional[str]
+    email: Optional[str] = None
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
     kyc_status: str
     submitted_at: datetime
 
@@ -16,9 +16,9 @@ class KycApplicationSummaryResponse(BaseModel):
 
 class AdminUserSummaryResponse(BaseModel):
     user_id: uuid.UUID
-    email: str
-    first_name: Optional[str]
-    last_name: Optional[str]
+    email: Optional[str] = None
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
     kyc_status: str
     has_credit: bool = False
     created_at: datetime
@@ -49,11 +49,11 @@ class KycDocumentDetail(BaseModel):
 
 class KycApplicationDetailResponse(BaseModel):
     user_id: uuid.UUID
-    email: str
-    first_name: Optional[str]
-    last_name: Optional[str]
-    dob: Optional[datetime]
-    gender: Optional[str]
+    email: Optional[str] = None
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    dob: Optional[datetime] = None
+    gender: Optional[str] = None
     kyc_status: str
     documents: List[KycDocumentDetail] = []
     
@@ -74,7 +74,7 @@ class CreditAccountSummaryResponse(BaseModel):
     user_id: uuid.UUID
     first_name: Optional[str] = None
     last_name: Optional[str] = None
-    email: str
+    email: Optional[str] = None
     approved_limit: Decimal
     outstanding_exposure: Decimal
     available_credit: Decimal
@@ -109,3 +109,27 @@ class CreditTermCreate(BaseModel):
     tenure_months: int
     interest_rate: Decimal
 
+class AdminWithdrawalResponse(BaseModel):
+    id: uuid.UUID
+    user_id: uuid.UUID
+    user_name: str
+    email: Optional[str] = None
+    amount: Decimal
+    status: str
+    created_at: datetime
+    reference_id: Optional[str] = None
+    
+    model_config = {"from_attributes": True}
+
+class AdminAuditLogResponse(BaseModel):
+    id: uuid.UUID
+    admin_user_id: uuid.UUID
+    action: str
+    resource_type: str
+    resource_id: str
+    request_id: Optional[str] = None
+    reason: Optional[str] = None
+    metadata_: Optional[Dict[str, Any]] = None
+    timestamp: datetime
+    
+    model_config = {"from_attributes": True}

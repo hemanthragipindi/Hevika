@@ -67,10 +67,24 @@ async def view_document(
     document_service: DocumentService = Depends(get_document_service)
 ):
     """Get a short-lived presigned URL to view a specific document securely."""
-    url = await document_service.get_presigned_view_url_for_user(
+    url, mime_type = await document_service.get_presigned_view_url_for_user(
         document_id=document_id,
         user_id=current_user.id
     )
-    return {"url": url}
+    return {"url": url, "mime_type": mime_type}
 
-# The /upload route has been removed in favor of /presigned-url + /confirm-upload flow
+from fastapi import UploadFile, File, Form
+
+@router.post("/upload", response_model=DocumentResponse)
+async def upload_document(
+    document_type_code: str = Form(...),
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    document_service: DocumentService = Depends(get_document_service)
+):
+    """Directly upload a document to S3 via the backend (bypasses browser CORS)."""
+    return await document_service.direct_upload(
+        user_id=current_user.id,
+        document_type_code=document_type_code,
+        file=file
+    )

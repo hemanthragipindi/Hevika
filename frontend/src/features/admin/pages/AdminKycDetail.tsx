@@ -126,7 +126,7 @@ export const AdminKycDetail: React.FC = () => {
   };
 
   return (
-    <div className="page-container" style={{ display: 'flex', gap: '2rem' }}>
+    <div className="page-container responsive-flex">
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '2rem' }}>
         
         {/* Header */}
@@ -295,7 +295,7 @@ export const AdminKycDetail: React.FC = () => {
 
       {/* Document Viewer Sidebar */}
       {viewingDocUrl && (
-        <div style={{ flex: 1, minWidth: '400px', maxWidth: '600px', backgroundColor: 'black', borderRadius: '8px', overflow: 'hidden', position: 'relative' }}>
+        <div style={{ flex: 1, width: '100%', maxWidth: '600px', backgroundColor: 'black', borderRadius: '8px', overflow: 'hidden', position: 'relative' }}>
           <div style={{ position: 'absolute', top: '1rem', right: '1rem', zIndex: 10 }}>
             <button className="btn btn-secondary" onClick={() => setViewingDocUrl(null)}>Close</button>
           </div>

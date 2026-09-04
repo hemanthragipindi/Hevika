@@ -138,6 +138,18 @@ async def get_user_repayments(
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
+from app.modules.admin.schemas import AdminTransactionResponse
+
+@router.get("/transactions", response_model=List[AdminTransactionResponse])
+async def list_transactions(
+    admin_service: AdminKycService = Depends(get_admin_kyc_service)
+):
+    """List all transactions across the system."""
+    try:
+        return await admin_service.list_all_transactions()
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
 from app.modules.admin.schemas import (
     WithdrawalAmountOptionResponse, WithdrawalAmountOptionCreate,
     CreditTermResponse, CreditTermCreate
@@ -183,29 +195,43 @@ async def toggle_credit_term(
 ):
     return await admin_service.toggle_credit_term(current_admin.id, term_id)
 
-@router.get("/withdrawals")
+from app.modules.admin.schemas import AdminWithdrawalResponse
+from typing import List
+
+@router.get("/withdrawals", response_model=List[AdminWithdrawalResponse])
 async def list_withdrawals(
     status: str = None,
+    current_admin: User = Depends(get_current_user),
     uow: UnitOfWork = Depends(get_uow),
     admin_service: AdminKycService = Depends(get_admin_kyc_service)
 ):
     from sqlalchemy import select
-    # Simple endpoint for now. Ideally this goes into a service layer.
+    from app.modules.credit.model import CreditWithdrawal, CreditAccount
+    from app.modules.users.model import UserProfile
+    from app.modules.auth.model import User
     async with uow:
-        stmt = select(CreditWithdrawal)
+        stmt = (
+            select(CreditWithdrawal, CreditAccount, UserProfile, User)
+            .join(CreditAccount, CreditWithdrawal.credit_account_id == CreditAccount.id)
+            .join(UserProfile, CreditAccount.user_id == UserProfile.user_id)
+            .join(User, CreditAccount.user_id == User.id)
+            .order_by(CreditWithdrawal.created_at.desc())
+        )
         if status:
             stmt = stmt.where(CreditWithdrawal.status == status)
         res = await uow.session.execute(stmt)
-        withdrawals = res.scalars().all()
+        rows = res.all()
         return [
             {
                 "id": w.id,
+                "user_id": a.user_id,
+                "user_name": f"{p.first_name or ''} {p.last_name or ''}".strip() or "Unknown",
+                "email": u.email or "N/A",
                 "amount": w.amount,
                 "status": w.status,
                 "created_at": w.created_at,
-                "reference_id": w.reference_id,
-                "credit_account_id": w.credit_account_id
-            } for w in withdrawals
+                "reference_id": w.reference_id
+            } for w, a, p, u in rows
         ]
 
 @router.post("/withdrawals/reconcile")
@@ -233,3 +259,26 @@ async def reconcile_withdrawals(
         await uow.commit()
         
     return results
+
+from app.modules.admin.schemas import AdminAuditLogResponse
+
+@router.get("/audit", response_model=List[AdminAuditLogResponse])
+async def list_audit_logs(
+    limit: int = 50,
+    offset: int = 0,
+    current_admin: User = Depends(get_current_user),
+    uow: UnitOfWork = Depends(get_uow)
+):
+    """List admin audit logs, newest first."""
+    from sqlalchemy import select
+    from app.modules.admin.model import AdminAuditLog
+    
+    async with uow:
+        stmt = (
+            select(AdminAuditLog)
+            .order_by(AdminAuditLog.timestamp.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+        res = await uow.session.execute(stmt)
+        return res.scalars().all()
