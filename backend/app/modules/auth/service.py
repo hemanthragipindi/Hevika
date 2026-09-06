@@ -164,7 +164,7 @@ class AuthService:
             await self.uow.session.commit()
             
         # In a real app, send via SMS here.
-        print(f"Mock SMS to {req.phone}: Your OTP is {otp}")
+        print(f"Mock SMS to {req.phone}: Your OTP is {otp}", flush=True)
         return otp
 
     async def verify_otp(self, req: VerifyOTPRequest) -> bool:
