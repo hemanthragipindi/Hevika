@@ -20,8 +20,6 @@ def create_test_credit_account():
             user = User(
                 email=f"test_conc_{uuid.uuid4()}@example.com",
                 password_hash="test",
-                first_name="Conc",
-                last_name="Test",
                 user_type="BORROWER"
             )
             uow.session.add(user)
@@ -42,9 +40,10 @@ def create_test_credit_account():
             if initial_exposure > 0:
                 ledger = CreditLedgerEntry(
                     credit_account_id=account.id,
-                    transaction_type="PRINCIPAL_WITHDRAWAL",
                     amount=initial_exposure,
-                    reference_id=f"init_exp_{uuid.uuid4().hex[:10]}"
+                    transaction_type="PRINCIPAL_WITHDRAWAL",
+                    reference_id=f"init_exp_{uuid.uuid4().hex[:10]}",
+                    balance_after=initial_exposure
                 )
                 uow.session.add(ledger)
             

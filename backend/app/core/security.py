@@ -4,11 +4,10 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 import os
 import base64
 
-# In a real system, this would be loaded from env/secrets manager
-# For this implementation, we'll use a fixed key if one isn't in the environment
-_default_key = "aGV2aWthZGV2ZWxvcG1lbnRrZXkyMDI0MDAwMDAwMDA=" # base64 of 'hevikadevelopmentkey202400000000'
-_encryption_key_base64 = os.environ.get("BANK_ACCOUNT_ENCRYPTION_KEY", _default_key)
-_encryption_key = base64.b64decode(_encryption_key_base64)
+from app.core.config import settings
+
+# Key is base64 encoded string from settings
+_encryption_key = base64.b64decode(settings.BANK_ACCOUNT_ENCRYPTION_KEY)
 # We use argon2-cffi directly, which defaults to Argon2id, time_cost=3, memory_cost=65536, parallelism=4
 ph = PasswordHasher()
 

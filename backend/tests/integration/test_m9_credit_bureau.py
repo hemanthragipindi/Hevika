@@ -1,13 +1,71 @@
 import pytest
+import pytest_asyncio
 import uuid
 import datetime
 from sqlalchemy import text
 from app.modules.credit.service import CreditBureauService
 from app.modules.eligibility.service import EligibilityEngine
 from app.modules.credit.model import CreditReport
+from app.modules.users.model import UserProfile
+from app.modules.loan_products.model import LoanProduct
+from app.db.unit_of_work import UnitOfWork
+from app.db.session import get_db
+
+@pytest_asyncio.fixture
+async def db_session():
+    async for db in get_db():
+        yield db
+
+@pytest.fixture
+def uow_factory():
+    return lambda: UnitOfWork()
+
+@pytest_asyncio.fixture
+async def test_user_with_kyc(db_session):
+    from app.modules.auth.model import User
+    import random
+    user_id = uuid.uuid4()
+    phone = str(random.randint(1000000000, 9999999999))
+    user = User(id=user_id, phone=phone, user_type="BORROWER", status="ACTIVE")
+    db_session.add(user)
+    await db_session.commit()
+    return user
+
+@pytest_asyncio.fixture
+async def test_loan_product(db_session):
+    product_id = uuid.uuid4()
+    product = LoanProduct(
+        id=product_id, 
+        code=f"PROD_{product_id.hex[:8]}", 
+        category="PERSONAL", 
+        name="Test Loan", 
+        min_amount=1000, 
+        max_amount=50000, 
+        min_tenure=2, 
+        max_tenure=36, 
+        status="ACTIVE"
+    )
+    db_session.add(product)
+    await db_session.flush()
+
+    from app.modules.loan_products.model import EligibilityRule
+    rule = EligibilityRule(
+        id=uuid.uuid4(),
+        code=f"CIBIL_RULE_{product_id.hex[:8]}",
+        loan_product_id=product_id,
+        rule_type="CIBIL_SCORE",
+        operator="GREATER_THAN_OR_EQUAL",
+        value={"value": 700},
+        is_active=True,
+        version=1
+    )
+    db_session.add(rule)
+    await db_session.commit()
+    return product
 
 @pytest.mark.asyncio
-async def test_credit_bureau_no_consent(uow, db_session, test_user_with_kyc):
+async def test_credit_bureau_no_consent(uow_factory, db_session, test_user_with_kyc):
+    uow = uow_factory()
     service = CreditBureauService(uow)
     
     # Try fetching without recording consent
@@ -17,7 +75,7 @@ async def test_credit_bureau_no_consent(uow, db_session, test_user_with_kyc):
     assert result.bureau_score is None
 
 @pytest.mark.asyncio
-async def test_credit_bureau_success(uow, db_session, test_user_with_kyc):
+async def test_credit_bureau_success(uow_factory, db_session, test_user_with_kyc):
     # Fix the mock KYC to inject a PAN for the user
     # In tests, `test_user_with_kyc` usually has some basic KYC. Let's force a PAN KYC record.
     from app.modules.kyc.model import KycRecord
@@ -27,12 +85,12 @@ async def test_credit_bureau_success(uow, db_session, test_user_with_kyc):
         kyc_type="PAN",
         status="VERIFIED",
         version=1,
-        document_id=uuid.uuid4(),
         extracted_data={"document_number": "A123456789"}
     )
     db_session.add(pan_record)
     await db_session.commit()
 
+    uow = uow_factory()
     service = CreditBureauService(uow)
     
     # 1. Record consent
@@ -55,7 +113,7 @@ async def test_credit_bureau_success(uow, db_session, test_user_with_kyc):
     assert cached_result.bureau_score == 750
 
 @pytest.mark.asyncio
-async def test_eligibility_integration(uow, db_session, test_user_with_kyc, test_loan_product):
+async def test_eligibility_integration(uow_factory, db_session, test_user_with_kyc, test_loan_product):
     # Setup PAN and Consent
     from app.modules.kyc.model import KycRecord
     pan_record = KycRecord(
@@ -64,12 +122,12 @@ async def test_eligibility_integration(uow, db_session, test_user_with_kyc, test
         kyc_type="PAN",
         status="VERIFIED",
         version=1,
-        document_id=uuid.uuid4(),
         extracted_data={"document_number": "FAILING_PAN"} # PAN starting with FAIL triggers error in mock
     )
     db_session.add(pan_record)
     await db_session.commit()
 
+    uow = uow_factory()
     service = CreditBureauService(uow)
     await service.record_consent(
         user_id=test_user_with_kyc.id,

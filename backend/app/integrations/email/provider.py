@@ -22,8 +22,8 @@ class ResendEmailProvider(BaseEmailProvider):
         import resend
         self.api_key = api_key
         resend.api_key = self.api_key
-        # We can use the default test sender from Resend for development
-        self.sender = "onboarding@resend.dev"
+        # Use verified domain for production/staging
+        self.sender = "no-reply@hevikafunds.in"
 
     async def send_email(self, to: str, subject: str, html_body: str, text_body: Optional[str] = None) -> bool:
         import resend

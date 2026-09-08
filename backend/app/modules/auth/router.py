@@ -10,6 +10,7 @@ from app.modules.auth.service import AuthService
 from app.api.dependencies import get_uow
 from app.db.unit_of_work import UnitOfWork
 from app.core.config import settings
+from app.core.rate_limit import RateLimiter
 
 
 def _is_mobile(client_type: Optional[str]) -> bool:
@@ -31,22 +32,13 @@ router = APIRouter()
 def get_auth_service(uow: UnitOfWork = Depends(get_uow)) -> AuthService:
     return AuthService(uow=uow)
 
-def get_client_ip(request: Request) -> str:
-    """Extract the real client IP, checking X-Forwarded-For first (set by proxies/load balancers)."""
-    forwarded_for = request.headers.get("X-Forwarded-For")
-    if forwarded_for:
-        return forwarded_for.split(",")[0].strip()
-    real_ip = request.headers.get("X-Real-IP")
-    if real_ip:
-        return real_ip.strip()
-    return request.client.host if request.client else "Unknown"
 
 
-@router.post("/register", response_model=UserMeResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/register", response_model=UserMeResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(RateLimiter(5, 60))])
 async def register(req: RegisterRequest, auth_service: AuthService = Depends(get_auth_service)):
     return await auth_service.register(req)
 
-@router.post("/login")
+@router.post("/login", dependencies=[Depends(RateLimiter(5, 60))])
 async def login(
     req: LoginRequest,
     request: Request,
@@ -55,7 +47,7 @@ async def login(
     x_client_type: Optional[str] = Header(None),
 ):
     user_agent = request.headers.get("user-agent")
-    ip_address = get_client_ip(request)
+    ip_address = getattr(request.state, "client_ip", "unknown")
     result = await auth_service.login(req, user_agent=user_agent, ip_address=ip_address)
     
     if result.get("require_2fa"):
@@ -74,12 +66,12 @@ async def login(
         set_refresh_cookie(response, refresh_token)
         return TokenResponse(access_token=access_token)
 
-@router.post("/send-otp", status_code=status.HTTP_200_OK)
+@router.post("/send-otp", status_code=status.HTTP_200_OK, dependencies=[Depends(RateLimiter(5, 60))])
 async def send_otp(req: SendOTPRequest, auth_service: AuthService = Depends(get_auth_service)):
     otp = await auth_service.send_otp(req)
     return {"message": "OTP sent successfully", "otp": otp}
 
-@router.post("/verify-otp", status_code=status.HTTP_200_OK)
+@router.post("/verify-otp", status_code=status.HTTP_200_OK, dependencies=[Depends(RateLimiter(5, 60))])
 async def verify_otp(req: VerifyOTPRequest, auth_service: AuthService = Depends(get_auth_service)):
     await auth_service.verify_otp(req)
     return {"message": "OTP verified successfully"}
@@ -93,19 +85,19 @@ class VerifyEmailOTPRequest(BaseModel):
     email: str
     otp: str
 
-@router.post("/send-email-otp", status_code=status.HTTP_200_OK)
+@router.post("/send-email-otp", status_code=status.HTTP_200_OK, dependencies=[Depends(RateLimiter(5, 60))])
 async def send_email_otp(req: SendEmailOTPRequest, auth_service: AuthService = Depends(get_auth_service)):
     """Send a 6-digit OTP to the provided email for registration verification."""
     otp = await auth_service.send_email_otp(req.email)
     return {"message": "OTP sent to email", "otp": otp}  # otp returned for dev/testing
 
-@router.post("/verify-email-otp", status_code=status.HTTP_200_OK)
+@router.post("/verify-email-otp", status_code=status.HTTP_200_OK, dependencies=[Depends(RateLimiter(5, 60))])
 async def verify_email_otp(req: VerifyEmailOTPRequest, auth_service: AuthService = Depends(get_auth_service)):
     """Verify the email OTP code."""
     await auth_service.verify_email_otp(req.email, req.otp)
     return {"message": "Email verified successfully"}
 
-@router.post("/login/mobile")
+@router.post("/login/mobile", dependencies=[Depends(RateLimiter(5, 60))])
 async def login_mobile(
     req: MobileLoginRequest,
     response: Response,

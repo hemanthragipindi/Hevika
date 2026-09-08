@@ -1,8 +1,9 @@
 import uuid
+import datetime
 from decimal import Decimal
 from datetime import date
 from typing import TYPE_CHECKING
-from sqlalchemy import String, Boolean, ForeignKey, Date, Numeric, Text, UniqueConstraint
+from sqlalchemy import String, Boolean, ForeignKey, Date, Numeric, Text, UniqueConstraint, DateTime
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 

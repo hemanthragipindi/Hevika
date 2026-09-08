@@ -6,7 +6,6 @@ import uuid
 from app.core.config import settings
 
 # In production, these should be securely loaded from environment variables
-SECRET_KEY = "dummy-secret-key-for-development-change-me"
 ALGORITHM = "HS256"
 
 def create_access_token(user_id: uuid.UUID, user_type: str, expires_delta: timedelta | None = None) -> str:
@@ -24,13 +23,13 @@ def create_access_token(user_id: uuid.UUID, user_type: str, expires_delta: timed
         "jti": str(uuid.uuid4())
     }
     
-    encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+    encoded_jwt = jwt.encode(to_encode, settings.JWT_SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
 
 def decode_access_token(token: str) -> dict[str, Any]:
     """Decodes and validates a JWT access token."""
     try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        payload = jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=[ALGORITHM])
         return payload
     except jwt.ExpiredSignatureError:
         from app.core.exceptions import AuthorizationException

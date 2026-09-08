@@ -73,7 +73,7 @@ async def test_webhook_signature_invalid(setup_borrower_with_limit):
     client, b_headers, _, _, _ = setup_borrower_with_limit
     mock_razorpay = MockRazorpayProvider()
     
-    with patch("app.modules.webhooks.dependencies.verify_razorpay_signature", return_value=False):
+    with patch("app.modules.webhooks.router.verify_razorpay_signature", return_value=False):
         resp = await client.post("/api/v1/webhooks/razorpay", json={}, headers={"X-Razorpay-Signature": "invalid_sig"})
         assert resp.status_code == 400 # Unauthorized/Bad Request
 
@@ -106,7 +106,7 @@ async def test_duplicate_webhook_is_idempotent(setup_borrower_with_limit):
     mock_razorpayx.state_override = "processing"
     
     with patch("app.modules.payments.payout_provider.get_payout_provider", return_value=mock_razorpayx), \
-         patch("app.modules.webhooks.dependencies.verify_razorpay_signature", return_value=True):
+         patch("app.modules.webhooks.router.verify_razorpay_signature", return_value=True):
         
         # Request Withdrawal
         resp = await client.post("/api/v1/credit/withdraw", json={"amount": 1000, "bank_account_id": bank_id, "purpose": "Test"}, headers=b_headers)

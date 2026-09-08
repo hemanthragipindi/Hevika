@@ -80,7 +80,7 @@ async def test_razorpayx_withdrawal_and_webhooks(webhook_secret):
                 account_number_encrypted=encrypt_bank_account("1234567890"),
                 ifsc_code="HDFC0001234",
                 bank_name="HDFC Bank",
-                is_verified=True,
+                verification_status="VERIFIED",
                 is_primary=True
             )
             db.add(bank)
@@ -324,7 +324,7 @@ async def test_concurrent_withdrawals():
                 account_number_encrypted=encrypt_bank_account("1234567890"),
                 ifsc_code="HDFC0001234",
                 bank_name="HDFC Bank",
-                is_verified=True,
+                verification_status="VERIFIED",
                 is_primary=True
             )
             db.add(bank)

@@ -40,7 +40,6 @@ from app.modules.credit.schemas import (
     GenerateAgreementRequest, GenerateAgreementResponse
 )
 from fastapi import Request
-import asyncio
 
 @router.post("/withdraw", response_model=CreditWithdrawResponse)
 async def withdraw(
@@ -51,10 +50,12 @@ async def withdraw(
 ):
     """
     Request a withdrawal (payout) to the user's verified bank account.
+    The payout is initiated via the configured PayoutProvider (Mock or RazorpayX)
+    inside CreditService.withdraw(). The withdrawal remains in PROCESSING until
+    a RazorpayX webhook confirms completion, failure, or reversal.
     """
     try:
         ip_address = req.client.host if req.client else None
-        # 1. Initiate withdrawal
         withdrawal = await credit_service.withdraw(
             user_id=current_user.id,
             amount=request.amount,
@@ -65,11 +66,6 @@ async def withdraw(
             agreement_accepted=request.agreement_accepted,
             ip_address=ip_address
         )
-        
-        # 2. Fire and forget the mock processing task
-        # In a real scenario, this would be a Celery task or we'd just wait for Razorpay's webhook
-        asyncio.create_task(credit_service.mock_process_withdrawal(withdrawal.id))
-        
         return withdrawal
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))

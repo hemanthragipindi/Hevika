@@ -13,6 +13,45 @@ import pytest_asyncio
 from app.db.session import get_db
 from sqlalchemy import text
 import uuid
+from httpx import AsyncClient, ASGITransport
+from app.main import app
+
+@pytest_asyncio.fixture
+async def client():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        yield ac
+
+@pytest_asyncio.fixture
+async def async_client(client):
+    yield client
+
+@pytest_asyncio.fixture
+async def db():
+    async for session in get_db():
+        yield session
+
+@pytest_asyncio.fixture
+async def db_session(db):
+    yield db
+
+@pytest_asyncio.fixture
+async def test_user_token(client: AsyncClient):
+    email = f"test_user_{uuid.uuid4()}@example.com"
+    import random
+    phone = f"+91{random.randint(1000000000, 9999999999)}"
+    await client.post("/api/v1/auth/register", json={
+        "email": email,
+        "password": "SecurePassword123!",
+        "first_name": "Test",
+        "last_name": "User",
+        "phone": phone,
+        "user_type": "BORROWER"
+    })
+    login_resp = await client.post("/api/v1/auth/login", json={
+        "email": email,
+        "password": "SecurePassword123!"
+    })
+    return login_resp.json()["access_token"]
 
 @pytest_asyncio.fixture
 async def setup_lender_product():

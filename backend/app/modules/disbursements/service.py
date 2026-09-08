@@ -78,7 +78,21 @@ class DisbursementService:
             # 4. Initiate Payout
             from app.modules.payments.payout_provider import get_payout_provider
             provider = get_payout_provider()
-            payout_result = await provider.initiate_payout(offer.loan_amount, str(bank_account.id), txn_ref)
+            from app.core.security import decrypt_bank_account
+            try:
+                decrypted_acc = decrypt_bank_account(bank_account.account_number_encrypted)
+            except Exception:
+                decrypted_acc = bank_account.account_number_encrypted
+                
+            payout_result = await provider.initiate_payout(
+                amount=offer.loan_amount,
+                bank_account_id=str(bank_account.id),
+                reference_id=txn_ref,
+                user_name=bank_account.account_holder_name or "Unknown User",
+                account_number=decrypted_acc,
+                ifsc=bank_account.ifsc_code,
+                razorpay_fund_account_id=bank_account.razorpay_fund_account_id
+            )
             
             disbursement = Disbursement(
                 offer_id=offer.id,

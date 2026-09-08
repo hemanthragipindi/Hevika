@@ -17,7 +17,7 @@ async def test_m6_borrower_journey_e2e(setup_lender_product):
     mock_razorpay = MockRazorpayProvider()
     
     with patch("app.modules.payments.payout_provider.get_payout_provider", return_value=mock_razorpayx), \
-         patch("app.modules.webhooks.dependencies.verify_razorpay_signature", return_value=True):
+         patch("app.modules.webhooks.router.verify_razorpay_signature", return_value=True):
              
         async with AsyncClient(transport=ASGITransport(app=app, raise_app_exceptions=False), base_url="http://test") as client:
             # 1. Registration

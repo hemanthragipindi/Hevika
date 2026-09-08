@@ -673,7 +673,7 @@ class CreditBureauService:
             stmt = select(User).where(User.id == user_id)
             result = await uow.session.execute(stmt)
             user = result.scalars().first()
-            mobile = user.phone_number if user else "UNKNOWN"
+            mobile = user.phone if user else "UNKNOWN"
             
             # 4. Fetch from provider
             bureau_result = await provider.fetch_credit_profile(

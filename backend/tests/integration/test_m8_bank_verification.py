@@ -6,11 +6,28 @@ from app.modules.users.model import UserBankAccount
 from app.modules.webhooks.model import WebhookEvent
 import json
 
-@pytest.fixture
-async def sample_user_bank_headers(client: AsyncClient, get_auth_headers) -> dict:
-    # First register and login to get headers
-    headers = await get_auth_headers("9876543212")
-    return headers
+import pytest_asyncio
+
+@pytest_asyncio.fixture
+async def sample_user_bank_headers(client: AsyncClient) -> dict:
+    import uuid
+    email = f"bank_user_{uuid.uuid4()}@example.com"
+    import random
+    phone = f"+91{random.randint(1000000000, 9999999999)}"
+    await client.post("/api/v1/auth/register", json={
+        "email": email,
+        "password": "SecurePassword123!",
+        "first_name": "Bank",
+        "last_name": "User",
+        "phone": phone,
+        "user_type": "BORROWER"
+    })
+    login_resp = await client.post("/api/v1/auth/login", json={
+        "email": email,
+        "password": "SecurePassword123!"
+    })
+    token = login_resp.json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
 
 @pytest.mark.asyncio
 async def test_add_bank_account_success(client: AsyncClient, sample_user_bank_headers, db: AsyncSession):

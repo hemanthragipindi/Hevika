@@ -63,7 +63,7 @@ async def test_full_borrower_journey(setup_lender_product):
                         account_number_encrypted="encrypted_mock",
                         ifsc_code="HDFC0001234",
                         bank_name="HDFC Bank",
-                        is_verified=True,
+                            verification_status="VERIFIED",
                         is_primary=True
                     )
                     db.add(bank)

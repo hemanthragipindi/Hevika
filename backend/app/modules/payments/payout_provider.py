@@ -49,11 +49,11 @@ class RazorpayXPayoutProvider(BasePayoutProvider):
         import logging
         logger = logging.getLogger(__name__)
 
-        key_id = settings.RAZORPAY_KEY_ID
-        key_secret = settings.RAZORPAY_KEY_SECRET
+        key_id = settings.RAZORPAYX_KEY_ID
+        key_secret = settings.RAZORPAYX_KEY_SECRET
 
         if not key_id or not key_secret:
-            raise ValueError("Razorpay credentials are not configured")
+            raise ValueError("RazorpayX credentials are not configured")
             
         payout_account = getattr(settings, "RAZORPAYX_ACCOUNT_NUMBER", None)
         if not payout_account:
@@ -133,11 +133,11 @@ class RazorpayXPayoutProvider(BasePayoutProvider):
         import logging
         logger = logging.getLogger(__name__)
 
-        key_id = settings.RAZORPAY_KEY_ID
-        key_secret = settings.RAZORPAY_KEY_SECRET
+        key_id = settings.RAZORPAYX_KEY_ID
+        key_secret = settings.RAZORPAYX_KEY_SECRET
 
         if not key_id or not key_secret:
-            raise ValueError("Razorpay credentials are not configured")
+            raise ValueError("RazorpayX credentials are not configured")
 
         auth_str = base64.b64encode(f"{key_id}:{key_secret}".encode()).decode()
         headers = {
@@ -160,7 +160,7 @@ class RazorpayXPayoutProvider(BasePayoutProvider):
 def get_payout_provider() -> BasePayoutProvider:
     import os
     from app.core.config import settings
-    provider_name = getattr(settings, "PAYMENT_PROVIDER", "mock").lower()
+    provider_name = getattr(settings, "PAYOUT_PROVIDER", "mock").lower()
     if provider_name == "razorpayx":
         return RazorpayXPayoutProvider()
     return MockRazorpayXProvider()
