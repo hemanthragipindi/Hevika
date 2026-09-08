@@ -54,5 +54,41 @@ export const authService = {
   getMe: async (): Promise<UserMeResponse> => {
     const response = await api.get('/auth/me');
     return response.data;
+  },
+
+  changePassword: async (data: { current_password: string; new_password: string }): Promise<void> => {
+    await api.post('/auth/change-password', data);
+  },
+
+  login2FA: async (data: { temp_token: string; code: string }): Promise<AuthTokens> => {
+    const response = await api.post('/auth/login/2fa', data);
+    return response.data;
+  },
+
+  setup2FA: async (): Promise<{ secret: string; provisioning_uri: string }> => {
+    const response = await api.post('/auth/2fa/setup');
+    return response.data;
+  },
+
+  enable2FA: async (data: { code: string }): Promise<void> => {
+    await api.post('/auth/2fa/enable', data);
+  },
+
+  getSessions: async (): Promise<Session[]> => {
+    const response = await api.get('/auth/sessions');
+    return response.data;
+  },
+
+  revokeSession: async (jti: string): Promise<void> => {
+    await api.delete(`/auth/sessions/${jti}`);
   }
 };
+
+export interface Session {
+  jti: string;
+  ip_address: string | null;
+  user_agent: string | null;
+  created_at: string;
+  is_current: boolean;
+}
+

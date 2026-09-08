@@ -143,12 +143,8 @@ async def get_agreement(
 ):
     """Download the generated agreement PDF."""
     try:
-        file_path = credit_service.get_agreement_path(document_id)
-        return FileResponse(
-            path=file_path,
-            filename=f"agreement_{document_id}.pdf",
-            media_type="application/pdf"
-        )
+        url = credit_service.get_agreement_url(document_id)
+        return {"url": url}
     except Exception as e:
         raise HTTPException(status_code=404, detail=str(e))
 

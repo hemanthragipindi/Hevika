@@ -2,14 +2,17 @@ import uuid
 from datetime import datetime, timezone, timedelta
 import secrets
 import hashlib
+import pyotp
 
 from app.db.unit_of_work import UnitOfWork
-from app.modules.auth.schemas import RegisterRequest, LoginRequest, TokenResponse, UserMeResponse, SendOTPRequest, VerifyOTPRequest, MobileLoginRequest
-from app.modules.auth.model import User, RefreshToken, OTPCode
+from app.modules.auth.schemas import RegisterRequest, LoginRequest, TokenResponse, UserMeResponse, SendOTPRequest, VerifyOTPRequest, MobileLoginRequest, ChangePasswordRequest
+from app.modules.auth.model import User, RefreshToken, OTPCode, EmailOTPCode
+from app.integrations.email.provider import get_email_provider
+from app.integrations.email.templates import get_otp_email_template
 from app.modules.users.model import UserProfile
 from app.core.security import hash_password, verify_password
 from app.core.jwt import create_access_token, decode_access_token
-from app.core.exceptions import AuthorizationException, ConflictException, NotFoundException
+from app.core.exceptions import AuthorizationException, ConflictException, NotFoundException, ServiceUnavailableException
 from app.core.config import settings
 from app.utils.otp import generate_otp
 from sqlalchemy import select
@@ -52,7 +55,7 @@ class AuthService:
                 kyc_status="NONE"
             )
 
-    async def login(self, req: LoginRequest) -> tuple[str, str]:
+    async def login(self, req: LoginRequest, user_agent: str = None, ip_address: str = None) -> dict:
         async with self.uow:
             user = await self.uow.users.get_by_email(req.email)
             if not user or not user.password_hash or not verify_password(req.password, user.password_hash):
@@ -61,10 +64,23 @@ class AuthService:
             if user.status != "ACTIVE":
                 raise AuthorizationException("Account is inactive", status_code=403)
                 
-            access_token, refresh_token = await self._create_tokens_for_user(user.id, user.user_type)
-            return access_token, refresh_token
+            if getattr(user, 'is_2fa_enabled', False):
+                temp_token = create_access_token(user_id=user.id, user_type="2fa_temp")
+                return {"require_2fa": True, "temp_token": temp_token}
 
-    async def _create_tokens_for_user(self, user_id: uuid.UUID, user_type: str) -> tuple[str, str]:
+            access_token, refresh_token = await self._create_tokens_for_user(user.id, user.user_type, user_agent=user_agent, ip_address=ip_address)
+            return {"access_token": access_token, "refresh_token": refresh_token, "require_2fa": False}
+
+    async def change_password(self, user_id: uuid.UUID, req: ChangePasswordRequest) -> None:
+        async with self.uow:
+            user = await self.uow.users.get_by_id_or_404(user_id)
+            if not user.password_hash or not verify_password(req.current_password, user.password_hash):
+                raise AuthorizationException("Invalid current password", status_code=401)
+            
+            user.password_hash = hash_password(req.new_password)
+            await self.uow.session.commit()
+
+    async def _create_tokens_for_user(self, user_id: uuid.UUID, user_type: str, user_agent: str = None, ip_address: str = None) -> tuple[str, str]:
         access_token = create_access_token(user_id=user_id, user_type=user_type)
         
         # Decode it to get the jti
@@ -82,10 +98,49 @@ class AuthService:
             token_hash=token_hash,
             jti=access_jti,
             expires_at=expires_at,
-            created_at=datetime.now(timezone.utc)
+            created_at=datetime.now(timezone.utc),
+            user_agent=user_agent,
+            ip_address=ip_address
         )
         
         return access_token, raw_refresh_token
+
+    async def get_active_sessions(self, user_id: uuid.UUID, current_jti: str) -> list:
+        from app.modules.auth.schemas import SessionResponse
+        async with self.uow:
+            now = datetime.now(timezone.utc)
+            stmt = select(RefreshToken).where(
+                RefreshToken.user_id == user_id,
+                RefreshToken.revoked_at == None,
+                RefreshToken.expires_at > now
+            ).order_by(RefreshToken.created_at.desc())
+            result = await self.uow.session.execute(stmt)
+            tokens = result.scalars().all()
+            sessions = []
+            for t in tokens:
+                sessions.append(SessionResponse(
+                    jti=t.jti,
+                    ip_address=t.ip_address,
+                    user_agent=t.user_agent,
+                    created_at=t.created_at.isoformat(),
+                    is_current=(t.jti == current_jti)
+                ))
+            return sessions
+
+    async def revoke_session(self, user_id: uuid.UUID, jti: str) -> None:
+        from app.core.exceptions import NotFoundException
+        async with self.uow:
+            stmt = select(RefreshToken).where(
+                RefreshToken.user_id == user_id,
+                RefreshToken.jti == jti,
+                RefreshToken.revoked_at == None
+            )
+            result = await self.uow.session.execute(stmt)
+            token = result.scalars().first()
+            if not token:
+                raise NotFoundException("Session not found")
+            token.revoked_at = datetime.now(timezone.utc)
+            await self.uow.session.commit()
 
     async def refresh_token(self, refresh_token: str) -> tuple[str, str]:
         token_hash = hashlib.sha256(refresh_token.encode()).hexdigest()
@@ -163,10 +218,17 @@ class AuthService:
             self.uow.session.add(otp_record)
             await self.uow.session.commit()
             
-        # In a real app, send via SMS here.
-        print(f"Mock SMS to {req.phone}: Your OTP is {otp}", flush=True)
+        # Dispatch SMS
+        from app.integrations.sms.provider import get_sms_provider
+        provider = get_sms_provider()
+        success = await provider.send_otp_sms(req.phone, otp)
+        
+        if not success:
+            # We don't rollback the OTP record (it will just expire safely), but we fail the request 
+            # so the client knows not to wait for an SMS.
+            raise ServiceUnavailableException("Failed to send OTP via SMS provider. Please try again later.")
+            
         return otp
-
     async def verify_otp(self, req: VerifyOTPRequest) -> bool:
         async with self.uow:
             stmt = select(OTPCode).where(
@@ -189,7 +251,7 @@ class AuthService:
             await self.uow.session.commit()
             return True
 
-    async def mobile_login(self, req: MobileLoginRequest) -> tuple[str, str]:
+    async def mobile_login(self, req: MobileLoginRequest) -> dict:
         # First verify OTP
         await self.verify_otp(VerifyOTPRequest(phone=req.phone, otp=req.otp))
         
@@ -205,4 +267,117 @@ class AuthService:
             if user.status != "ACTIVE":
                 raise AuthorizationException("Account is inactive", status_code=403)
                 
-            return await self._create_tokens_for_user(user.id, user.user_type)
+            if getattr(user, 'is_2fa_enabled', False):
+                temp_token = create_access_token(user_id=user.id, user_type="2fa_temp")
+                return {"require_2fa": True, "temp_token": temp_token}
+
+            access_token, refresh_token = await self._create_tokens_for_user(user.id, user.user_type)
+            return {"access_token": access_token, "refresh_token": refresh_token, "require_2fa": False}
+
+    async def setup_2fa(self, user_id: uuid.UUID) -> dict:
+        async with self.uow:
+            user = await self.uow.users.get_by_id_or_404(user_id)
+            if getattr(user, 'is_2fa_enabled', False):
+                raise ConflictException("2FA is already enabled")
+            
+            secret = pyotp.random_base32()
+            user.totp_secret = secret
+            await self.uow.session.commit()
+            
+            totp = pyotp.totp.TOTP(secret)
+            uri = totp.provisioning_uri(name=user.email, issuer_name="FintechApp")
+            return {"secret": secret, "provisioning_uri": uri}
+
+    async def enable_2fa(self, user_id: uuid.UUID, code: str) -> None:
+        async with self.uow:
+            user = await self.uow.users.get_by_id_or_404(user_id)
+            if getattr(user, 'is_2fa_enabled', False):
+                raise ConflictException("2FA is already enabled")
+            if not getattr(user, 'totp_secret', None):
+                raise ConflictException("2FA setup not initiated")
+                
+            totp = pyotp.totp.TOTP(user.totp_secret)
+            if not totp.verify(code):
+                raise AuthorizationException("Invalid authenticator code", status_code=400)
+                
+            user.is_2fa_enabled = True
+            await self.uow.session.commit()
+
+    async def verify_login_2fa(self, temp_token: str, code: str) -> dict:
+        try:
+            payload = decode_access_token(temp_token)
+        except Exception:
+            raise AuthorizationException("Invalid or expired temporary token", status_code=401)
+            
+        if payload.get("user_type") != "2fa_temp":
+            raise AuthorizationException("Invalid token type", status_code=401)
+            
+        user_id_str = payload.get("sub")
+        if not user_id_str:
+            raise AuthorizationException("Invalid token payload", status_code=401)
+            
+        async with self.uow:
+            user = await self.uow.users.get_by_id_or_404(uuid.UUID(user_id_str))
+            
+            if not getattr(user, 'is_2fa_enabled', False) or not getattr(user, 'totp_secret', None):
+                raise ConflictException("2FA is not enabled for this user")
+                
+            totp = pyotp.totp.TOTP(user.totp_secret)
+            if not totp.verify(code):
+                raise AuthorizationException("Invalid authenticator code", status_code=401)
+                
+            access_token, refresh_token = await self._create_tokens_for_user(user.id, user.user_type)
+            return {"access_token": access_token, "refresh_token": refresh_token, "require_2fa": False}
+
+    async def send_email_otp(self, email: str) -> str:
+        """Generate and store an email OTP for registration verification."""
+        async with self.uow:
+            # Check if email is already in use
+            existing_user = await self.uow.users.get_by_email(email)
+            if existing_user:
+                raise ConflictException("Email already registered")
+
+            otp = generate_otp()
+            otp_hash = hash_password(otp)
+            expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
+
+            otp_record = EmailOTPCode(
+                email=email,
+                otp_hash=otp_hash,
+                expires_at=expires_at
+            )
+            self.uow.session.add(otp_record)
+            await self.uow.session.commit()
+
+        # In production, send via email provider (e.g. SendGrid, EmailJS)
+        subject, html_body, text_body = get_otp_email_template(otp)
+        await get_email_provider().send_email(
+            to=email,
+            subject=subject,
+            html_body=html_body,
+            text_body=text_body
+        )
+        return otp
+
+    async def verify_email_otp(self, email: str, otp: str) -> bool:
+        """Verify an email OTP code."""
+        async with self.uow:
+            stmt = select(EmailOTPCode).where(
+                EmailOTPCode.email == email,
+                EmailOTPCode.used_at.is_(None)
+            ).order_by(EmailOTPCode.created_at.desc())
+            result = await self.uow.session.execute(stmt)
+            otp_record = result.scalars().first()
+
+            if not otp_record:
+                raise AuthorizationException("No active OTP found for this email", status_code=400)
+
+            if otp_record.expires_at < datetime.now(timezone.utc):
+                raise AuthorizationException("Email OTP has expired", status_code=400)
+
+            if not verify_password(otp, otp_record.otp_hash):
+                raise AuthorizationException("Invalid OTP", status_code=400)
+
+            otp_record.used_at = datetime.now(timezone.utc)
+            await self.uow.session.commit()
+            return True

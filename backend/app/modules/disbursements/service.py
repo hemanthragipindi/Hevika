@@ -67,7 +67,7 @@ class DisbursementService:
             stmt_bank = select(UserBankAccount).where(
                 UserBankAccount.user_id == app.user_id,
                 UserBankAccount.is_primary == True,
-                UserBankAccount.is_verified == True
+                UserBankAccount.verification_status == "VERIFIED"
             )
             bank_account = await self.uow.session.scalar(stmt_bank)
             if not bank_account:

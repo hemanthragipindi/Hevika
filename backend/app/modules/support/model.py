@@ -37,6 +37,7 @@ class SupportTicket(Base, UUIDModel, TimestampMixin, VersionMixin):
     subject: Mapped[str] = mapped_column(String, nullable=False)
     status: Mapped[str] = mapped_column(String, nullable=False)
     priority: Mapped[str] = mapped_column(String, nullable=False)
+    category: Mapped[str | None] = mapped_column(String, nullable=True, default="GENERAL")
 
     # Relationships
     user: Mapped["User"] = relationship("User", back_populates="support_tickets")

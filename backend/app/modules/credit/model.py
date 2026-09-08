@@ -123,3 +123,18 @@ class Repayment(Base, UUIDModel, TimestampMixin):
 
     account: Mapped[CreditAccount] = relationship("CreditAccount")
     withdrawal: Mapped[CreditWithdrawal] = relationship("CreditWithdrawal")
+
+from sqlalchemy.dialects.postgresql import JSONB
+
+class CreditReport(Base, UUIDModel, TimestampMixin):
+    __tablename__ = "credit_reports"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True)
+    provider: Mapped[str] = mapped_column(String, nullable=False, index=True) # e.g. "FINBOX", "MOCK"
+    bureau_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    raw_response: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+
+    user: Mapped[User] = relationship("User")
+

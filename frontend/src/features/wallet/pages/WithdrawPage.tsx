@@ -138,13 +138,12 @@ export const WithdrawPage: React.FC = () => {
         agreement_accepted: agreedToTerms
       });
       
-      // Invalidate the credit query to update the available balance immediately
-      queryClient.invalidateQueries({ queryKey: ['credit'] });
-      
-      // Mock delay to show success
+      // Delay slightly to allow the backend mock webhook to finish processing
       setTimeout(() => {
+        queryClient.invalidateQueries({ queryKey: ['credit'] });
+        queryClient.invalidateQueries({ queryKey: ['withdrawals'] });
         navigate('/'); // Go back to dashboard on success
-      }, 2000);
+      }, 2500);
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Failed to process withdrawal.');
       setLoading(false);
@@ -162,7 +161,7 @@ export const WithdrawPage: React.FC = () => {
   if (!account || !options) {
     return (
       <div style={{ maxWidth: '600px', margin: '2rem auto', padding: '1rem' }}>
-        <Card style={{ border: '1px solid var(--border)', textAlign: 'center' }}>
+        <Card style={{ textAlign: 'center' }}>
           <CardContent style={{ padding: '3rem' }}>
             <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: 'rgba(239, 68, 68, 0.05)', color: 'var(--error)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.5rem auto' }}>
               <AlertCircle size={32} />
@@ -211,8 +210,8 @@ export const WithdrawPage: React.FC = () => {
             {step === 5 && 'Confirm'}
           </span>
         </div>
-        <div style={{ width: '100%', height: '6px', backgroundColor: 'var(--bg-hover)', borderRadius: '3px', overflow: 'hidden' }}>
-          <div style={{ width: `${progressPercent}%`, height: '100%', backgroundColor: 'var(--primary)', transition: 'width 0.3s ease' }} />
+        <div style={{ width: '100%', height: '8px', borderRadius: '4px', background: 'var(--bg-secondary)', boxShadow: 'var(--shadow-inset)', overflow: 'hidden' }}>
+          <div style={{ width: `${progressPercent}%`, height: '100%', backgroundColor: 'var(--primary)', transition: 'width 0.3s ease', borderRadius: '4px' }} />
         </div>
       </div>
 
@@ -252,17 +251,19 @@ export const WithdrawPage: React.FC = () => {
                       style={{ 
                         padding: '1.25rem', 
                         borderRadius: '12px', 
-                        border: `2px solid ${amount === amt.toString() ? 'var(--primary)' : 'var(--border)'}`, 
-                        background: amount === amt.toString() ? 'rgba(0, 102, 255, 0.02)' : 'var(--bg-primary)', 
+                        background: 'var(--bg-secondary)',
+                        boxShadow: amount === amt.toString() ? 'var(--shadow-inset)' : 'var(--shadow-outset)',
+                        border: 'none',
                         cursor: 'pointer', 
                         display: 'flex', 
                         alignItems: 'center', 
                         justifyContent: 'center',
                         position: 'relative',
-                        transition: 'all 0.2s ease'
+                        transition: 'all 0.2s ease',
+                        color: amount === amt.toString() ? 'var(--primary)' : 'var(--text-primary)'
                       }}
                     >
-                      <span style={{ fontSize: '1.25rem', fontWeight: 600, color: amount === amt.toString() ? 'var(--primary)' : 'var(--text-primary)' }}>
+                      <span style={{ fontSize: '1.25rem', fontWeight: 600 }}>
                         ₹{amt.toLocaleString()}
                       </span>
                       {amount === amt.toString() && (
@@ -316,8 +317,9 @@ export const WithdrawPage: React.FC = () => {
                       style={{ 
                         padding: '1.25rem 1.5rem', 
                         borderRadius: '12px', 
-                        border: `2px solid ${termId === term.id ? 'var(--primary)' : 'var(--border)'}`, 
-                        background: termId === term.id ? 'rgba(0, 102, 255, 0.02)' : 'var(--bg-primary)', 
+                        background: 'var(--bg-secondary)',
+                        boxShadow: termId === term.id ? 'var(--shadow-inset)' : 'var(--shadow-outset)',
+                        border: 'none',
                         cursor: 'pointer', 
                         display: 'flex', 
                         alignItems: 'center', 
@@ -369,7 +371,7 @@ export const WithdrawPage: React.FC = () => {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
               
               {/* Summary Card */}
-              <div style={{ background: 'var(--bg-hover)', padding: '1.5rem', borderRadius: '12px', border: '1px solid var(--border)' }}>
+              <div style={{ background: 'var(--bg-secondary)', padding: '1.5rem', borderRadius: '12px', boxShadow: 'var(--shadow-inset)' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>Principal Amount</span>
@@ -504,8 +506,9 @@ export const WithdrawPage: React.FC = () => {
                       style={{ 
                         padding: '1.25rem 1.5rem', 
                         borderRadius: '12px', 
-                        border: `2px solid ${selectedBankId === bank.id ? 'var(--primary)' : 'var(--border)'}`, 
-                        background: selectedBankId === bank.id ? 'rgba(0, 102, 255, 0.02)' : 'var(--bg-primary)', 
+                        background: 'var(--bg-secondary)',
+                        boxShadow: selectedBankId === bank.id ? 'var(--shadow-inset)' : 'var(--shadow-outset)',
+                        border: 'none',
                         cursor: 'pointer', 
                         display: 'flex', 
                         alignItems: 'center', 
@@ -603,7 +606,7 @@ export const WithdrawPage: React.FC = () => {
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '2rem' }}>
                   
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1rem', background: 'var(--bg-hover)', borderRadius: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1.25rem', background: 'var(--bg-secondary)', borderRadius: '12px', boxShadow: 'var(--shadow-inset)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                       <Landmark size={20} color="var(--text-secondary)" />
                       <div>
@@ -614,7 +617,7 @@ export const WithdrawPage: React.FC = () => {
                     <div style={{ fontWeight: 500 }}>•••• {bankAccounts.find(b => b.id === selectedBankId)?.account_number_masked.slice(-4)}</div>
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1rem', background: 'var(--bg-hover)', borderRadius: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1.25rem', background: 'var(--bg-secondary)', borderRadius: '12px', boxShadow: 'var(--shadow-inset)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                       <CalendarDays size={20} color="var(--text-secondary)" />
                       <div>

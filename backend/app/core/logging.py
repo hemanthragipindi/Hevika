@@ -6,7 +6,9 @@ from app.core.middleware import request_id_var
 # Fields that should be redacted from structured logs
 SENSITIVE_KEYS = {
     "password", "token", "access_token", "refresh_token", 
-    "jwt", "secret", "otp", "ifsc", "account_number", "kyc_document"
+    "jwt", "secret", "otp", "ifsc", "account_number", "kyc_document",
+    "pan", "aadhaar", "firebase_private_key", "payment_credential",
+    "private_key", "credit_card", "upi", "card_number"
 }
 
 def redact_sensitive_data(logger, method_name, event_dict):

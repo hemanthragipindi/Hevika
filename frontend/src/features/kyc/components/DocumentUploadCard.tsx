@@ -11,7 +11,6 @@ interface DocumentUploadCardProps {
   onFileChange: (e: React.ChangeEvent<HTMLInputElement>, docId: string) => void;
   onView?: () => void;
   onRemove?: () => void;
-  onDigilockerVerify?: () => void;
   rejectionReason?: string;
   filename?: string;
 }
@@ -27,7 +26,6 @@ export const DocumentUploadCard: React.FC<DocumentUploadCardProps> = ({
   onFileChange,
   onView,
   onRemove,
-  onDigilockerVerify,
   rejectionReason,
   filename
 }) => {
@@ -63,27 +61,27 @@ export const DocumentUploadCard: React.FC<DocumentUploadCardProps> = ({
           {statusState === 'UPLOADED' && (
             <div style={{ fontSize: '0.9rem', color: 'var(--success)', marginTop: '0.25rem', fontWeight: 500 }}>
               ✓ Uploaded
-              {filename && <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 400, marginTop: '0.25rem' }}>📄 {filename}</div>}
+              {filename && <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 400, marginTop: '0.25rem', wordBreak: 'break-all' }}>📄 {filename}</div>}
             </div>
           )}
           {statusState === 'UNDER_REVIEW' && (
             <div style={{ fontSize: '0.9rem', color: 'var(--warning)', marginTop: '0.25rem', fontWeight: 500 }}>
               ⏳ Under Review
-              {filename && <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 400, marginTop: '0.25rem' }}>📄 {filename}</div>}
+              {filename && <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 400, marginTop: '0.25rem', wordBreak: 'break-all' }}>📄 {filename}</div>}
               <p style={{ color: 'var(--text-secondary)', fontWeight: 400, marginTop: '0.25rem' }}>Your document is being reviewed.</p>
             </div>
           )}
           {statusState === 'VERIFIED' && (
             <div style={{ fontSize: '0.9rem', color: 'var(--success)', marginTop: '0.25rem', fontWeight: 500 }}>
               ✓ Verified
-              {filename && <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 400, marginTop: '0.25rem' }}>📄 {filename}</div>}
+              {filename && <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 400, marginTop: '0.25rem', wordBreak: 'break-all' }}>📄 {filename}</div>}
               <p style={{ color: 'var(--text-secondary)', fontWeight: 400, marginTop: '0.25rem' }}>Your document has been verified.</p>
             </div>
           )}
           {statusState === 'REJECTED' && (
             <div style={{ fontSize: '0.9rem', color: 'var(--error)', marginTop: '0.25rem', fontWeight: 500 }}>
               ✕ Document Rejected
-              {filename && <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 400, marginTop: '0.25rem' }}>📄 {filename}</div>}
+              {filename && <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 400, marginTop: '0.25rem', wordBreak: 'break-all' }}>📄 {filename}</div>}
               <p style={{ color: 'var(--text-secondary)', fontWeight: 400, marginTop: '0.25rem' }}>Reason: {rejectionReason || 'Verification failed. Please ensure the document is clear.'}</p>
             </div>
           )}
@@ -123,29 +121,6 @@ export const DocumentUploadCard: React.FC<DocumentUploadCardProps> = ({
                     )}
                     <input type="file" accept=".jpg,.jpeg,.png,.pdf" style={{ display: 'none' }} onChange={(e) => onFileChange(e, id)} disabled={isUploading} />
                   </label>
-                  
-                  {/* DigiLocker Placeholder */}
-                  {id !== 'INCOME_PROOF' && (
-                    <button 
-                      type="button"
-                      disabled
-                      className="btn"
-                      style={{ 
-                        width: '100%', 
-                        padding: '0.75rem', 
-                        backgroundColor: 'var(--bg-secondary)',
-                        color: 'var(--text-tertiary)',
-                        border: '1px solid transparent',
-                        cursor: 'not-allowed',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '0.5rem'
-                      }}
-                    >
-                      🔐 Fetch from DigiLocker · Coming Soon
-                    </button>
-                  )}
                 </div>
               </div>
             )}
@@ -172,24 +147,6 @@ export const DocumentUploadCard: React.FC<DocumentUploadCardProps> = ({
                 {isUploading ? 'Uploading...' : 'Modify'}
                 <input type="file" accept=".jpg,.jpeg,.png,.pdf" style={{ display: 'none' }} onChange={(e) => onFileChange(e, id)} disabled={isUploading} />
               </label>
-            )}
-
-            {/* DigiLocker Button (Active) */}
-            {['UPLOADED', 'UNDER_REVIEW', 'REJECTED'].includes(statusState) && id !== 'INCOME_PROOF' && onDigilockerVerify && (
-              <button 
-                type="button"
-                onClick={onDigilockerVerify}
-                className="btn btn-secondary"
-                style={{ 
-                  padding: '0.4rem 0.75rem', 
-                  fontSize: '0.85rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.4rem'
-                }}
-              >
-                🔐 Verify with DigiLocker
-              </button>
             )}
 
             {/* Remove Button */}

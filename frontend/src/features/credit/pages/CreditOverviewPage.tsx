@@ -4,7 +4,7 @@ import { useBorrowerJourney } from '../../../hooks/api/useBorrowerJourney';
 import { useAuthStore } from '../../../store/authStore';
 import { Card, CardContent } from '../../../components/ui/Card';
 import { Progress } from '../../../components/ui/Progress';
-import { Lock, Ban, CreditCard, ArrowDownCircle, List } from 'lucide-react';
+import { Lock, Ban, CreditCard, ArrowDownCircle, List, RotateCcw } from 'lucide-react';
 
 export const CreditOverviewPage: React.FC = () => {
   const { user } = useAuthStore();
@@ -112,7 +112,7 @@ export const CreditOverviewPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid-responsive" style={{ gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+          <div className="grid-responsive" style={{ gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem' }}>
             <button 
               className="btn btn-outline" 
               style={{ padding: '1rem', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.5rem' }} 
@@ -121,12 +121,19 @@ export const CreditOverviewPage: React.FC = () => {
               <List size={18} /> View Activity
             </button>
             <button 
+              className="btn btn-outline"
+              style={{ padding: '1rem', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.5rem' }}
+              onClick={() => navigate('/credit/repayments')}
+            >
+              <RotateCcw size={18} /> Repayments
+            </button>
+            <button 
               className="btn btn-primary" 
               disabled={available <= 0}
               style={{ padding: '1rem', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.5rem' }} 
               onClick={() => navigate('/wallet/withdraw')}
             >
-              <ArrowDownCircle size={18} /> {available > 0 ? 'Withdraw Money' : 'Limit Reached'}
+              <ArrowDownCircle size={18} /> {available > 0 ? 'Withdraw' : 'Limit Reached'}
             </button>
           </div>
           

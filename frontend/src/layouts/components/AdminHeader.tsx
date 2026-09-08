@@ -47,7 +47,7 @@ export const AdminHeader = ({ onMenuClick }: AdminHeaderProps) => {
 
       <div className="header-right" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
         
-        <div className="mobile-notification-bell">
+        <div className="header-notification-bell">
           <NotificationBell />
         </div>
 

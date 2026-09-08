@@ -11,6 +11,9 @@ class Settings(BaseSettings):
     # JWT Settings
     ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(15, description="Access token expiration in minutes")
     REFRESH_TOKEN_EXPIRE_DAYS: int = Field(7, description="Refresh token expiration in days")
+
+    # Security Settings
+    BANK_ACCOUNT_HASH_KEY: str = Field("default_hash_key_for_dev_only", description="HMAC key for hashing bank accounts")
     
     # Feature Flags
     ENABLE_TEST_PAYMENT_FLOWS: bool = Field(False, description="Enable test payment webhooks and mock flows")
@@ -38,6 +41,20 @@ class Settings(BaseSettings):
     TRUST_PROXY_HEADERS: bool = Field(False, description="Trust X-Forwarded-For headers")
     SENTRY_DSN: str | None = Field(None, description="Sentry DSN for error tracking")
     SLACK_WEBHOOK_URL: str | None = Field(None, description="Slack Webhook URL for financial safety alerts")
+    
+    # Resend Email Settings
+    RESEND_API_KEY: str | None = Field(None, description="Resend API Key for sending emails")
+    RESEND_TEST_EMAIL: str | None = Field(None, description="Test email address for development")
+    
+    # SMS Settings (MSG91)
+    MSG91_AUTH_KEY: str | None = Field(None, description="MSG91 Authentication Key")
+    MSG91_OTP_TEMPLATE_ID: str | None = Field(None, description="MSG91 Template ID for OTPs")
+    
+    # Credit Bureau Settings
+    CREDIT_PROVIDER: str = Field("mock", description="Credit Bureau provider (mock or finbox)")
+    CREDIT_REPORT_CACHE_TTL_DAYS: int = Field(30, description="Number of days to cache a credit report")
+    FINBOX_API_KEY: str | None = Field(None, description="FinBox API Key")
+    FINBOX_BASE_URL: str | None = Field(None, description="FinBox Base URL")
     
     # Configure Pydantic to load from .env file
     # We resolve the path assuming .env is in the backend/ directory

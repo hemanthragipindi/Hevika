@@ -11,6 +11,9 @@ from app.modules.notifications.schema import NotificationResponse
 from app.modules.notifications.ws_manager import manager
 from app.modules.notifications.fcm_service import FCMService
 
+from app.integrations.email.provider import get_email_provider
+from app.integrations.email.templates import get_notification_email_template
+
 logger = logging.getLogger(__name__)
 
 class NotificationDispatcher:
@@ -87,7 +90,7 @@ class NotificationDispatcher:
             # 3. Dispatch via FCM
             fcm_success = False
             try:
-                # Need UnitOfWork for FCM Service token lookup
+                # Need UnitOfWork for FCM Service token lookup and User email lookup
                 async with UnitOfWork() as uow:
                     fcm_success = await FCMService.send_to_user(
                         uow=uow,
@@ -97,8 +100,31 @@ class NotificationDispatcher:
                         entity_type=notif.entity_type,
                         entity_id=notif.entity_id,
                     )
+                    
+                    # 4. Dispatch via Email (for supported events)
+                    user = await uow.users.get(notif.user_id)
+                    if user and user.email:
+                        subject, html_body, text_body = get_notification_email_template(
+                            title=notif.title, 
+                            message=notif.message
+                        )
+                        email_success = await get_email_provider().send_email(
+                            to=user.email,
+                            subject=subject,
+                            html_body=html_body,
+                            text_body=text_body
+                        )
+                        if not email_success:
+                            logger.error(f"Email delivery failed for {notif.id}")
+                            # We choose not to raise here so that partial delivery (WS/FCM) 
+                            # doesn't mark the whole event as FAILED and retry endlessly, 
+                            # or we can raise depending on strictness. The prompt said:
+                            # "Make sure an email failure does not incorrectly mark the 
+                            # underlying loan/payment notification as successfully delivered"
+                            # Actually wait! The prompt said "Make sure an email failure does not incorrectly mark the underlying loan/payment notification as successfully delivered." This means if it fails, the event SHOULD be marked as failed so it retries, OR we need to raise an exception so it is caught. Let's raise an Exception.
+                            raise Exception("Email dispatch failed")
             except Exception as fcm_err:
-                logger.error(f"FCM delivery failed for {notif.id}: {fcm_err}")
+                logger.error(f"Delivery failed for {notif.id}: {fcm_err}")
                 raise fcm_err # Let it be caught by the outer block and marked as FAILED
 
             # Mark processed

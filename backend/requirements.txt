@@ -17,3 +17,5 @@ python-multipart
 structlog
 prometheus-client
 sentry-sdk
+resend
+httpx

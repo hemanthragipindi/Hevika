@@ -73,10 +73,11 @@ async def test_razorpayx_withdrawal_and_webhooks(webhook_secret):
             )
             db.add(credit)
 
+            from app.core.security import encrypt_bank_account
             bank = UserBankAccount(
                 user_id=profile.user_id,
                 account_holder_name="Test Borrower",
-                account_number_encrypted="1234567890",
+                account_number_encrypted=encrypt_bank_account("1234567890"),
                 ifsc_code="HDFC0001234",
                 bank_name="HDFC Bank",
                 is_verified=True,
@@ -102,10 +103,27 @@ async def test_razorpayx_withdrawal_and_webhooks(webhook_secret):
         assert resp.json()["available_credit"] == "50000.00"
 
         # Request withdrawal (mock provider will set it to PROCESSING)
+        term_id = uuid.uuid4()
+        # Mock assigning a term to the credit account so withdrawal validation passes
+        async with AsyncSessionLocal() as db:
+            from app.modules.credit.model import CreditTerm, CreditAccountTerm
+            term = CreditTerm(id=term_id, interest_rate=Decimal("12.0"), tenure_months=12, status="ACTIVE")
+            db.add(term)
+            await db.flush()
+            acc_term = CreditAccountTerm(credit_account_id=credit.id, term_id=term_id)
+            db.add(acc_term)
+            await db.commit()
+
         resp = await client.post("/api/v1/credit/withdraw", json={
             "amount": 5000,
-            "bank_account_id": str(bank_account_id)
+            "bank_account_id": str(bank_account_id),
+            "term_id": str(term_id),
+            "agreement_document_id": str(uuid.uuid4()),
+            "agreement_version": 1,
+            "agreement_accepted": True
         }, headers=headers)
+        if resp.status_code != 200:
+            print("WITHDRAWAL ERROR:", resp.json())
         assert resp.status_code == 200
         withdrawal_data = resp.json()
         assert withdrawal_data["status"] == "PROCESSING"
@@ -121,6 +139,12 @@ async def test_razorpayx_withdrawal_and_webhooks(webhook_secret):
         assert resp.json()["outstanding_exposure"] == "0.00"
         assert resp.json()["available_credit"] == "50000.00"
 
+        from app.modules.credit.model import CreditWithdrawal
+        async with AsyncSessionLocal() as db:
+            result = await db.execute(select(CreditWithdrawal).where(CreditWithdrawal.id == uuid.UUID(withdrawal_id)))
+            withdrawal_record = result.scalars().first()
+            provider_payout_id = withdrawal_record.reference_id
+
         # 4. Successful Webhook (payout.processed)
         processed_payload = {
             "entity": "event",
@@ -128,7 +152,8 @@ async def test_razorpayx_withdrawal_and_webhooks(webhook_secret):
             "payload": {
                 "payout": {
                     "entity": {
-                        "id": withdrawal_id # The webhook handler expects reference_id here if provider passes it
+                        "id": provider_payout_id,
+                        "reference_id": str(withdrawal_id)
                     }
                 }
             }
@@ -174,7 +199,8 @@ async def test_razorpayx_withdrawal_and_webhooks(webhook_secret):
             "payload": {
                 "payout": {
                     "entity": {
-                        "id": withdrawal_id
+                        "id": provider_payout_id,
+                        "reference_id": str(withdrawal_id)
                     }
                 }
             }
@@ -200,10 +226,19 @@ async def test_razorpayx_withdrawal_and_webhooks(webhook_secret):
         # Request another withdrawal
         resp = await client.post("/api/v1/credit/withdraw", json={
             "amount": 2000,
-            "bank_account_id": str(bank_account_id)
+            "bank_account_id": str(bank_account_id),
+            "term_id": str(term_id),
+            "agreement_document_id": str(uuid.uuid4()),
+            "agreement_version": 1,
+            "agreement_accepted": True
         }, headers=headers)
         assert resp.status_code == 200
         w2_id = resp.json()["id"]
+
+        async with AsyncSessionLocal() as db:
+            result = await db.execute(select(CreditWithdrawal).where(CreditWithdrawal.id == uuid.UUID(w2_id)))
+            w2_record = result.scalars().first()
+            provider_payout_id_2 = w2_record.reference_id
 
         failed_payload = {
             "entity": "event",
@@ -211,7 +246,8 @@ async def test_razorpayx_withdrawal_and_webhooks(webhook_secret):
             "payload": {
                 "payout": {
                     "entity": {
-                        "id": w2_id
+                        "id": provider_payout_id_2,
+                        "reference_id": str(w2_id)
                     }
                 }
             }
@@ -281,10 +317,11 @@ async def test_concurrent_withdrawals():
             )
             db.add(credit)
 
+            from app.core.security import encrypt_bank_account
             bank = UserBankAccount(
                 user_id=profile.user_id,
                 account_holder_name="Test Borrower",
-                account_number_encrypted="1234567890",
+                account_number_encrypted=encrypt_bank_account("1234567890"),
                 ifsc_code="HDFC0001234",
                 bank_name="HDFC Bank",
                 is_verified=True,
@@ -295,15 +332,34 @@ async def test_concurrent_withdrawals():
             await db.refresh(bank)
             bank_account_id = bank.id
 
+        # Mock assigning a term to the credit account so withdrawal validation passes
+        term_id = uuid.uuid4()
+        async with AsyncSessionLocal() as db:
+            from app.modules.credit.model import CreditTerm, CreditAccountTerm
+            term = CreditTerm(id=term_id, interest_rate=Decimal("12.0"), tenure_months=12, status="ACTIVE")
+            db.add(term)
+            await db.flush()
+            acc_term = CreditAccountTerm(credit_account_id=credit.id, term_id=term_id)
+            db.add(acc_term)
+            await db.commit()
+
         # Fire two 5000 requests concurrently
         req1 = client.post("/api/v1/credit/withdraw", json={
             "amount": 5000,
-            "bank_account_id": str(bank_account_id)
+            "bank_account_id": str(bank_account_id),
+            "term_id": str(term_id),
+            "agreement_document_id": str(uuid.uuid4()),
+            "agreement_version": 1,
+            "agreement_accepted": True
         }, headers=headers)
         
         req2 = client.post("/api/v1/credit/withdraw", json={
             "amount": 5000,
-            "bank_account_id": str(bank_account_id)
+            "bank_account_id": str(bank_account_id),
+            "term_id": str(term_id),
+            "agreement_document_id": str(uuid.uuid4()),
+            "agreement_version": 1,
+            "agreement_accepted": True
         }, headers=headers)
 
         results = await asyncio.gather(req1, req2, return_exceptions=True)

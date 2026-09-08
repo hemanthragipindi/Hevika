@@ -83,7 +83,7 @@ class UserEmploymentResponse(UserEmploymentCreate):
 class UserBankAccountCreate(BaseModel):
     account_holder_name: str = Field(..., min_length=1)
     account_number: str = Field(..., min_length=5, description="Plaintext account number to be encrypted")
-    ifsc_code: str = Field(..., min_length=1)
+    ifsc_code: str = Field(..., pattern=r"^[A-Z]{4}0[A-Z0-9]{6}$", description="11-character Indian IFSC code")
     bank_name: str = Field(..., min_length=1)
 
 class UserBankAccountResponse(BaseModel):
@@ -94,6 +94,7 @@ class UserBankAccountResponse(BaseModel):
     ifsc_code: str
     bank_name: str
     is_verified: bool
+    verification_status: str
     created_at: datetime
     updated_at: datetime
 

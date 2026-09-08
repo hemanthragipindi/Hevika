@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { creditApi } from '../../../services/creditApi';
 import { Card, CardContent } from '../../../components/ui/Card';
 import { Badge } from '../../../components/ui/Badge';
+import { Modal } from '../../../components/ui/Modal';
 import { ArrowDownRight, ArrowUpRight, Clock, Filter, ArrowLeft } from 'lucide-react';
 
 interface UnifiedTransaction {
@@ -21,6 +22,7 @@ export const TransactionsPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<'ALL' | 'WITHDRAWALS' | 'REPAYMENTS'>('ALL');
+  const [selectedTx, setSelectedTx] = useState<UnifiedTransaction | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -164,12 +166,14 @@ export const TransactionsPage: React.FC = () => {
             filteredTransactions.map((tx, idx) => (
               <div 
                 key={tx.id} 
+                onClick={() => setSelectedTx(tx)}
                 style={{ 
                   display: 'flex', 
                   justifyContent: 'space-between', 
                   alignItems: 'center', 
                   padding: '1.25rem 1.5rem',
-                  borderBottom: idx < filteredTransactions.length - 1 ? '1px solid var(--border)' : 'none'
+                  borderBottom: idx < filteredTransactions.length - 1 ? '1px solid var(--border)' : 'none',
+                  cursor: 'pointer'
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
@@ -219,6 +223,70 @@ export const TransactionsPage: React.FC = () => {
           )}
         </CardContent>
       </Card>
+
+      {/* Transaction Details Modal */}
+      <Modal isOpen={!!selectedTx} onClose={() => setSelectedTx(null)} title="Transaction Details">
+        {selectedTx && (
+          <div className="stack-v" style={{ gap: '1.5rem', padding: '1rem 0' }}>
+            <div style={{ textAlign: 'center', padding: '1.5rem', background: 'var(--bg-secondary)', borderRadius: 'var(--radius-lg)' }}>
+              <div style={{ 
+                width: '64px', height: '64px', borderRadius: '50%', margin: '0 auto 1rem auto',
+                background: selectedTx.isDebit ? 'rgba(34, 197, 94, 0.1)' : 'rgba(0, 102, 255, 0.1)', 
+                color: selectedTx.isDebit ? 'var(--success)' : 'var(--primary)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center' 
+              }}>
+                {selectedTx.isDebit ? <ArrowDownRight size={32} /> : <ArrowUpRight size={32} />}
+              </div>
+              <h2 style={{ margin: '0 0 0.5rem 0', fontSize: '1.5rem', color: 'var(--text-primary)' }}>
+                {selectedTx.isDebit ? '+' : '-'}₹{selectedTx.amount.toLocaleString()}
+              </h2>
+              <div style={{ color: 'var(--text-secondary)' }}>{selectedTx.title}</div>
+            </div>
+
+            <div className="stack-v" style={{ gap: '1rem', background: 'var(--bg-secondary)', padding: '1.5rem', borderRadius: 'var(--radius-lg)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Status</span>
+                <span style={{ fontWeight: 500, color: 'var(--text-primary)' }}>
+                  {selectedTx.status === 'PROCESSED' || selectedTx.status === 'COMPLETED' ? (
+                    <Badge variant="success">Completed</Badge>
+                  ) : selectedTx.status === 'FAILED' ? (
+                    <Badge variant="error">Failed</Badge>
+                  ) : (
+                    <Badge variant="warning">Processing</Badge>
+                  )}
+                </span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Date & Time</span>
+                <span style={{ fontWeight: 500, color: 'var(--text-primary)' }}>
+                  {selectedTx.date.toLocaleString(undefined, { 
+                    year: 'numeric', month: 'short', day: 'numeric', 
+                    hour: '2-digit', minute: '2-digit', second: '2-digit' 
+                  })}
+                </span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Transaction ID</span>
+                <span style={{ fontWeight: 500, color: 'var(--text-primary)', fontFamily: 'monospace', fontSize: '0.9rem' }}>
+                  {selectedTx.id}
+                </span>
+              </div>
+              {selectedTx.reference && (
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ color: 'var(--text-secondary)' }}>Reference</span>
+                  <span style={{ fontWeight: 500, color: 'var(--text-primary)', fontFamily: 'monospace', fontSize: '0.9rem' }}>
+                    {selectedTx.reference}
+                  </span>
+                </div>
+              )}
+            </div>
+            
+            <button className="btn btn-secondary btn-full-width" onClick={() => setSelectedTx(null)}>
+              Close
+            </button>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 };

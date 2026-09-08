@@ -20,23 +20,24 @@ export const Button: React.FC<ButtonProps> = ({
     switch (variant) {
       case 'primary':
         return {
-          background: 'var(--primary)',
-          color: 'white',
-          border: '1px solid transparent',
-          boxShadow: '0 2px 4px rgba(0, 102, 255, 0.2)',
+          background: 'var(--bg-secondary)',
+          color: 'var(--primary)',
+          border: 'none',
+          boxShadow: 'var(--shadow-outset)',
         };
       case 'outline':
         return {
-          background: 'var(--bg-card)',
+          background: 'var(--bg-secondary)',
           color: 'var(--text-primary)',
-          border: '1px solid var(--border)',
-          boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)',
+          border: 'none',
+          boxShadow: 'var(--shadow-outset)',
         };
       case 'ghost':
         return {
           background: 'transparent',
           color: 'var(--text-secondary)',
-          border: '1px solid transparent',
+          border: 'none',
+          boxShadow: 'none',
         };
     }
   };

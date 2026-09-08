@@ -43,7 +43,9 @@ export const Header = ({ onMenuClick }: HeaderProps) => {
     return name.charAt(0).toUpperCase();
   };
 
-  const displayName = user?.email?.split('@')[0] || 'User';
+  const displayName = user?.first_name 
+    ? `${user.first_name} ${user.last_name || ''}`.trim() 
+    : (user?.email?.split('@')[0] || 'User');
   const isBorrower = user?.user_type === 'BORROWER';
 
   const renderCreditContent = () => {
@@ -152,7 +154,7 @@ export const Header = ({ onMenuClick }: HeaderProps) => {
         
         {renderCreditContent()}
 
-        <div className="mobile-notification-bell">
+        <div className="header-notification-bell">
           <NotificationBell />
         </div>
 

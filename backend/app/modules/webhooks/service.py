@@ -154,6 +154,10 @@ class WebhookEventService:
                     await self._handle_credit_payment_captured(ev, processing_uow)
                 elif ev.event_type == "payment.failed":
                     pass # Log or update if necessary
+                elif ev.event_type == "fund_account.validation.completed":
+                    await self._handle_bank_validation_completed(ev, processing_uow)
+                elif ev.event_type == "fund_account.validation.failed":
+                    await self._handle_bank_validation_failed(ev, processing_uow)
 
                 ev.status = "PROCESSED"
                 ev.processed_at = datetime.utcnow()

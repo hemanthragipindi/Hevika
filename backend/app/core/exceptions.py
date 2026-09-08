@@ -44,3 +44,8 @@ class IdempotencyConflictException(ConflictException):
     """Exception raised when an idempotency key is reused with a different payload."""
     def __init__(self, message: str = "Idempotency key mismatch", detail: Any = None):
         super().__init__(message=message, detail=detail)
+
+class ServiceUnavailableException(DomainException):
+    """Exception raised when an external service or integration is unavailable."""
+    def __init__(self, message: str = "Service unavailable", detail: Any = None):
+        super().__init__(message=message, status_code=503, detail=detail)

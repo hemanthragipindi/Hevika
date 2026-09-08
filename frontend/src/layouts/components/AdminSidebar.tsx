@@ -1,5 +1,4 @@
 import { NavLink } from 'react-router-dom';
-import { NotificationBell } from '../../components/notifications/NotificationBell';
 
 interface AdminSidebarProps {
   isOpen: boolean;
@@ -20,9 +19,6 @@ export const AdminSidebar = ({ isOpen, setIsOpen }: AdminSidebarProps) => {
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <img src="/fevicon1.png" alt="Logo" style={{ height: '32px', width: '32px', borderRadius: '8px' }} />
             <span style={{ fontSize: '1.25rem', fontWeight: 700 }}>Hevika Admin</span>
-          </div>
-          <div className="desktop-notification-bell">
-            <NotificationBell />
           </div>
         </div>
         

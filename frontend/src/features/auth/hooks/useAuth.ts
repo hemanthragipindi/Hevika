@@ -32,12 +32,32 @@ export const useAuth = () => {
     setError(null);
     try {
       const tokenResponse = await authService.login(data);
-      store.setToken(tokenResponse.access_token);
+      if (tokenResponse.require_2fa) {
+        return { success: true, require_2fa: true, temp_token: tokenResponse.temp_token };
+      }
+      store.setToken(tokenResponse.access_token as string);
       const user = await authService.getMe();
-      store.login(tokenResponse.access_token, user);
-      return true;
+      store.login(tokenResponse.access_token as string, user);
+      return { success: true };
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Invalid email or password');
+      return { success: false };
+    } finally {
+      setIsSubmitLoading(false);
+    }
+  };
+
+  const login2FA = async (temp_token: string, code: string) => {
+    setIsSubmitLoading(true);
+    setError(null);
+    try {
+      const tokenResponse = await authService.login2FA({ temp_token, code });
+      store.setToken(tokenResponse.access_token as string);
+      const user = await authService.getMe();
+      store.login(tokenResponse.access_token as string, user);
+      return true;
+    } catch (err: any) {
+      setError(err.response?.data?.detail || 'Invalid authenticator code');
       return false;
     } finally {
       setIsSubmitLoading(false);
@@ -91,13 +111,16 @@ export const useAuth = () => {
     setError(null);
     try {
       const tokenResponse = await authService.loginMobile({ phone, otp });
-      store.setToken(tokenResponse.access_token);
+      if (tokenResponse.require_2fa) {
+        return { success: true, require_2fa: true, temp_token: tokenResponse.temp_token };
+      }
+      store.setToken(tokenResponse.access_token as string);
       const user = await authService.getMe();
-      store.login(tokenResponse.access_token, user);
-      return true;
+      store.login(tokenResponse.access_token as string, user);
+      return { success: true };
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Mobile login failed');
-      return false;
+      return { success: false };
     } finally {
       setIsSubmitLoading(false);
     }
@@ -120,6 +143,7 @@ export const useAuth = () => {
     setError,
     initAuth,
     login,
+    login2FA,
     register,
     sendOtp,
     verifyOtp,

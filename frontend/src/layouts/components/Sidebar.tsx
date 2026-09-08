@@ -1,6 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { NotificationBell } from '../../components/notifications/NotificationBell';
-import { Home, CreditCard, ArrowDownCircle, List, User } from 'lucide-react';
+import { Home, CreditCard, ArrowDownCircle, List, User, MessageCircle } from 'lucide-react';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -21,9 +20,6 @@ export const Sidebar = ({ isOpen, setIsOpen }: SidebarProps) => {
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <img src="/fevicon1.png" alt="Logo" style={{ height: '32px', width: '32px', borderRadius: '8px' }} />
             <span style={{ fontSize: '1.25rem', fontWeight: 700 }}>Hevika</span>
-          </div>
-          <div className="desktop-notification-bell">
-            <NotificationBell />
           </div>
         </div>
         
@@ -63,6 +59,13 @@ export const Sidebar = ({ isOpen, setIsOpen }: SidebarProps) => {
             onClick={closeSidebar}
           >
             <User size={18} /> Profile
+          </NavLink>
+          <NavLink 
+            to="/support" 
+            className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
+            onClick={closeSidebar}
+          >
+            <MessageCircle size={18} /> Contact Us
           </NavLink>
         </nav>
       </aside>

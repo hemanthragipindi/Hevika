@@ -8,7 +8,7 @@ from app.db.unit_of_work import UnitOfWork
 from app.modules.credit.service import CreditService
 from app.modules.loan_servicing.repayment_service import RepaymentService
 from app.modules.credit.model import CreditAccount, CreditLedgerEntry
-from app.modules.users.model import User
+from app.modules.auth.model import User
 
 pytestmark = pytest.mark.asyncio
 

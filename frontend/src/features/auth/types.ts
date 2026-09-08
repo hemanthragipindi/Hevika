@@ -5,10 +5,14 @@ export interface User {
   roles: string[];
   permissions: string[];
   kyc_status: string;
+  first_name?: string;
+  last_name?: string;
 }
 
 export interface AuthTokens {
-  access_token: string;
+  access_token?: string;
+  require_2fa?: boolean;
+  temp_token?: string;
 }
 
 export interface UserMeResponse extends User {}
@@ -40,4 +44,9 @@ export interface VerifyOTPRequest {
 export interface MobileLoginRequest {
   phone: string;
   otp: string;
+}
+
+export interface Setup2FAResponse {
+  secret: string;
+  provisioning_uri: string;
 }

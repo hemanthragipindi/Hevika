@@ -31,7 +31,7 @@ class CreditService:
 
     async def withdraw(self, user_id: uuid.UUID, amount: Decimal, bank_account_id: uuid.UUID, term_id: uuid.UUID, agreement_document_id: uuid.UUID, agreement_version: int, agreement_accepted: bool, ip_address: str = None) -> 'CreditWithdrawal':
         from app.core.exceptions import ValidationException
-        from app.modules.credit.model import CreditWithdrawal
+        from app.modules.credit.model import CreditWithdrawal, CreditTerm, CreditAccountTerm
         from sqlalchemy import func
         
         async with self.uow as uow:
@@ -100,7 +100,8 @@ class CreditService:
             # Fetch bank account to get details
             stmt_bank = select(UserBankAccount).where(
                 UserBankAccount.id == bank_account_id,
-                UserBankAccount.user_id == user_id
+                UserBankAccount.user_id == user_id,
+                UserBankAccount.verification_status == "VERIFIED"
             )
             res_bank = await uow.session.execute(stmt_bank)
             bank = res_bank.scalars().first()
@@ -111,14 +112,18 @@ class CreditService:
             res_prof = await uow.session.execute(stmt_prof)
             prof = res_prof.scalars().first()
 
+            from app.core.security import decrypt_bank_account
+            decrypted_account_number = decrypt_bank_account(bank.account_number_encrypted)
+
             # Store info we need for the provider call outside the transaction
             provider_kwargs = {
                 "amount": amount,
                 "bank_account_id": str(bank_account_id),
                 "reference_id": str(withdrawal.id),
                 "user_name": bank.account_holder_name or f"{prof.first_name} {prof.last_name}",
-                "account_number": bank.account_number_encrypted,
-                "ifsc": bank.ifsc_code
+                "account_number": decrypted_account_number,
+                "ifsc": bank.ifsc_code,
+                "razorpay_fund_account_id": bank.razorpay_fund_account_id
             }
 
             withdrawal_id = withdrawal.id
@@ -163,6 +168,17 @@ class CreditService:
                     withdrawal.reference_id = new_ref
                 if failure_reason:
                     withdrawal.failure_reason = failure_reason
+
+                # Save fund account ID to bank account if generated
+                returned_fund_account_id = payout_res.get("fund_account_id") if 'payout_res' in locals() else None
+                if returned_fund_account_id and returned_fund_account_id != provider_kwargs.get("razorpay_fund_account_id"):
+                    from app.modules.users.model import UserBankAccount
+                    stmt_bank_upd = select(UserBankAccount).where(UserBankAccount.id == bank_account_id).with_for_update()
+                    res_bank_upd = await uow.session.execute(stmt_bank_upd)
+                    bank_acc_to_upd = res_bank_upd.scalars().first()
+                    if bank_acc_to_upd:
+                        bank_acc_to_upd.razorpay_fund_account_id = returned_fund_account_id
+
                 await uow.commit()
                 await uow.session.refresh(withdrawal)
             return withdrawal
@@ -428,14 +444,18 @@ class CreditService:
             **preview
         }
 
-    def get_agreement_path(self, document_id: uuid.UUID) -> str:
-        import os
-        from app.modules.documents.generator import STORAGE_DIR
-        file_path = os.path.join(STORAGE_DIR, f"agreement_{document_id}.pdf")
-        if not os.path.exists(file_path):
-            from app.core.exceptions import NotFoundException
-            raise NotFoundException("Agreement document not found.")
-        return file_path
+    def get_agreement_url(self, document_id: uuid.UUID) -> str:
+        from app.core.s3 import s3_service
+        try:
+            # We assume the document exists if they pass authorization in the router.
+            # s3_service.generate_presigned_get_url does not check if object exists,
+            # but generating the URL is safe. If it doesn't exist, S3 will return 404 when accessed.
+            storage_key = f"agreements/{document_id}.pdf"
+            url = s3_service.generate_presigned_get_url(storage_key=storage_key, expires_in=3600)
+            return url
+        except Exception as e:
+            from app.core.exceptions import ValidationException
+            raise ValidationException(f"Failed to generate agreement URL: {str(e)}")
 
     async def get_repayments(self, user_id: uuid.UUID) -> list['Repayment']:
         from app.modules.credit.model import Repayment
@@ -453,15 +473,7 @@ class CreditService:
 
     async def create_repayment_order(self, repayment_id: uuid.UUID, user_id: uuid.UUID) -> dict:
         from app.core.exceptions import ValidationException
-        import httpx
-        import base64
-        from app.core.config import settings
-
-        key_id = settings.RAZORPAY_KEY_ID
-        key_secret = settings.RAZORPAY_KEY_SECRET
-
-        if not key_id or not key_secret:
-            raise ValidationException("Razorpay credentials are not configured")
+        from app.modules.payments.provider import get_payment_provider
 
         repayment = await self.get_repayment(repayment_id, user_id)
         if not repayment:
@@ -473,33 +485,18 @@ class CreditService:
         if repayment.remaining_amount <= 0:
             raise ValidationException("No remaining amount to pay.")
 
-        auth_str = base64.b64encode(f"{key_id}:{key_secret}".encode()).decode()
-        headers = {
-            "Authorization": f"Basic {auth_str}",
-            "Content-Type": "application/json"
+        provider = get_payment_provider()
+        
+        # We pass notes containing the repayment_id so it returns in the webhook
+        notes = {
+            "repayment_id": str(repayment.id)
         }
-
-        async with httpx.AsyncClient(base_url="https://api.razorpay.com/v1") as client:
-            order_payload = {
-                "amount": int(repayment.remaining_amount * 100), # Amount in paise
-                "currency": "INR",
-                "receipt": str(repayment.id),
-                "notes": {
-                    "repayment_id": str(repayment.id)
-                }
-            }
-            try:
-                order_res = await client.post("/orders", json=order_payload, headers=headers)
-                order_res.raise_for_status()
-                order_data = order_res.json()
-
-                return {
-                    "order_id": order_data["id"],
-                    "amount": repayment.remaining_amount,
-                    "currency": "INR"
-                }
-            except Exception as e:
-                raise ValidationException(f"Failed to create order: {str(e)}")
+        
+        return await provider.create_order(
+            amount=repayment.remaining_amount,
+            receipt_id=str(repayment.id),
+            notes=notes
+        )
 
     async def verify_repayment(self, repayment_id: uuid.UUID, user_id: uuid.UUID):
         # Verification is mainly handled by webhooks, but this allows frontend to fetch the current status.
@@ -589,4 +586,114 @@ class CreditService:
                 await uow.rollback()
                 return # Concurrent transaction beat us and inserted the ledger entry
 
+from datetime import datetime, timedelta, timezone
+from app.core.config import settings
+from app.modules.credit.model import CreditReport
+from app.modules.users.model import UserConsent
+from app.modules.kyc.model import KycRecord
+from app.modules.credit.provider import get_credit_provider, CreditBureauResult
 
+class CreditBureauService:
+    def __init__(self, uow: UnitOfWork):
+        self.uow = uow
+
+    async def record_consent(self, user_id: uuid.UUID, consent_text: str, consent_version: str, ip_address: str = None) -> UserConsent:
+        async with self.uow as uow:
+            consent = UserConsent(
+                user_id=user_id,
+                consent_type="CREDIT_BUREAU",
+                consent_text=consent_text,
+                consent_version=consent_version,
+                ip_address=ip_address
+            )
+            uow.session.add(consent)
+            await uow.commit()
+            await uow.session.refresh(consent)
+            return consent
+
+    async def get_or_fetch_credit_report(self, user_id: uuid.UUID) -> CreditBureauResult:
+        provider = get_credit_provider()
+        provider_code = provider.provider_code
+        
+        async with self.uow as uow:
+            # 1. Check for valid consent
+            stmt = select(UserConsent).where(
+                UserConsent.user_id == user_id,
+                UserConsent.consent_type == "CREDIT_BUREAU",
+                UserConsent.revoked_at.is_(None)
+            ).order_by(UserConsent.created_at.desc())
+            
+            result = await uow.session.execute(stmt)
+            latest_consent = result.scalars().first()
+            
+            if not latest_consent:
+                return CreditBureauResult(
+                    result_code="NO_CONSENT",
+                    raw_data={"error": "User consent not found"}
+                )
+                
+            # 2. Check cache (user + provider + expiry)
+            now = datetime.now(timezone.utc)
+            stmt = select(CreditReport).where(
+                CreditReport.user_id == user_id,
+                CreditReport.provider == provider_code,
+                CreditReport.expires_at > now
+            ).order_by(CreditReport.created_at.desc())
+            
+            result = await uow.session.execute(stmt)
+            cached_report = result.scalars().first()
+            
+            if cached_report:
+                return CreditBureauResult(
+                    result_code="SUCCESS",
+                    bureau_score=cached_report.bureau_score,
+                    raw_data=cached_report.raw_response or {}
+                )
+                
+            # 3. Fetch PAN and Mobile
+            stmt = select(KycRecord).where(
+                KycRecord.user_id == user_id,
+                KycRecord.kyc_type == "PAN",
+                KycRecord.status.in_(["VERIFIED", "MOCK_VERIFIED"])
+            )
+            result = await uow.session.execute(stmt)
+            kyc_record = result.scalars().first()
+            
+            pan = None
+            if kyc_record and kyc_record.extracted_data:
+                pan = kyc_record.extracted_data.get("document_number")
+                
+            if not pan:
+                return CreditBureauResult(
+                    result_code="PAN_MISSING",
+                    raw_data={"error": "Valid PAN not found for user"}
+                )
+                
+            from app.modules.auth.model import User
+            stmt = select(User).where(User.id == user_id)
+            result = await uow.session.execute(stmt)
+            user = result.scalars().first()
+            mobile = user.phone_number if user else "UNKNOWN"
+            
+            # 4. Fetch from provider
+            bureau_result = await provider.fetch_credit_profile(
+                user_id=user_id,
+                pan=pan,
+                mobile=mobile,
+                consent_version=latest_consent.consent_version
+            )
+            
+            # 5. Persist if successful
+            if bureau_result.result_code == "SUCCESS":
+                ttl_days = settings.CREDIT_REPORT_CACHE_TTL_DAYS
+                report = CreditReport(
+                    user_id=user_id,
+                    provider=provider_code,
+                    bureau_score=bureau_result.bureau_score,
+                    raw_response=bureau_result.raw_data,
+                    expires_at=now + timedelta(days=ttl_days)
+                )
+                uow.session.add(report)
+                await uow.commit()
+                
+            return bureau_result

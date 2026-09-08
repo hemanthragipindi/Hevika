@@ -7,68 +7,130 @@ import { registerSchema, RegisterFormData, sendOtpSchema, verifyOtpSchema } from
 import { InputField } from '../../../components/ui/InputField';
 import { Button } from '../../../components/ui/Button';
 import { Toast } from '../../../components/ui/Toast';
+import { api } from '../../../services/api';
+
+// Steps:
+// 1 → Enter phone → send SMS OTP
+// 2 → Verify phone OTP
+// 3 → Enter name / email / password
+// 4 → Verify email OTP
+// 5 → Done (redirect)
+
+const STEPS = [
+  { label: 'Phone Number' },
+  { label: 'Verify Phone' },
+  { label: 'Your Details' },
+  { label: 'Verify Email' },
+];
 
 const RegisterPage = () => {
   const { register: registerUser, sendOtp, verifyOtp, error, setError, isSubmitLoading } = useAuth();
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
   const [showToast, setShowToast] = useState(false);
-  
+
   const [step, setStep] = useState(1);
   const [phone, setPhone] = useState('');
-  const [countryCode, setCountryCode] = useState('+1');
-  const [otp, setOtp] = useState('');
-  const [generatedOtp, setGeneratedOtp] = useState<string | null>(null);
+  const [countryCode, setCountryCode] = useState('+91');
+  const [phoneOtp, setPhoneOtp] = useState('');
+  const [generatedPhoneOtp, setGeneratedPhoneOtp] = useState<string | null>(null);
 
-  const { register, handleSubmit, formState: { errors } } = useForm<RegisterFormData>({
+  // Email OTP state
+  const [emailOtp, setEmailOtp] = useState('');
+  const [generatedEmailOtp, setGeneratedEmailOtp] = useState<string | null>(null);
+  const [emailOtpLoading, setEmailOtpLoading] = useState(false);
+  const [emailOtpError, setEmailOtpError] = useState<string | null>(null);
+
+  // Form data captured at step 3, used at step 4 submission
+  const [capturedFormData, setCapturedFormData] = useState<RegisterFormData | null>(null);
+
+  const { register, handleSubmit, getValues, formState: { errors } } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
   });
 
-  const handleSendOtp = async () => {
+  // Step 1: Send phone OTP
+  const handleSendPhoneOtp = async () => {
     const fullPhone = `${countryCode}${phone}`;
     const result = sendOtpSchema.safeParse({ phone: fullPhone });
     if (!result.success) {
       setError(result.error.errors[0].message);
       return;
     }
-    
     const response = await sendOtp(fullPhone, 'REGISTER');
     if (response) {
-      if (typeof response === 'string') {
-        setGeneratedOtp(response);
-      }
+      if (typeof response === 'string') setGeneratedPhoneOtp(response);
       setStep(2);
     }
   };
 
-  const handleVerifyOtp = async () => {
+  // Step 2: Verify phone OTP
+  const handleVerifyPhoneOtp = async () => {
     const fullPhone = `${countryCode}${phone}`;
-    const result = verifyOtpSchema.safeParse({ otp });
+    const result = verifyOtpSchema.safeParse({ otp: phoneOtp });
     if (!result.success) {
       setError(result.error.errors[0].message);
       return;
     }
+    const success = await verifyOtp(fullPhone, phoneOtp);
+    if (success) setStep(3);
+  };
 
-    const success = await verifyOtp(fullPhone, otp);
-    if (success) {
-      setStep(3);
+  // Step 3: On form submit → send email OTP
+  const onDetailsSubmit = async (data: RegisterFormData) => {
+    setCapturedFormData(data);
+    setEmailOtpError(null);
+    setEmailOtpLoading(true);
+    try {
+      const resp = await api.post('/auth/send-email-otp', { email: data.email });
+      if (resp.data?.otp) setGeneratedEmailOtp(resp.data.otp); // dev mode
+      setStep(4);
+    } catch (err: any) {
+      setEmailOtpError(err?.response?.data?.detail || 'Failed to send email OTP. Please try again.');
+    } finally {
+      setEmailOtpLoading(false);
     }
   };
 
-  const onSubmit = async (data: RegisterFormData) => {
-    const fullPhone = `${countryCode}${phone}`;
-    // The data object might not have the formatted phone if it wasn't connected, we overwrite it.
-    const success = await registerUser({
-      first_name: data.first_name,
-      last_name: data.last_name,
-      email: data.email,
-      phone: fullPhone,
-      password: data.password,
-    });
-    
-    if (success) {
-      setShowToast(true);
-      setTimeout(() => navigate('/login'), 2500);
+  // Step 4: Verify email OTP → complete registration
+  const handleVerifyEmailOtp = async () => {
+    if (!capturedFormData) return;
+    setEmailOtpError(null);
+    setEmailOtpLoading(true);
+    try {
+      // Verify email OTP
+      await api.post('/auth/verify-email-otp', { email: capturedFormData.email, otp: emailOtp });
+      // Now register
+      const fullPhone = `${countryCode}${phone}`;
+      const success = await registerUser({
+        first_name: capturedFormData.first_name,
+        last_name: capturedFormData.last_name,
+        email: capturedFormData.email,
+        phone: fullPhone,
+        password: capturedFormData.password,
+      });
+      if (success) {
+        setShowToast(true);
+        setTimeout(() => navigate('/login'), 2500);
+      }
+    } catch (err: any) {
+      setEmailOtpError(err?.response?.data?.detail || 'Invalid OTP. Please try again.');
+    } finally {
+      setEmailOtpLoading(false);
+    }
+  };
+
+  const handleResendEmailOtp = async () => {
+    if (!capturedFormData) return;
+    setEmailOtpError(null);
+    setEmailOtpLoading(true);
+    try {
+      const resp = await api.post('/auth/send-email-otp', { email: capturedFormData.email });
+      if (resp.data?.otp) setGeneratedEmailOtp(resp.data.otp);
+      setEmailOtp('');
+    } catch (err: any) {
+      setEmailOtpError(err?.response?.data?.detail || 'Failed to resend OTP.');
+    } finally {
+      setEmailOtpLoading(false);
     }
   };
 
@@ -81,113 +143,135 @@ const RegisterPage = () => {
           onClose={() => setShowToast(false)}
         />
       )}
-      
+
       <div className="auth-panel-left">
         <div style={{ position: 'relative', zIndex: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', marginBottom: '3rem' }}>
-            <div style={{ width: 40, height: 40, borderRadius: 8, background: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginRight: '1rem', fontWeight: 'bold', fontSize: '1.5rem' }}>
-              F
+            <div style={{ width: 40, height: 40, borderRadius: 8, background: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginRight: '1rem', fontWeight: 'bold', fontSize: '1.5rem', color: '#fff' }}>
+              H
             </div>
-            <h1 style={{ fontSize: '1.5rem', fontWeight: 700 }}>FintechPlatform</h1>
+            <h1 style={{ fontSize: '1.5rem', fontWeight: 700 }}>Hevika</h1>
           </div>
           <h2 style={{ fontSize: '3rem', fontWeight: 700, lineHeight: 1.1, marginBottom: '1.5rem' }}>
             Start your journey <br/>with us today.
           </h2>
           <p style={{ fontSize: '1.125rem', color: 'var(--text-secondary)', maxWidth: '400px' }}>
-            Join thousands of businesses who trust us to power their financial future.
+            Join thousands who trust Hevika to power their financial future.
           </p>
         </div>
       </div>
 
       <div className="auth-panel-right">
-        <div className="auth-card" style={{ border: '1px solid var(--border)', maxWidth: '540px' }}>
+        <div className="auth-card" style={{ border: 'none', boxShadow: 'var(--shadow-outset)', background: 'var(--bg-secondary)', maxWidth: '540px' }}>
           <div className="auth-header">
             <h1 className="auth-title">Create an account</h1>
-            <p className="auth-subtitle">
-              {step === 1 ? 'Step 1: Enter your mobile number' : 
-               step === 2 ? 'Step 2: Verify your mobile number' : 
-               'Step 3: Tell us about yourself'}
-            </p>
           </div>
 
-          {error && (
+          {/* Step Progress */}
+          <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '1.5rem' }}>
+            {STEPS.map((s, i) => (
+              <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'center' }}>
+                <div style={{
+                  height: '4px', width: '100%', borderRadius: '2px',
+                  background: step > i + 1 ? 'var(--primary)' : step === i + 1 ? 'var(--primary)' : 'var(--bg-hover)',
+                  opacity: step > i + 1 ? 0.5 : 1,
+                  transition: 'all 0.3s'
+                }} />
+                <span style={{ fontSize: '0.65rem', color: step === i + 1 ? 'var(--primary)' : 'var(--text-secondary)', fontWeight: step === i + 1 ? 600 : 400 }}>
+                  {s.label}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          {/* Error */}
+          {(error || emailOtpError) && (
             <div style={{ background: 'rgba(239, 68, 68, 0.1)', border: '1px solid var(--error)', color: 'var(--error)', padding: '0.75rem', borderRadius: 'var(--radius-md)', marginBottom: '1.5rem', fontSize: '0.875rem' }}>
-              {error}
+              {error || emailOtpError}
             </div>
           )}
 
+          {/* Step 1: Phone */}
           {step === 1 && (
             <div>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: '1.25rem' }}>Enter your mobile number to get started.</p>
               <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
                 <div style={{ width: '100px' }}>
-                  <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 500, marginBottom: '0.5rem' }}>Code</label>
-                  <select 
-                    value={countryCode} 
+                  <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 500, marginBottom: '0.5rem', color: 'var(--text-secondary)' }}>Code</label>
+                  <select
+                    value={countryCode}
                     onChange={(e) => setCountryCode(e.target.value)}
-                    style={{ width: '100%', padding: '0.75rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border)', background: 'var(--bg-card)', color: 'var(--text)' }}
+                    style={{ width: '100%', padding: '0.75rem', borderRadius: 'var(--radius-md)', border: 'none', background: 'var(--bg-secondary)', color: 'var(--text-primary)', boxShadow: 'var(--shadow-inset)' }}
                   >
-                    <option value="+1">+1 (US)</option>
-                    <option value="+44">+44 (UK)</option>
-                    <option value="+91">+91 (IN)</option>
-                    <option value="+61">+61 (AU)</option>
+                    <option value="+91">+91 🇮🇳</option>
+                    <option value="+1">+1 🇺🇸</option>
+                    <option value="+44">+44 🇬🇧</option>
+                    <option value="+61">+61 🇦🇺</option>
                   </select>
                 </div>
                 <div style={{ flex: 1 }}>
                   <InputField
                     label="Mobile Number"
                     type="tel"
-                    placeholder="1234567890"
+                    placeholder="9876543210"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                   />
                 </div>
               </div>
-              <Button fullWidth onClick={handleSendOtp} isLoading={isSubmitLoading} disabled={phone.length !== 10}>
-                Send Verification Code
+              <Button fullWidth onClick={handleSendPhoneOtp} isLoading={isSubmitLoading} disabled={phone.length !== 10}>
+                Send Verification Code →
               </Button>
             </div>
           )}
 
+          {/* Step 2: Verify Phone OTP */}
           {step === 2 && (
             <div>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: '1.25rem' }}>
+                We sent a 6-digit code to <strong>{countryCode}{phone}</strong>. Enter it below.
+              </p>
               <InputField
-                label={`Enter 6-digit OTP sent to ${countryCode}${phone}`}
+                label="Phone OTP"
                 type="text"
                 placeholder="123456"
-                value={otp}
-                onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                value={phoneOtp}
+                onChange={(e) => setPhoneOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
               />
-              {generatedOtp && (
-                <div style={{ marginTop: '-0.5rem', marginBottom: '1rem', fontSize: '0.875rem', color: 'var(--primary)', fontWeight: 500 }}>
-                  (Testing / Dev Mode) Your OTP is: {generatedOtp}
+              {generatedPhoneOtp && (
+                <div style={{ marginTop: '-0.5rem', marginBottom: '1rem', fontSize: '0.875rem', color: 'var(--primary)', fontWeight: 500, background: 'rgba(59,130,246,0.08)', padding: '0.5rem 0.75rem', borderRadius: '6px' }}>
+                  🔧 Dev Mode OTP: <strong>{generatedPhoneOtp}</strong>
                 </div>
               )}
               <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem' }}>
-                <Button variant="outline" fullWidth onClick={() => { setStep(1); setOtp(''); }}>
-                  Change Number
+                <Button variant="outline" fullWidth onClick={() => { setStep(1); setPhoneOtp(''); }}>
+                  ← Change Number
                 </Button>
-                <Button fullWidth onClick={handleVerifyOtp} isLoading={isSubmitLoading} disabled={otp.length !== 6}>
-                  Verify OTP
+                <Button fullWidth onClick={handleVerifyPhoneOtp} isLoading={isSubmitLoading} disabled={phoneOtp.length !== 6}>
+                  Verify →
                 </Button>
               </div>
             </div>
           )}
 
+          {/* Step 3: Details form */}
           {step === 3 && (
-            <form onSubmit={handleSubmit(onSubmit)}>
-              {/* Hidden field for phone so react-hook-form doesn't complain, or just pass fullPhone to onSubmit directly */}
+            <form onSubmit={handleSubmit(onDetailsSubmit)}>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: '1.25rem' }}>
+                Almost there! Fill in your details — we'll verify your email next.
+              </p>
               <input type="hidden" value={`${countryCode}${phone}`} {...register('phone')} />
-              
+
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                 <InputField
                   label="First Name"
-                  placeholder="John"
+                  placeholder="Hemanth"
                   {...register('first_name')}
                   error={errors.first_name?.message}
                 />
                 <InputField
                   label="Last Name"
-                  placeholder="Doe"
+                  placeholder="Reddy"
                   {...register('last_name')}
                   error={errors.last_name?.message}
                 />
@@ -196,7 +280,7 @@ const RegisterPage = () => {
               <InputField
                 label="Email Address"
                 type="email"
-                placeholder="name@example.com"
+                placeholder="you@example.com"
                 {...register('email')}
                 error={errors.email?.message}
               />
@@ -222,19 +306,61 @@ const RegisterPage = () => {
                 error={errors.confirm_password?.message}
               />
 
-              <div style={{ marginBottom: '2rem', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
+              <div style={{ marginBottom: '1.5rem', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
                 By creating an account, you agree to our <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>.
               </div>
 
-              <Button type="submit" fullWidth isLoading={isSubmitLoading}>
-                Complete Registration
+              <Button type="submit" fullWidth isLoading={emailOtpLoading}>
+                Send Email OTP →
               </Button>
             </form>
           )}
 
+          {/* Step 4: Verify Email OTP */}
+          {step === 4 && capturedFormData && (
+            <div>
+              <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
+                <div style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>📧</div>
+                <p style={{ fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 4px' }}>
+                  Check your inbox
+                </p>
+                <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', margin: 0 }}>
+                  We sent a 6-digit code to <strong>{capturedFormData.email}</strong>
+                </p>
+              </div>
+
+              <InputField
+                label="Email OTP"
+                type="text"
+                placeholder="123456"
+                value={emailOtp}
+                onChange={(e) => setEmailOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              />
+
+              {generatedEmailOtp && (
+                <div style={{ marginTop: '-0.5rem', marginBottom: '1rem', fontSize: '0.875rem', color: 'var(--primary)', fontWeight: 500, background: 'rgba(59,130,246,0.08)', padding: '0.5rem 0.75rem', borderRadius: '6px' }}>
+                  🔧 Dev Mode OTP: <strong>{generatedEmailOtp}</strong>
+                </div>
+              )}
+
+              <Button fullWidth onClick={handleVerifyEmailOtp} isLoading={emailOtpLoading} disabled={emailOtp.length !== 6} style={{ marginTop: '0.75rem' }}>
+                Verify & Complete Registration ✓
+              </Button>
+
+              <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
+                <Button variant="outline" fullWidth onClick={() => setStep(3)} disabled={emailOtpLoading}>
+                  ← Edit Details
+                </Button>
+                <Button variant="outline" fullWidth onClick={handleResendEmailOtp} isLoading={emailOtpLoading}>
+                  Resend OTP
+                </Button>
+              </div>
+            </div>
+          )}
+
           <p style={{ textAlign: 'center', marginTop: '2rem', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
             Already have an account?{' '}
-            <Link to="/login" style={{ fontWeight: 600, color: 'white' }}>
+            <Link to="/login" style={{ fontWeight: 600, color: 'var(--primary)' }}>
               Sign in instead
             </Link>
           </p>

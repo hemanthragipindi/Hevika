@@ -172,7 +172,7 @@ class AdminKycService:
                 records = result_docs.scalars().all()
 
                 # Basic rule: enforce all mandatory documents are present and verified.
-                mandatory_docs = {"PAN", "AADHAAR", "ADDRESS_PROOF"}
+                mandatory_docs = {"PAN", "AADHAAR", "SELFIE"}
                 uploaded_doc_types = set()
 
                 if len(records) == 0:

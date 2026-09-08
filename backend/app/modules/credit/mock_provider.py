@@ -1,43 +1,56 @@
 from decimal import Decimal
 import uuid
-from typing import Dict, Any
+import asyncio
 
 from app.modules.credit.provider import CreditProvider, CreditBureauResult
-from app.modules.credit.model import MockBureauFixture
-from app.db.unit_of_work import UnitOfWork
-from sqlalchemy import select
 
 class MockCreditBureau(CreditProvider):
-    def __init__(self, uow: UnitOfWork):
-        self.uow = uow
+    @property
+    def provider_code(self) -> str:
+        return "MOCK"
 
-    async def fetch_credit_profile(self, user_id: uuid.UUID, user_data: Dict[str, Any]) -> CreditBureauResult:
+    async def fetch_credit_profile(self, user_id: uuid.UUID, pan: str, mobile: str, consent_version: str) -> CreditBureauResult:
         """
-        Fetches the explicitly set mock fixture for this user.
-        If no fixture exists, returns a default 'NO_HISTORY' profile.
+        Deterministic synthetic logic for development purposes based on PAN.
+        This does not represent actual bureau calculations.
         """
-        async with self.uow:
-            stmt = select(MockBureauFixture).where(MockBureauFixture.user_id == user_id)
-            result = await self.uow.session.execute(stmt)
-            fixture = result.scalar_one_or_none()
-
-            if fixture:
-                return CreditBureauResult(
-                    bureau_score=fixture.bureau_score,
-                    bureau_status=fixture.bureau_status,
-                    existing_monthly_emi=fixture.existing_monthly_emi,
-                    total_outstanding_debt=fixture.total_outstanding_debt,
-                    raw_data={
-                        "monthly_income": float(fixture.monthly_income),
-                        "provider": "MOCK"
-                    }
-                )
-            
-            # Default fallback if developer didn't set a fixture
+        # Simulate network delay
+        await asyncio.sleep(0.5)
+        
+        # Test hook to force errors or missing data based on PAN value
+        if pan.startswith("FAIL"):
             return CreditBureauResult(
+                result_code="PROVIDER_ERROR",
                 bureau_score=None,
-                bureau_status="NO_HISTORY",
-                existing_monthly_emi=Decimal('0'),
-                total_outstanding_debt=Decimal('0'),
-                raw_data={"provider": "MOCK", "note": "No fixture found"}
+                raw_data={"provider": "MOCK", "error": "Simulated provider failure"}
             )
+            
+        if pan.startswith("NOINFO"):
+            return CreditBureauResult(
+                result_code="REPORT_UNAVAILABLE",
+                bureau_score=None,
+                raw_data={"provider": "MOCK", "note": "Simulated report unavailable"}
+            )
+
+        # Synthetic scoring based on first character
+        score = 700
+        first_char = pan[0].upper() if pan else "Z"
+        
+        if first_char == "A":
+            score = 750
+        elif first_char == "B":
+            score = 680
+        elif first_char == "C":
+            score = 620
+            
+        return CreditBureauResult(
+            result_code="SUCCESS",
+            bureau_score=score,
+            existing_monthly_emi=Decimal('5000'),
+            total_outstanding_debt=Decimal('100000'),
+            raw_data={
+                "provider": "MOCK",
+                "note": "Synthetic deterministic score",
+                "synthetic_pan": pan
+            }
+        )

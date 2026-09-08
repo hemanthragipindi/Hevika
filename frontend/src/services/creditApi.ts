@@ -95,6 +95,11 @@ export const creditApi = {
   },
 
   getAgreementUrl: (documentId: string): string => {
-    return `http://localhost:8000/api/v1/credit/agreements/${documentId}`;
+    const baseUrl = import.meta.env.VITE_API_URL || '/api/v1';
+    // If the base URL doesn't include the origin (e.g. just '/api/v1'), prepend the current origin
+    const isAbsolute = baseUrl.startsWith('http://') || baseUrl.startsWith('https://');
+    const origin = isAbsolute ? '' : window.location.origin;
+    
+    return `${origin}${baseUrl}/credit/agreements/${documentId}`;
   }
 };

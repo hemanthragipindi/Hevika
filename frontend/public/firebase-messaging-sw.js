@@ -41,17 +41,18 @@ self.addEventListener('push', function(event) {
     const payload = event.data.json();
     console.log('[SW] Push received:', payload);
     
-    // Minimalist payload contains notification_id, type, entity_type, entity_id
-    const type = payload.data?.type || 'Notification';
+    // FCM sends standard notification payloads in payload.notification
+    const title = payload.notification?.title || 'Hevika';
+    const body = payload.notification?.body || (payload.data?.type ? `You have a new update: ${payload.data.type}` : 'You have a new notification');
     
     const options = {
-      body: `You have a new update: ${type}`,
+      body: body,
       icon: '/fevicon1.png',
       data: payload.data
     };
     
     event.waitUntil(
-      self.registration.showNotification('Hevika', options)
+      self.registration.showNotification(title, options)
     );
   } else {
     console.log('[SW] Push received without data');

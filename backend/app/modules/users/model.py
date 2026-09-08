@@ -60,7 +60,40 @@ class UserBankAccount(Base, UUIDModel, TimestampMixin, VersionMixin):
     account_number_encrypted: Mapped[str] = mapped_column(Text, nullable=False)
     ifsc_code: Mapped[str] = mapped_column(String, nullable=False)
     bank_name: Mapped[str] = mapped_column(String, nullable=False)
-    is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    is_primary: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     
+    verification_status: Mapped[str] = mapped_column(String, default="PENDING", nullable=False)
+    verification_provider_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    verified_account_holder_name: Mapped[str | None] = mapped_column(String, nullable=True)
+    account_hash: Mapped[str | None] = mapped_column(String, nullable=True)
+    
+    is_primary: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    razorpay_fund_account_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    # Relationships
     user: Mapped[User] = relationship("User", back_populates="bank_accounts")
+
+    @property
+    def is_verified(self) -> bool:
+        return self.verification_status == "VERIFIED"
+
+    @is_verified.setter
+    def is_verified(self, value: bool) -> None:
+        pass # Compatibility for existing assignments
+
+    @classmethod
+    def is_verified_expr(cls):
+        return cls.verification_status == "VERIFIED"
+
+class UserConsent(Base, UUIDModel, TimestampMixin):
+    __tablename__ = "user_consents"
+    
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True)
+    consent_type: Mapped[str] = mapped_column(String, nullable=False, index=True) # e.g. "CREDIT_BUREAU"
+    consent_text: Mapped[str] = mapped_column(String, nullable=False)
+    consent_version: Mapped[str] = mapped_column(String, nullable=False)
+    ip_address: Mapped[str | None] = mapped_column(String, nullable=True)
+    
+    # Optional explicitly revoked timestamp
+    revoked_at: Mapped[datetime.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    user: Mapped["User"] = relationship("User")
+

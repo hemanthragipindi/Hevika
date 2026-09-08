@@ -20,24 +20,22 @@ export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(
               width: '100%',
               padding: '0.75rem 1rem',
               paddingRight: icon ? '2.5rem' : '1rem',
-              background: 'var(--bg-card)',
-              border: `1px solid ${error ? 'var(--error)' : 'var(--border)'}`,
+              background: 'var(--bg-secondary)',
+              border: 'none',
               borderRadius: 'var(--radius-md)',
               color: 'var(--text-primary)',
               outline: 'none',
-              transition: 'border-color var(--transition-fast), box-shadow var(--transition-fast)',
-              boxShadow: '0 1px 2px rgba(0, 0, 0, 0.02)'
+              transition: 'box-shadow var(--transition-fast)',
+              boxShadow: error ? 'var(--shadow-inset), 0 0 0 1px var(--error)' : 'var(--shadow-inset)'
             }}
             onFocus={(e) => {
               if (!error) {
-                e.target.style.borderColor = 'var(--primary)';
-                e.target.style.boxShadow = '0 0 0 3px rgba(0, 102, 255, 0.1)';
+                e.target.style.boxShadow = 'var(--shadow-inset), 0 0 0 2px var(--primary)';
               }
             }}
             onBlur={(e) => {
               if (!error) {
-                e.target.style.borderColor = 'var(--border)';
-                e.target.style.boxShadow = '0 1px 2px rgba(0, 0, 0, 0.02)';
+                e.target.style.boxShadow = 'var(--shadow-inset)';
               }
             }}
             {...props}

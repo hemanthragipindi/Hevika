@@ -1,5 +1,4 @@
 import { NavLink } from 'react-router-dom';
-import { NotificationBell } from '../../../components/notifications/NotificationBell';
 import '../styles/dashboard.css';
 
 interface DashboardSidebarProps {
@@ -22,7 +21,6 @@ export const DashboardSidebar = ({ isOpen, setIsOpen }: DashboardSidebarProps) =
             <img src="/fevicon1.png" alt="Logo" style={{ height: '32px', width: '32px', borderRadius: '8px' }} />
             <span style={{ fontSize: '1.25rem', fontWeight: 700 }}>FinDash</span>
           </div>
-          <NotificationBell />
         </div>
         
         <nav className="sidebar-nav">

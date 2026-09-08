@@ -1,24 +1,24 @@
 @import './components.css';
 
 :root {
-  /* Minimalistic Fintech Palette */
-  --color-bg-primary: 210 40% 98%;     /* #F8FAFC */
-  --color-bg-secondary: 0 0% 100%;     /* #FFFFFF */
-  --color-bg-card: 0 0% 100%;          /* #FFFFFF */
-  --color-bg-hover: 210 40% 96%;       /* #F1F5F9 */
+  /* Neumorphic Palette */
+  --color-bg-primary: 218 27% 90%;     /* #E0E5EC */
+  --color-bg-secondary: 218 27% 90%;   /* #E0E5EC */
+  --color-bg-card: 218 27% 90%;        /* #E0E5EC */
+  --color-bg-hover: 218 27% 86%;       /* #D1D9E6 */
   
-  --color-accent-blue: 222 47% 11%;    /* #0F172A Primary action */
+  --color-accent-blue: 222 47% 11%;    /* #0F172A */
   --color-accent-blue-hover: 217 33% 17%; /* #1E293B */
   
-  --color-text-primary: 222 47% 11%;   /* #0F172A */
-  --color-text-secondary: 215 16% 47%; /* #64748B */
+  --color-text-primary: 222 24% 23%;   /* #2D3748 */
+  --color-text-secondary: 216 15% 52%; /* #718096 */
   
   --color-error: 0 84% 60%;            /* #DC2626 */
   --color-success: 142 76% 36%;        /* #16A34A */
   --color-warning: 38 92% 50%;         /* #D97706 */
   
-  --color-border: 214 32% 91%;         /* #E2E8F0 */
-  --color-input: 214 32% 91%;          /* #E2E8F0 */
+  --color-border: transparent;
+  --color-input: 218 27% 90%;          /* #E0E5EC */
   
   /* Variables */
   --bg-primary: hsl(var(--color-bg-primary));
@@ -27,13 +27,17 @@
   --bg-hover: hsl(var(--color-bg-hover));
   --text-primary: hsl(var(--color-text-primary));
   --text-secondary: hsl(var(--color-text-secondary));
-  --border: hsl(var(--color-border));
+  --border: transparent;
   
   --primary: hsl(var(--color-accent-blue));
   --primary-hover: hsl(var(--color-accent-blue-hover));
   --error: hsl(var(--color-error));
   --success: hsl(var(--color-success));
   --warning: hsl(var(--color-warning));
+
+  /* Neumorphic Shadows - Increased Contrast for Visibility */
+  --shadow-outset: 10px 10px 20px rgba(163, 177, 198, 0.9), -10px -10px 20px rgba(255, 255, 255, 1);
+  --shadow-inset: inset 8px 8px 16px 0 rgba(163, 177, 198, 0.9), inset -8px -8px 16px 0 rgba(255, 255, 255, 1);
 
   /* Spacing */
   --space-1: 0.25rem;
@@ -136,4 +140,15 @@ a:hover {
 
 .form-group {
   margin-bottom: var(--space-4);
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
 }

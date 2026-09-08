@@ -25,7 +25,7 @@ export const CardContent: React.FC<HTMLAttributes<HTMLDivElement>> = ({ classNam
 );
 
 export const CardFooter: React.FC<HTMLAttributes<HTMLDivElement>> = ({ className = '', children, ...props }) => (
-  <div className={`card-footer ${className}`} style={{ marginTop: 'var(--space-4)', paddingTop: 'var(--space-3)', borderTop: '1px solid var(--border)' }} {...props}>
+  <div className={`card-footer ${className}`} style={{ marginTop: 'var(--space-4)', paddingTop: 'var(--space-3)' }} {...props}>
     {children}
   </div>
 );

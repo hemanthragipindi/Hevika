@@ -1,4 +1,3 @@
-import os
 import uuid
 from datetime import datetime
 from decimal import Decimal
@@ -6,8 +5,8 @@ from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 from reportlab.lib.units import inch
 
-# Store locally in backend/storage/agreements
-STORAGE_DIR = os.path.join(os.getcwd(), "storage", "agreements")
+import io
+from app.core.s3 import s3_service
 
 class DocumentGenerator:
     @staticmethod
@@ -23,20 +22,17 @@ class DocumentGenerator:
         bank_account_last4: str
     ) -> dict:
         """
-        Generates a formal PDF agreement for a withdrawal and saves it to storage.
+        Generates a formal PDF agreement for a withdrawal and saves it to S3.
         Returns the generated document metadata.
         """
-        if not os.path.exists(STORAGE_DIR):
-            os.makedirs(STORAGE_DIR, exist_ok=True)
-            
         document_id = str(uuid.uuid4())
-        filename = f"agreement_{document_id}.pdf"
-        file_path = os.path.join(STORAGE_DIR, filename)
+        storage_key = f"agreements/{document_id}.pdf"
         
         generated_at = datetime.now()
         version = 1 # E.g., version 1 of our standard agreement
         
-        c = canvas.Canvas(file_path, pagesize=A4)
+        buffer = io.BytesIO()
+        c = canvas.Canvas(buffer, pagesize=A4)
         width, height = A4
         
         # Header
@@ -92,10 +88,14 @@ class DocumentGenerator:
             y_pos -= 0.2 * inch
             
         c.save()
+        buffer.seek(0)
+        
+        # Upload to S3
+        s3_service.upload_fileobj(buffer, storage_key, "application/pdf")
         
         return {
             "document_id": document_id,
             "version": version,
             "generated_at": generated_at,
-            "file_path": file_path
+            "storage_key": storage_key
         }

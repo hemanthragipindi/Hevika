@@ -104,17 +104,60 @@ class UserService:
             return accounts
 
     async def add_bank_account(self, user_id: uuid.UUID, data: UserBankAccountCreate) -> UserBankAccount:
+        from app.core.security import encrypt_bank_account, hash_bank_account
+        from app.core.exceptions import ValidationException
+        from app.modules.banking.provider import get_bank_verification_provider
+        from sqlalchemy import select
+
         async with self.uow:
+            account_hash = hash_bank_account(data.account_number, data.ifsc_code)
+            
+            # Check for duplicates
+            stmt = select(UserBankAccount).where(
+                UserBankAccount.user_id == user_id, 
+                UserBankAccount.account_hash == account_hash
+            )
+            existing = await self.uow.session.scalar(stmt)
+            if existing:
+                raise ValidationException("This bank account has already been added.")
+
             encrypted_acc = encrypt_bank_account(data.account_number)
             account = UserBankAccount(
                 user_id=user_id,
                 account_holder_name=data.account_holder_name,
                 account_number_encrypted=encrypted_acc,
-                ifsc_code=data.ifsc_code,
+                ifsc_code=data.ifsc_code.strip().upper(),
                 bank_name=data.bank_name,
-                is_verified=True
+                account_hash=account_hash,
+                verification_status="PENDING"
             )
             self.uow.user_bank_accounts.add(account)
+            await self.uow.session.flush()
+
+            # Execute provider verification
+            provider = get_bank_verification_provider()
+            try:
+                result = await provider.verify_bank_account(
+                    account_holder_name=data.account_holder_name,
+                    account_number=data.account_number,
+                    ifsc=data.ifsc_code
+                )
+                
+                account.verification_status = result.status
+                account.verification_provider_id = result.provider_id
+                
+                if result.status == "VERIFIED":
+                    account.razorpay_fund_account_id = result.razorpay_fund_account_id
+                    account.verified_account_holder_name = result.account_holder_name
+                
+            except Exception as e:
+                # If provider call fails entirely, we can leave it PENDING or mark it FAILED
+                # Let's mark as FAILED so it can't be used, or PENDING if it's a timeout.
+                # Since we don't have a robust retry, marking it FAILED requires them to try again.
+                account.verification_status = "FAILED"
+                import logging
+                logging.getLogger(__name__).error(f"Bank verification provider error: {str(e)}")
+            
             await self.uow.commit()
             
             account.account_number_masked = f"****{data.account_number[-4:]}"

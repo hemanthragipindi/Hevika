@@ -42,3 +42,16 @@ def decrypt_bank_account(encrypted_data_b64: str) -> str:
     ciphertext = raw_data[12:]
     decrypted = aesgcm.decrypt(nonce, ciphertext, None)
     return decrypted.decode('utf-8')
+
+def hash_bank_account(account_number: str, ifsc: str) -> str:
+    """Creates a deterministic HMAC hash for duplicate detection."""
+    import hmac
+    import hashlib
+    from app.core.config import settings
+    
+    key = settings.BANK_ACCOUNT_HASH_KEY.encode('utf-8')
+    normalized_ifsc = ifsc.strip().upper()
+    normalized_account = account_number.strip()
+    
+    message = f"{normalized_account}:{normalized_ifsc}".encode('utf-8')
+    return hmac.new(key, message, hashlib.sha256).hexdigest()

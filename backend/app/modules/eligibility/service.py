@@ -12,6 +12,8 @@ class EligibilityEngine:
         self.uow = uow
 
     async def evaluate(self, user_id: uuid.UUID, loan_product_id: uuid.UUID) -> EligibilityResponse:
+        from app.modules.credit.service import CreditBureauService
+        
         async with self.uow:
             # 1. Fetch user data
             profile = await self.uow.user_profiles.get_by_user_id(user_id)
@@ -48,11 +50,12 @@ class EligibilityEngine:
                     reason="User has not completed KYC verification."
                 ))
 
-            # If profile is missing, we fail related rules later, but we can also fail fast if we want.
-            # However, the instruction is to gather all failures.
+            # Fetch credit score
+            credit_service = CreditBureauService(self.uow)
+            bureau_result = await credit_service.get_or_fetch_credit_report(user_id)
 
             # Resolve user context
-            context = self._build_context(profile, employments)
+            context = self._build_context(profile, employments, bureau_result)
 
             # 4. Evaluate each rule
             for rule in rules:
@@ -75,7 +78,7 @@ class EligibilityEngine:
                 failed_rules=failed_rules
             )
 
-    def _build_context(self, profile, employments) -> dict:
+    def _build_context(self, profile, employments, bureau_result) -> dict:
         context = {}
         if profile and profile.dob:
             # Calculate age approx
@@ -91,10 +94,11 @@ class EligibilityEngine:
                     total_income += emp.monthly_income
         context['MIN_INCOME'] = total_income
 
-        # CIBIL_SCORE would likely come from an external provider or a specific DB table
-        # For this phase, if we don't have it explicitly in profile, we might default it or leave it out
-        # We'll map CIBIL_SCORE to None if not present to force a failure if a rule requires it.
-        context['CIBIL_SCORE'] = None
+        if bureau_result.result_code == "SUCCESS":
+            context['CIBIL_SCORE'] = bureau_result.bureau_score
+        else:
+            context['CIBIL_SCORE'] = None
+            context['CREDIT_BUREAU_FAILURE_REASON'] = bureau_result.result_code
 
         return context
 

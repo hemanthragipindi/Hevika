@@ -119,7 +119,8 @@ export const AdminKycDetail: React.FC = () => {
       alert(`Application ${decision}`);
       navigate('/admin/kyc');
     } catch (err: any) {
-      alert(err.message || 'Failed to submit decision');
+      const msg = err.response?.data?.detail || err.message || 'Failed to submit decision';
+      alert(msg);
     } finally {
       setIsSubmitting(false);
     }

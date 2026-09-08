@@ -13,7 +13,7 @@ import uuid
 async def seed():
     async for session in get_db():
         from sqlalchemy import select
-        for code in ['PAN', 'AADHAAR', 'ADDRESS_PROOF', 'INCOME_PROOF']:
+        for code in ['PAN', 'AADHAAR', 'ADDRESS_PROOF', 'INCOME_PROOF', 'SELFIE']:
             stmt = select(DocumentType).where(DocumentType.code == code)
             res = await session.execute(stmt)
             if not res.scalars().first():

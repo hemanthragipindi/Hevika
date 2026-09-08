@@ -56,6 +56,9 @@ api_router.include_router(payments_router)
 from app.modules.notifications.router import router as notifications_router
 api_router.include_router(notifications_router)
 
+from app.modules.support.router import router as support_router
+api_router.include_router(support_router)
+
 @api_router.get("/health", tags=["system"])
 async def health_check():
     return {"status": "ok", "message": "API is healthy"}

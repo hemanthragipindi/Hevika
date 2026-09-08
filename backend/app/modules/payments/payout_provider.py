@@ -3,10 +3,10 @@ from decimal import Decimal
 from typing import Dict, Any
 
 class BasePayoutProvider:
-    async def initiate_payout(self, amount: Decimal, bank_account_id: str, reference_id: str, user_name: str, account_number: str, ifsc: str) -> Dict[str, Any]:
+    async def initiate_payout(self, amount: Decimal, bank_account_id: str, reference_id: str, user_name: str, account_number: str, ifsc: str, razorpay_fund_account_id: str | None = None) -> Dict[str, Any]:
         """
         Initiates a payout to a verified bank account.
-        Returns a dictionary containing provider_payout_id and status.
+        Returns a dictionary containing provider_payout_id, status, and optionally fund_account_id.
         """
         raise NotImplementedError
 
@@ -18,14 +18,15 @@ class BasePayoutProvider:
         raise NotImplementedError
 
 class MockRazorpayXProvider(BasePayoutProvider):
-    async def initiate_payout(self, amount: Decimal, bank_account_id: str, reference_id: str, user_name: str, account_number: str, ifsc: str) -> Dict[str, Any]:
+    async def initiate_payout(self, amount: Decimal, bank_account_id: str, reference_id: str, user_name: str, account_number: str, ifsc: str, razorpay_fund_account_id: str | None = None) -> Dict[str, Any]:
         """
         Simulates initiating a RazorpayX payout.
         """
         return {
             "provider_payout_id": f"pout_{uuid.uuid4().hex[:14]}",
             "status": "PROCESSING",
-            "reference_id": reference_id
+            "reference_id": reference_id,
+            "fund_account_id": razorpay_fund_account_id or f"fa_{uuid.uuid4().hex[:14]}"
         }
 
     async def get_payouts_by_reference(self, reference_id: str) -> Dict[str, Any]:
@@ -38,7 +39,7 @@ class MockRazorpayXProvider(BasePayoutProvider):
         }
 
 class RazorpayXPayoutProvider(BasePayoutProvider):
-    async def initiate_payout(self, amount: Decimal, bank_account_id: str, reference_id: str, user_name: str, account_number: str, ifsc: str) -> Dict[str, Any]:
+    async def initiate_payout(self, amount: Decimal, bank_account_id: str, reference_id: str, user_name: str, account_number: str, ifsc: str, razorpay_fund_account_id: str | None = None) -> Dict[str, Any]:
         """
         Real integration with RazorpayX using httpx.
         """
@@ -53,6 +54,10 @@ class RazorpayXPayoutProvider(BasePayoutProvider):
 
         if not key_id or not key_secret:
             raise ValueError("Razorpay credentials are not configured")
+            
+        payout_account = getattr(settings, "RAZORPAYX_ACCOUNT_NUMBER", None)
+        if not payout_account:
+            raise ValueError("RAZORPAYX_ACCOUNT_NUMBER is not configured")
 
         auth_str = base64.b64encode(f"{key_id}:{key_secret}".encode()).decode()
         headers = {
@@ -62,33 +67,36 @@ class RazorpayXPayoutProvider(BasePayoutProvider):
 
         async with httpx.AsyncClient(base_url="https://api.razorpay.com/v1") as client:
             try:
-                # 1. Create Contact (In a real system, you'd save this ID. We'll create it on the fly for now)
-                contact_payload = {
-                    "name": user_name,
-                    "type": "customer",
-                    "reference_id": str(bank_account_id)
-                }
-                contact_res = await client.post("/contacts", json=contact_payload, headers=headers)
-                contact_res.raise_for_status()
-                contact_id = contact_res.json()["id"]
-
-                # 2. Create Fund Account
-                fund_account_payload = {
-                    "contact_id": contact_id,
-                    "account_type": "bank_account",
-                    "bank_account": {
+                fund_account_id = razorpay_fund_account_id
+                
+                if not fund_account_id:
+                    # 1. Create Contact
+                    contact_payload = {
                         "name": user_name,
-                        "ifsc": ifsc,
-                        "account_number": account_number
+                        "type": "customer",
+                        "reference_id": str(bank_account_id)
                     }
-                }
-                fund_res = await client.post("/fund_accounts", json=fund_account_payload, headers=headers)
-                fund_res.raise_for_status()
-                fund_account_id = fund_res.json()["id"]
+                    contact_res = await client.post("/contacts", json=contact_payload, headers=headers)
+                    contact_res.raise_for_status()
+                    contact_id = contact_res.json()["id"]
+    
+                    # 2. Create Fund Account
+                    fund_account_payload = {
+                        "contact_id": contact_id,
+                        "account_type": "bank_account",
+                        "bank_account": {
+                            "name": user_name,
+                            "ifsc": ifsc,
+                            "account_number": account_number
+                        }
+                    }
+                    fund_res = await client.post("/fund_accounts", json=fund_account_payload, headers=headers)
+                    fund_res.raise_for_status()
+                    fund_account_id = fund_res.json()["id"]
 
                 # 3. Create Payout
                 payout_payload = {
-                    "account_number": settings.RAZORPAYX_ACCOUNT_NUMBER, # RazorpayX virtual account number
+                    "account_number": payout_account, # RazorpayX virtual account number
                     "fund_account_id": fund_account_id,
                     "amount": int(amount * 100), # Razorpay uses paise
                     "currency": "INR",
@@ -97,10 +105,6 @@ class RazorpayXPayoutProvider(BasePayoutProvider):
                     "reference_id": reference_id
                 }
                 
-                # We need the RAZORPAYX_ACCOUNT_NUMBER in settings, or we can use a hardcoded test account if not present.
-                payout_account = getattr(settings, "RAZORPAYX_ACCOUNT_NUMBER", "7878780080316316")
-                payout_payload["account_number"] = payout_account
-                
                 payout_res = await client.post("/payouts", json=payout_payload, headers=headers)
                 payout_res.raise_for_status()
                 payout_data = payout_res.json()
@@ -108,7 +112,8 @@ class RazorpayXPayoutProvider(BasePayoutProvider):
                 return {
                     "provider_payout_id": payout_data["id"],
                     "status": "PROCESSING",
-                    "reference_id": reference_id
+                    "reference_id": reference_id,
+                    "fund_account_id": fund_account_id
                 }
 
             except httpx.HTTPStatusError as e:

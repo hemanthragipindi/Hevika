@@ -178,3 +178,41 @@ async def unregister_push_token(
             raise HTTPException(status_code=404, detail="Token not found or not owned by user")
         
         return {"status": "success"}
+
+from app.modules.notifications.fcm_service import FCMService
+
+@router.post("/test-push")
+async def test_push_notification(
+    current_user: User = Depends(get_current_user),
+):
+    """
+    DEVELOPMENT/TESTING ONLY: Manually trigger a test push notification to the authenticated user.
+    This sends a notification specifically to the caller's registered device(s).
+    """
+    async with UnitOfWork() as uow:
+        # Create a mock notification record first so it matches our architecture
+        notification_id = uuid.uuid4()
+        notification = Notification(
+            id=notification_id,
+            user_id=current_user.id,
+            type="SYSTEM_TEST",
+            title="Test Notification",
+            message="This is a test push notification to verify FCM integration.",
+            is_read=False,
+            deduplication_key=f"test_push_{uuid.uuid4()}"
+        )
+        uow.session.add(notification)
+        await uow.commit()
+
+        # Send via FCM Service
+        success = await FCMService.send_to_user(
+            uow=uow,
+            user_id=current_user.id,
+            notification_id=str(notification_id),
+            type="SYSTEM_TEST"
+        )
+
+        if not success:
+            return {"status": "error", "message": "Failed to send FCM or no active tokens found."}
+        
+        return {"status": "success", "message": "Test push notification sent via FCM."}
