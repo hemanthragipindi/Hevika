@@ -9,6 +9,7 @@ export const SelfieCapture: React.FC<SelfieCaptureProps> = ({ onCapture, isUploa
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isCameraStarting, setIsCameraStarting] = useState(true);
@@ -23,6 +24,7 @@ export const SelfieCapture: React.FC<SelfieCaptureProps> = ({ onCapture, isUploa
         audio: false,
       });
       setStream(mediaStream);
+      streamRef.current = mediaStream;
       if (videoRef.current) {
         videoRef.current.srcObject = mediaStream;
       }
@@ -38,8 +40,9 @@ export const SelfieCapture: React.FC<SelfieCaptureProps> = ({ onCapture, isUploa
   useEffect(() => {
     startCamera();
     return () => {
-      if (stream) {
-        stream.getTracks().forEach((track) => track.stop());
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -47,8 +50,11 @@ export const SelfieCapture: React.FC<SelfieCaptureProps> = ({ onCapture, isUploa
 
   // Stop current stream (used when capturing or retaking)
   const stopStream = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
     if (stream) {
-      stream.getTracks().forEach((track) => track.stop());
       setStream(null);
     }
   };
