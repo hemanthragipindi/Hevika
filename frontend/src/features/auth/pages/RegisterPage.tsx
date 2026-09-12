@@ -153,7 +153,7 @@ const RegisterPage = () => {
             <h1 style={{ fontSize: '1.5rem', fontWeight: 700 }}>Hevika</h1>
           </div>
           <h2 style={{ fontSize: '3rem', fontWeight: 700, lineHeight: 1.1, marginBottom: '1.5rem' }}>
-            Start your journey <br/>with us today.
+            Start your journey <br />with us today.
           </h2>
           <p style={{ fontSize: '1.125rem', color: 'var(--text-secondary)', maxWidth: '400px' }}>
             Join thousands who trust Hevika to power their financial future.
@@ -265,13 +265,13 @@ const RegisterPage = () => {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                 <InputField
                   label="First Name"
-                  placeholder="Hemanth"
+                  placeholder="Enter first name"
                   {...register('first_name')}
                   error={errors.first_name?.message}
                 />
                 <InputField
                   label="Last Name"
-                  placeholder="Reddy"
+                  placeholder="Enter last name"
                   {...register('last_name')}
                   error={errors.last_name?.message}
                 />
