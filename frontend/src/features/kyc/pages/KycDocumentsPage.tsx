@@ -41,6 +41,20 @@ export const KycDocumentsPage: React.FC = () => {
 
   const [previewDoc, setPreviewDoc] = useState<{ id: string, title: string } | null>(null);
 
+  const [isRetakingSelfie, setIsRetakingSelfie] = useState(false);
+  const [selfieUrl, setSelfieUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (currentStep === 3 && !isRetakingSelfie) {
+      const kycRecord = kycRecords?.find(k => k.kyc_type === 'SELFIE' && k.status !== 'REMOVED');
+      if (kycRecord && kycRecord.document_id) {
+        documentsService.getViewUrl(kycRecord.document_id)
+          .then(res => setSelfieUrl(res.url))
+          .catch(console.error);
+      }
+    }
+  }, [currentStep, isRetakingSelfie, kycRecords]);
+
   useEffect(() => {
     const fetchDocs = async () => {
       try {
@@ -321,31 +335,58 @@ export const KycDocumentsPage: React.FC = () => {
             <h3 style={{ fontSize: '1.5rem', margin: '0 0 0.5rem 0' }}>Take a Selfie</h3>
             <p style={{ color: 'var(--text-secondary)', margin: '0 0 2rem 0', whiteSpace: 'pre-line' }}>We need a clear photo of your face for identity verification.</p>
             
-            <SelfieCapture 
-              isUploading={uploadingDocId === 'SELFIE'}
-              onCapture={async (file) => {
-                try {
-                  setUploadingDocId('SELFIE');
-                  const doc = await documentsService.uploadDocument('SELFIE', file);
-                  await submitDocMutation.mutateAsync({
-                    kyc_type: 'SELFIE',
-                    document_id: doc.id,
-                    provider: 'MANUAL'
-                  });
-                  await refetchKyc();
-                } catch (err: any) {
-                  console.error(err);
-                  alert(err?.message || 'Failed to upload selfie.');
-                } finally {
-                  setUploadingDocId(null);
-                }
-              }}
-            />
-
-            {selfieComplete && (
-              <div style={{ marginTop: '1.5rem', padding: '1rem', backgroundColor: 'var(--bg-secondary)', borderRadius: '8px', color: 'var(--success)', textAlign: 'center', fontWeight: 500 }}>
-                ✓ Selfie uploaded successfully!
+            {selfieComplete && !isRetakingSelfie ? (
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <div style={{
+                  width: '100%',
+                  maxWidth: '400px',
+                  aspectRatio: '3/4',
+                  backgroundColor: 'var(--bg-secondary)',
+                  borderRadius: '16px',
+                  overflow: 'hidden',
+                  position: 'relative',
+                  boxShadow: 'var(--shadow-inset)'
+                }}>
+                  {selfieUrl ? (
+                    <img src={selfieUrl} alt="Uploaded selfie" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  ) : (
+                    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>Loading...</div>
+                  )}
+                </div>
+                <div style={{ marginTop: '1.5rem', padding: '1rem', backgroundColor: 'var(--bg-secondary)', borderRadius: '8px', color: 'var(--success)', textAlign: 'center', fontWeight: 500, width: '100%', maxWidth: '400px' }}>
+                  ✓ Selfie uploaded successfully!
+                </div>
+                <button 
+                  type="button" 
+                  className="btn btn-secondary" 
+                  onClick={() => setIsRetakingSelfie(true)}
+                  style={{ marginTop: '1.5rem', width: '100%', maxWidth: '400px', padding: '0.75rem' }}
+                >
+                  Retake Photo
+                </button>
               </div>
+            ) : (
+              <SelfieCapture 
+                isUploading={uploadingDocId === 'SELFIE'}
+                onCapture={async (file) => {
+                  try {
+                    setUploadingDocId('SELFIE');
+                    const doc = await documentsService.uploadDocument('SELFIE', file);
+                    await submitDocMutation.mutateAsync({
+                      kyc_type: 'SELFIE',
+                      document_id: doc.id,
+                      provider: 'MANUAL'
+                    });
+                    setIsRetakingSelfie(false);
+                    await refetchKyc();
+                  } catch (err: any) {
+                    console.error(err);
+                    alert(err?.message || 'Failed to upload selfie.');
+                  } finally {
+                    setUploadingDocId(null);
+                  }
+                }}
+              />
             )}
             
             <div style={{ display: 'flex', gap: '1rem', marginTop: '2.5rem', justifyContent: 'space-between', alignItems: 'flex-start' }}>

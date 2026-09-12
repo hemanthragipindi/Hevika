@@ -115,18 +115,25 @@ export const SelfieCapture: React.FC<SelfieCaptureProps> = ({ onCapture, isUploa
             <p>{error}</p>
             <button className="btn btn-secondary" onClick={startCamera}>Try Again</button>
           </div>
-        ) : isCameraStarting ? (
-          <div style={{ color: 'var(--text-secondary)' }}>Starting camera...</div>
         ) : capturedImage ? (
           <img src={capturedImage} alt="Selfie preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
         ) : (
-          <video 
-            ref={videoRef} 
-            autoPlay 
-            playsInline 
-            muted 
-            style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)' }} 
-          />
+          <>
+            {isCameraStarting && <div style={{ position: 'absolute', color: 'var(--text-secondary)', zIndex: 10 }}>Starting camera...</div>}
+            <video 
+              ref={videoRef} 
+              autoPlay 
+              playsInline 
+              muted 
+              style={{ 
+                width: '100%', 
+                height: '100%', 
+                objectFit: 'cover', 
+                transform: 'scaleX(-1)',
+                opacity: isCameraStarting ? 0 : 1
+              }} 
+            />
+          </>
         )}
         
         {/* Hidden canvas for taking the photo */}

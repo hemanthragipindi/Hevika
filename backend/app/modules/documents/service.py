@@ -37,7 +37,11 @@ class DocumentService:
         async with self.uow:
             doc_type = await self.uow.document_types.get_by_code(request.document_type_code)
             if not doc_type:
-                raise NotFoundException("Document type not found")
+                import uuid
+                from app.modules.documents.model import DocumentType
+                doc_type = DocumentType(id=uuid.uuid4(), code=request.document_type_code, name=f'{request.document_type_code} Document')
+                self.uow.document_types.add(doc_type)
+                await self.uow.session.flush()
             
             # Check if document already exists
             document = await self.uow.documents.get_by_user_and_type(user_id, doc_type.id)
@@ -153,7 +157,12 @@ class DocumentService:
         async with self.uow:
             doc_type = await self.uow.document_types.get_by_code(document_type_code)
             if not doc_type:
-                raise NotFoundException("Document type not found")
+                # Auto-create the document type if missing (e.g. seed wasn't run)
+                import uuid
+                from app.modules.documents.model import DocumentType
+                doc_type = DocumentType(id=uuid.uuid4(), code=document_type_code, name=f'{document_type_code} Document')
+                self.uow.document_types.add(doc_type)
+                await self.uow.session.flush()
             
             document = await self.uow.documents.get_by_user_and_type(user_id, doc_type.id)
             if not document:
