@@ -67,6 +67,20 @@ export const AdminSidebar = ({ isOpen, setIsOpen }: AdminSidebarProps) => {
             💸 Withdrawals
           </NavLink>
           <NavLink 
+            to="/admin/repayments" 
+            className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
+            onClick={closeSidebar}
+          >
+            💰 Repayments
+          </NavLink>
+          <NavLink 
+            to="/admin/payment-settings" 
+            className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
+            onClick={closeSidebar}
+          >
+            🏦 Bank Settings
+          </NavLink>
+          <NavLink 
             to="/admin/audit" 
             className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
             onClick={closeSidebar}

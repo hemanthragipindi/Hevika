@@ -1,5 +1,6 @@
 import uuid
 from typing import List
+from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.db.unit_of_work import UnitOfWork
@@ -207,14 +208,17 @@ async def list_withdrawals(
 ):
     from sqlalchemy import select
     from app.modules.credit.model import CreditWithdrawal, CreditAccount
-    from app.modules.users.model import UserProfile
+    from app.modules.users.model import UserProfile, UserBankAccount
     from app.modules.auth.model import User
+    from app.core.security import decrypt_bank_account
+    
     async with uow:
         stmt = (
-            select(CreditWithdrawal, CreditAccount, UserProfile, User)
+            select(CreditWithdrawal, CreditAccount, UserProfile, User, UserBankAccount)
             .join(CreditAccount, CreditWithdrawal.credit_account_id == CreditAccount.id)
             .join(UserProfile, CreditAccount.user_id == UserProfile.user_id)
             .join(User, CreditAccount.user_id == User.id)
+            .join(UserBankAccount, CreditWithdrawal.bank_account_id == UserBankAccount.id)
             .order_by(CreditWithdrawal.created_at.desc())
         )
         if status:
@@ -230,9 +234,67 @@ async def list_withdrawals(
                 "amount": w.amount,
                 "status": w.status,
                 "created_at": w.created_at,
-                "reference_id": w.reference_id
-            } for w, a, p, u in rows
+                "reference_id": w.reference_id,
+                "bank_account_name": bank.account_holder_name,
+                "bank_account_number": decrypt_bank_account(bank.account_number_encrypted),
+                "bank_ifsc": bank.ifsc_code,
+                "bank_name": bank.bank_name,
+                "payment_screenshot_key": w.payment_screenshot_key
+            } for w, a, p, u, bank in rows
         ]
+
+from fastapi import Form, UploadFile, File
+from app.modules.credit.service import CreditService
+from app.modules.documents.service import DocumentService
+from app.core.s3 import s3_service
+
+@router.post("/withdrawals/{withdrawal_id}/approve")
+async def approve_withdrawal(
+    withdrawal_id: uuid.UUID,
+    reference_id: str = Form(...),
+    screenshot: UploadFile = File(...),
+    current_admin: User = Depends(get_current_user),
+    uow: UnitOfWork = Depends(get_uow)
+):
+    credit_service = CreditService(uow)
+    document_service = DocumentService(uow, s3_service)
+    
+    try:
+        # Upload screenshot
+        doc = await document_service.direct_upload(
+            user_id=current_admin.id,
+            document_type_code="PAYMENT_SCREENSHOT",
+            file=screenshot
+        )
+        screenshot_key = str(doc.id)
+        
+        await credit_service.approve_manual_withdrawal(
+            withdrawal_id=withdrawal_id,
+            reference_id=reference_id,
+            screenshot_key=screenshot_key,
+            admin_id=current_admin.id
+        )
+        return {"status": "success"}
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@router.post("/withdrawals/{withdrawal_id}/reject")
+async def reject_withdrawal(
+    withdrawal_id: uuid.UUID,
+    reason: str = Form(...),
+    current_admin: User = Depends(get_current_user),
+    uow: UnitOfWork = Depends(get_uow)
+):
+    credit_service = CreditService(uow)
+    try:
+        await credit_service.reject_manual_withdrawal(
+            withdrawal_id=withdrawal_id,
+            reason=reason,
+            admin_id=current_admin.id
+        )
+        return {"status": "success"}
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 @router.post("/withdrawals/reconcile")
 async def reconcile_withdrawals(
@@ -282,3 +344,141 @@ async def list_audit_logs(
         )
         res = await uow.session.execute(stmt)
         return res.scalars().all()
+from fastapi import Form, UploadFile, File
+from app.modules.documents.service import DocumentService
+from app.modules.admin.schemas import PlatformPaymentSettingsResponse, AdminRepaymentResponse
+from app.modules.admin.service import AdminSettingsService
+
+def get_admin_settings_service() -> AdminSettingsService:
+    return AdminSettingsService(UnitOfWork())
+
+@router.get("/settings/payment", response_model=PlatformPaymentSettingsResponse)
+async def get_payment_settings(
+    settings_service: AdminSettingsService = Depends(get_admin_settings_service)
+):
+    settings = await settings_service.get_payment_settings()
+    if not settings:
+        return PlatformPaymentSettingsResponse()
+    return settings
+
+@router.put("/settings/payment", response_model=PlatformPaymentSettingsResponse)
+async def update_payment_settings(
+    bank_details: str = Form(None),
+    upi_id: str = Form(None),
+    platform_commission_rate: Decimal = Form(None),
+    qr_document: UploadFile = File(None),
+    settings_service: AdminSettingsService = Depends(get_admin_settings_service),
+    current_admin: User = Depends(get_current_user)
+):
+    document_id = None
+    if qr_document:
+        doc_service = DocumentService(UnitOfWork(), s3_service)
+        doc = await doc_service.direct_upload(current_admin.id, "PAYMENT_QR", qr_document)
+        document_id = str(doc.id)
+        
+    settings = await settings_service.update_payment_settings(
+        current_admin.id, bank_details, upi_id, document_id, platform_commission_rate
+    )
+    return settings
+
+from app.modules.credit.router import get_credit_service
+from app.modules.credit.service import CreditService
+
+@router.get("/repayments", response_model=List[AdminRepaymentResponse])
+async def list_processing_repayments(
+    credit_service: CreditService = Depends(get_credit_service)
+):
+    repayments = await credit_service.get_processing_repayments()
+    response = []
+    for r in repayments:
+        response.append(AdminRepaymentResponse(
+            id=r.id,
+            user_id=r.account.user.id,
+            user_name=f"{r.account.user.profile.first_name} {r.account.user.profile.last_name}",
+            email=r.account.user.email,
+            total_due=r.total_due,
+            status=r.status,
+            created_at=r.created_at,
+            payment_reference_id=r.payment_reference_id,
+            payment_screenshot_key=r.payment_screenshot_key
+        ))
+    return response
+
+@router.post("/repayments/{repayment_id}/approve", response_model=AdminRepaymentResponse)
+async def approve_manual_repayment(
+    repayment_id: uuid.UUID,
+    credit_service: CreditService = Depends(get_credit_service),
+    current_admin: User = Depends(get_current_user)
+):
+    r = await credit_service.approve_manual_repayment(repayment_id, current_admin.id)
+    return AdminRepaymentResponse(
+        id=r.id,
+        user_id=r.account.user.id,
+        user_name=f"{r.account.user.profile.first_name} {r.account.user.profile.last_name}",
+        email=r.account.user.email,
+        total_due=r.total_due,
+        status=r.status,
+        created_at=r.created_at,
+        payment_reference_id=r.payment_reference_id,
+        payment_screenshot_key=r.payment_screenshot_key
+    )
+
+from pydantic import BaseModel
+class RejectRepaymentRequest(BaseModel):
+    reason: str
+
+@router.post("/repayments/{repayment_id}/reject", response_model=AdminRepaymentResponse)
+async def reject_manual_repayment(
+    repayment_id: uuid.UUID,
+    request: RejectRepaymentRequest,
+    credit_service: CreditService = Depends(get_credit_service),
+    current_admin: User = Depends(get_current_user)
+):
+    r = await credit_service.reject_manual_repayment(repayment_id, current_admin.id, request.reason)
+    return AdminRepaymentResponse(
+        id=r.id,
+        user_id=r.account.user.id,
+        user_name=f"{r.account.user.profile.first_name} {r.account.user.profile.last_name}",
+        email=r.account.user.email,
+        total_due=r.total_due,
+        status=r.status,
+        created_at=r.created_at,
+        payment_reference_id=r.payment_reference_id,
+        payment_screenshot_key=r.payment_screenshot_key
+    )
+
+from fastapi.responses import StreamingResponse
+import io
+
+@router.get("/repayments/{repayment_id}/screenshot")
+async def get_repayment_screenshot(
+    repayment_id: uuid.UUID,
+    credit_service: CreditService = Depends(get_credit_service)
+):
+    from app.modules.documents.service import get_document_service
+    # We can fetch the repayment directly (ignoring user_id for admin)
+    repayment = None
+    async with credit_service.uow as uow:
+        from app.modules.credit.model import Repayment
+        from sqlalchemy import select
+        stmt = select(Repayment).where(Repayment.id == repayment_id)
+        res = await uow.session.execute(stmt)
+        repayment = res.scalars().first()
+    
+    if not repayment or not repayment.payment_screenshot_key:
+        raise HTTPException(status_code=404, detail="Screenshot not found")
+        
+    doc_service = get_document_service()
+    doc = await doc_service.get_document_by_id(uuid.UUID(repayment.payment_screenshot_key))
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found")
+        
+    storage = doc_service.storage_provider
+    data = await storage.get_file(doc.file_key)
+    if not data:
+        raise HTTPException(status_code=404, detail="File data not found")
+        
+    return StreamingResponse(
+        io.BytesIO(data), 
+        media_type=doc.mime_type
+    )

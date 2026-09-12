@@ -49,6 +49,7 @@ class UserService:
             )
             self.uow.user_addresses.add(address)
             await self.uow.commit()
+            await self.uow.session.refresh(address)
             return address
 
     async def update_address(self, user_id: uuid.UUID, address_id: uuid.UUID, data: UserAddressUpdate) -> UserAddress:
@@ -62,6 +63,7 @@ class UserService:
                 setattr(address, key, value)
                 
             await self.uow.commit()
+            await self.uow.session.refresh(address)
             return address
 
     async def get_employments(self, user_id: uuid.UUID) -> List[UserEmployment]:
@@ -76,6 +78,7 @@ class UserService:
             )
             self.uow.user_employments.add(employment)
             await self.uow.commit()
+            await self.uow.session.refresh(employment)
             return employment
 
     async def update_employment(self, user_id: uuid.UUID, employment_id: uuid.UUID, data: UserEmploymentUpdate) -> UserEmployment:
@@ -89,6 +92,7 @@ class UserService:
                 setattr(employment, key, value)
                 
             await self.uow.commit()
+            await self.uow.session.refresh(employment)
             return employment
 
     async def get_bank_accounts(self, user_id: uuid.UUID) -> List[UserBankAccount]:
@@ -159,6 +163,7 @@ class UserService:
                 logging.getLogger(__name__).error(f"Bank verification provider error: {str(e)}")
             
             await self.uow.commit()
+            await self.uow.session.refresh(account)
             
             account.account_number_masked = f"****{data.account_number[-4:]}"
             return account

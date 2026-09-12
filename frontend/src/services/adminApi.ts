@@ -28,6 +28,11 @@ export interface AdminWithdrawalResponse {
   status: string;
   created_at: string;
   reference_id?: string;
+  bank_account_name?: string;
+  bank_account_number?: string;
+  bank_ifsc?: string;
+  bank_name?: string;
+  payment_screenshot_key?: string;
 }
 
 export interface KycDocumentDetail {
@@ -121,8 +126,68 @@ export const adminApi = {
     return response.data;
   },
 
+  approveWithdrawal: async (withdrawalId: string, formData: FormData): Promise<any> => {
+    // formData should contain 'reference_id' and 'screenshot' file
+    const response = await api.post(`/admin/kyc/withdrawals/${withdrawalId}/approve`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
+    });
+    return response.data;
+  },
+
+  rejectWithdrawal: async (withdrawalId: string, reason: string): Promise<any> => {
+    const formData = new FormData();
+    formData.append('reason', reason);
+    const response = await api.post(`/admin/kyc/withdrawals/${withdrawalId}/reject`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
+    });
+    return response.data;
+  },
+
   getAuditLogs: async (limit: number = 50, offset: number = 0): Promise<AdminAuditLogResponse[]> => {
     const response = await api.get<AdminAuditLogResponse[]>(`/admin/kyc/audit?limit=${limit}&offset=${offset}`);
+    return response.data;
+  },
+
+  getPaymentSettings: async (): Promise<PlatformPaymentSettingsResponse> => {
+    const response = await api.get('/admin/kyc/settings/payment');
+    return response.data;
+  },
+
+  updatePaymentSettings: async (bank_details: string, upi_id: string, qr_document?: File): Promise<PlatformPaymentSettingsResponse> => {
+    const formData = new FormData();
+    if (bank_details) formData.append('bank_details', bank_details);
+    if (upi_id) formData.append('upi_id', upi_id);
+    if (qr_document) formData.append('qr_document', qr_document);
+
+    const response = await api.put('/admin/kyc/settings/payment', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return response.data;
+  },
+
+  getRepayments: async (): Promise<AdminRepaymentResponse[]> => {
+    const response = await api.get('/admin/kyc/repayments');
+    return response.data;
+  },
+
+  approveRepayment: async (repaymentId: string): Promise<AdminRepaymentResponse> => {
+    const response = await api.post(`/admin/kyc/repayments/${repaymentId}/approve`);
+    return response.data;
+  },
+
+  rejectRepayment: async (repaymentId: string, reason: string): Promise<AdminRepaymentResponse> => {
+    const response = await api.post(`/admin/kyc/repayments/${repaymentId}/reject`, { reason });
+    return response.data;
+  },
+
+  getRepaymentScreenshot: async (repaymentId: string): Promise<{ url: string; mime_type: string }> => {
+    const response = await api.get(`/admin/kyc/repayments/${repaymentId}/screenshot`);
     return response.data;
   }
 };
@@ -137,4 +202,22 @@ export interface AdminAuditLogResponse {
   reason?: string;
   metadata_?: Record<string, any>;
   timestamp: string;
+}
+
+export interface PlatformPaymentSettingsResponse {
+  bank_details?: string;
+  upi_id?: string;
+  upi_qr_document_id?: string;
+}
+
+export interface AdminRepaymentResponse {
+  id: string;
+  user_id: string;
+  user_name: string;
+  email?: string;
+  total_due: number;
+  status: string;
+  created_at: string;
+  payment_reference_id?: string;
+  payment_screenshot_key?: string;
 }

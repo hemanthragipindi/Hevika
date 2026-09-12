@@ -119,6 +119,12 @@ class AdminWithdrawalResponse(BaseModel):
     created_at: datetime
     reference_id: Optional[str] = None
     
+    bank_account_name: Optional[str] = None
+    bank_account_number: Optional[str] = None
+    bank_ifsc: Optional[str] = None
+    bank_name: Optional[str] = None
+    payment_screenshot_key: Optional[str] = None
+    
     model_config = {"from_attributes": True}
 
 class AdminAuditLogResponse(BaseModel):
@@ -131,5 +137,26 @@ class AdminAuditLogResponse(BaseModel):
     reason: Optional[str] = None
     metadata_: Optional[Dict[str, Any]] = None
     timestamp: datetime
+    
+    model_config = {"from_attributes": True}
+
+class PlatformPaymentSettingsResponse(BaseModel):
+    bank_details: Optional[str] = None
+    upi_id: Optional[str] = None
+    upi_qr_document_id: Optional[str] = None
+    platform_commission_rate: Decimal = Decimal("2.00")
+    
+    model_config = {"from_attributes": True}
+
+class AdminRepaymentResponse(BaseModel):
+    id: uuid.UUID
+    user_id: uuid.UUID
+    user_name: str
+    email: Optional[str] = None
+    total_due: Decimal
+    status: str
+    created_at: datetime
+    payment_reference_id: Optional[str] = None
+    payment_screenshot_key: Optional[str] = None
     
     model_config = {"from_attributes": True}

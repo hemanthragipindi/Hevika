@@ -37,6 +37,8 @@ import { AdminKycDashboard } from '../features/admin/pages/AdminKycDashboard';
 import { AdminKycDetail } from '../features/admin/pages/AdminKycDetail';
 import { AdminCreditManagement } from '../features/admin/pages/AdminCreditManagement';
 import { AdminCreditSettings } from '../features/admin/pages/AdminCreditSettings';
+import { AdminRepaymentSettings } from '../features/admin/pages/AdminRepaymentSettings';
+import { AdminRepayments } from '../features/admin/pages/AdminRepayments';
 import { CreditOverviewPage } from '../features/credit/pages/CreditOverviewPage';
 import { AdminUsersList } from '../features/admin/pages/AdminUsersList';
 import { AdminTransactions } from '../features/admin/pages/AdminTransactions';
@@ -245,6 +247,14 @@ export const router = createBrowserRouter([
           {
             path: '/admin/audit',
             element: <AdminAuditLogs />,
+          },
+          {
+            path: '/admin/repayments',
+            element: <AdminRepayments />,
+          },
+          {
+            path: '/admin/payment-settings',
+            element: <AdminRepaymentSettings />,
           },
         ]
       }

@@ -1,20 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate } from 'react-router-dom';
 import { api } from '../../../services/api';
+import { creditApi } from '../../../services/creditApi';
 import { formatCurrency } from '../../../utils/formatters';
-import { ArrowLeft, CheckCircle, AlertCircle, Clock } from 'lucide-react';
-
-const loadRazorpay = (): Promise<boolean> => {
-  return new Promise((resolve) => {
-    if ((window as any).Razorpay) { resolve(true); return; }
-    const script = document.createElement('script');
-    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
-    document.body.appendChild(script);
-  });
-};
+import { ArrowLeft, CheckCircle, AlertCircle, Clock, Upload, Copy, Info } from 'lucide-react';
 
 interface Repayment {
   id: string;
@@ -36,10 +26,10 @@ export const RepaymentDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [paymentLoading, setPaymentLoading] = useState(false);
+  const [isPaying, setIsPaying] = useState(false);
+  const [referenceId, setReferenceId] = useState('');
+  const [screenshot, setScreenshot] = useState<File | null>(null);
   const [paymentError, setPaymentError] = useState<string | null>(null);
-
-  useEffect(() => { loadRazorpay(); }, []);
 
   const { data: repayment, isLoading, error } = useQuery<Repayment>({
     queryKey: ['repayment', id],
@@ -50,68 +40,38 @@ export const RepaymentDetailsPage: React.FC = () => {
     enabled: !!id,
   });
 
-  const createOrderMutation = useMutation({
-    mutationFn: async () => {
-      const { data } = await api.post(`/credit/repayments/${id}/create-order`);
-      return data;
-    },
+  const { data: platformSettings, isLoading: settingsLoading } = useQuery({
+    queryKey: ['platformPaymentSettings'],
+    queryFn: creditApi.getPlatformPaymentSettings,
   });
 
-  const verifyPaymentMutation = useMutation({
-    mutationFn: async (paymentData: Record<string, string>) => {
-      const { data } = await api.post(`/credit/repayments/${id}/verify`, paymentData);
-      return data;
+  const payManualMutation = useMutation({
+    mutationFn: async () => {
+      if (!screenshot || !referenceId) throw new Error('Reference ID and Screenshot are required.');
+      return await creditApi.payManual(id as string, referenceId, screenshot);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['repayment', id] });
       queryClient.invalidateQueries({ queryKey: ['repayments'] });
-      queryClient.invalidateQueries({ queryKey: ['credit-account'] });
+      setIsPaying(false);
     },
+    onError: (err: any) => {
+      setPaymentError(err?.response?.data?.detail || err.message || 'Payment submission failed.');
+    }
   });
 
-  const handlePayment = async () => {
+  const handleSubmitPayment = (e: React.FormEvent) => {
+    e.preventDefault();
     setPaymentError(null);
-    setPaymentLoading(true);
-    try {
-      const sdkLoaded = await loadRazorpay();
-      if (!sdkLoaded) {
-        setPaymentError('Could not load Razorpay. Check your internet connection.');
-        return;
-      }
-      const order = await createOrderMutation.mutateAsync();
-      const options = {
-        key: import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_mock',
-        amount: order.amount * 100,
-        currency: order.currency || 'INR',
-        name: 'Hevika',
-        description: 'Credit Repayment',
-        order_id: order.order_id,
-        handler: async (response: any) => {
-          try {
-            await verifyPaymentMutation.mutateAsync({
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_signature: response.razorpay_signature,
-            });
-          } catch {
-            setPaymentError('Payment verification failed. Please contact support.');
-          }
-        },
-        theme: { color: '#0066ff' },
-      };
-      const rzp = new (window as any).Razorpay(options);
-      rzp.on('payment.failed', (res: any) => {
-        setPaymentError(`Payment failed: ${res.error?.description || 'Unknown error'}`);
-      });
-      rzp.open();
-    } catch (err: any) {
-      setPaymentError(err?.response?.data?.detail || 'Could not initialize payment. Please try again.');
-    } finally {
-      setPaymentLoading(false);
-    }
+    payManualMutation.mutate();
   };
 
-  if (isLoading) {
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    alert('Copied to clipboard');
+  };
+
+  if (isLoading || settingsLoading) {
     return (
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '50vh' }}>
         <div className="spinner" style={{ width: '32px', height: '32px', border: '3px solid var(--border)', borderTopColor: 'var(--primary)', borderRadius: '50%' }} />
@@ -134,7 +94,8 @@ export const RepaymentDetailsPage: React.FC = () => {
   }
 
   const isPaid = repayment.status === 'PAID';
-  const isOverdue = !isPaid && new Date(repayment.due_date) < new Date();
+  const isProcessing = repayment.status === 'PROCESSING';
+  const isOverdue = !isPaid && !isProcessing && new Date(repayment.due_date) < new Date();
 
   return (
     <div className="page-container">
@@ -159,8 +120,7 @@ export const RepaymentDetailsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Main Summary */}
-      <div className="card" style={{ background: 'var(--bg-secondary)', boxShadow: 'var(--shadow-inset)' }}>
+      <div className="card" style={{ background: 'var(--bg-secondary)', boxShadow: 'var(--shadow-inset)', marginBottom: '2rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1.5rem', marginBottom: '2rem' }}>
           <div>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', margin: '0 0 4px' }}>
@@ -178,17 +138,15 @@ export const RepaymentDetailsPage: React.FC = () => {
             <span style={{
               display: 'inline-flex', alignItems: 'center', gap: '4px',
               padding: '3px 12px', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 600,
-              background: isPaid ? 'rgba(34,197,94,0.12)' : isOverdue ? 'rgba(239,68,68,0.12)' : 'rgba(59,130,246,0.12)',
-              color: isPaid ? 'var(--success)' : isOverdue ? 'var(--error)' : 'var(--primary)',
+              background: isPaid ? 'rgba(34,197,94,0.12)' : isProcessing ? 'rgba(234,179,8,0.12)' : isOverdue ? 'rgba(239,68,68,0.12)' : 'rgba(59,130,246,0.12)',
+              color: isPaid ? 'var(--success)' : isProcessing ? '#eab308' : isOverdue ? 'var(--error)' : 'var(--primary)',
             }}>
-              {isPaid ? <><CheckCircle size={12}/> Paid</> : isOverdue ? <><AlertCircle size={12}/> Overdue</> : <><Clock size={12}/> {repayment.status}</>}
+              {isPaid ? <><CheckCircle size={12}/> Paid</> : isProcessing ? <><Clock size={12}/> Processing</> : isOverdue ? <><AlertCircle size={12}/> Overdue</> : <><Clock size={12}/> {repayment.status}</>}
             </span>
           </div>
         </div>
 
-        {/* Breakdown Grid */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
-          {/* Remaining column */}
           <div style={{ padding: '1.25rem', background: 'var(--bg-primary)', borderRadius: '12px', boxShadow: 'var(--shadow-outset)' }}>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', margin: '0 0 0.75rem' }}>Remaining</p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
@@ -202,7 +160,6 @@ export const RepaymentDetailsPage: React.FC = () => {
               </div>
             </div>
           </div>
-          {/* Paid column */}
           <div style={{ padding: '1.25rem', background: 'var(--bg-primary)', borderRadius: '12px', boxShadow: 'var(--shadow-outset)' }}>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', margin: '0 0 0.75rem' }}>Paid So Far</p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
@@ -216,7 +173,6 @@ export const RepaymentDetailsPage: React.FC = () => {
               </div>
             </div>
           </div>
-          {/* Total column */}
           <div style={{ padding: '1.25rem', background: 'var(--bg-primary)', borderRadius: '12px', boxShadow: 'var(--shadow-outset)' }}>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', margin: '0 0 0.75rem' }}>Total Due</p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
@@ -232,34 +188,125 @@ export const RepaymentDetailsPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Error */}
-        {paymentError && (
-          <div style={{ padding: '0.875rem 1rem', background: 'rgba(239,68,68,0.1)', color: 'var(--error)', borderRadius: '10px', fontSize: '0.875rem', marginBottom: '1rem' }}>
-            {paymentError}
-          </div>
+        {isProcessing && (
+           <div style={{ padding: '1rem', background: 'var(--bg-primary)', borderRadius: '12px', boxShadow: 'var(--shadow-outset)', display: 'flex', alignItems: 'center', gap: '0.75rem', color: '#eab308' }}>
+             <Clock size={20} />
+             <div>
+               <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 600 }}>Payment Verification in Progress</h4>
+               <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Your payment proof has been submitted and is waiting for admin approval.</p>
+             </div>
+           </div>
         )}
 
-        {/* Success */}
-        {verifyPaymentMutation.isSuccess && (
-          <div style={{ padding: '0.875rem 1rem', background: 'rgba(34,197,94,0.1)', color: 'var(--success)', borderRadius: '10px', fontSize: '0.875rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <CheckCircle size={16} /> Payment successful! Your repayment has been updated.
-          </div>
-        )}
-
-        {/* Pay Now Button */}
-        {!isPaid && Number(repayment.remaining_amount) > 0 && !verifyPaymentMutation.isSuccess && (
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        {!isPaid && !isProcessing && Number(repayment.remaining_amount) > 0 && !isPaying && (
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1rem' }}>
             <button
               className="btn btn-primary"
               style={{ padding: '0.875rem 2.5rem', fontSize: '1rem', minWidth: '180px' }}
-              onClick={handlePayment}
-              disabled={paymentLoading || createOrderMutation.isPending}
+              onClick={() => setIsPaying(true)}
             >
-              {paymentLoading || createOrderMutation.isPending ? 'Processing...' : '💳 Pay Now'}
+              💳 Pay Now
             </button>
           </div>
         )}
       </div>
+
+      {isPaying && (
+        <div className="card" style={{ background: 'var(--bg-secondary)', boxShadow: 'var(--shadow-inset)' }}>
+          <h3 style={{ margin: '0 0 1.5rem', fontSize: '1.25rem', color: 'var(--text-primary)' }}>Make a Repayment</h3>
+          
+          {platformSettings && (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', marginBottom: '2rem' }}>
+              <div style={{ padding: '1.25rem', background: 'var(--bg-primary)', borderRadius: '12px', boxShadow: 'var(--shadow-outset)' }}>
+                <h4 style={{ margin: '0 0 1rem', fontSize: '1rem', color: 'var(--text-primary)' }}>Bank Transfer</h4>
+                {platformSettings.bank_details ? (
+                  <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', margin: 0, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+                    {platformSettings.bank_details}
+                  </pre>
+                ) : (
+                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', margin: 0 }}>Not available</p>
+                )}
+              </div>
+              <div style={{ padding: '1.25rem', background: 'var(--bg-primary)', borderRadius: '12px', boxShadow: 'var(--shadow-outset)' }}>
+                <h4 style={{ margin: '0 0 1rem', fontSize: '1rem', color: 'var(--text-primary)' }}>UPI Payment</h4>
+                {platformSettings.upi_id ? (
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--bg-secondary)', padding: '0.75rem', borderRadius: '8px' }}>
+                    <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{platformSettings.upi_id}</span>
+                    <button onClick={() => copyToClipboard(platformSettings.upi_id!)} style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer' }}>
+                      <Copy size={18} />
+                    </button>
+                  </div>
+                ) : (
+                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', margin: 0 }}>Not available</p>
+                )}
+                
+                {platformSettings.upi_qr_document_id && (
+                  <div style={{ marginTop: '1rem', textAlign: 'center' }}>
+                     <img 
+                       src={`/api/v1/documents/${platformSettings.upi_qr_document_id}/file`} 
+                       alt="UPI QR Code" 
+                       style={{ maxWidth: '160px', borderRadius: '8px', boxShadow: 'var(--shadow-outset)' }} 
+                     />
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmitPayment}>
+            {paymentError && (
+              <div style={{ padding: '0.875rem 1rem', background: 'rgba(239,68,68,0.1)', color: 'var(--error)', borderRadius: '10px', fontSize: '0.875rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <AlertCircle size={16} /> {paymentError}
+              </div>
+            )}
+
+            <div className="form-group" style={{ marginBottom: '1.5rem' }}>
+              <label>Transaction UTR / Reference ID</label>
+              <input 
+                type="text" 
+                className="form-control" 
+                placeholder="Enter 12-digit UTR or Reference ID" 
+                value={referenceId}
+                onChange={(e) => setReferenceId(e.target.value)}
+                required
+              />
+            </div>
+            
+            <div className="form-group" style={{ marginBottom: '2rem' }}>
+              <label>Payment Screenshot</label>
+              <input 
+                type="file" 
+                className="form-control" 
+                accept="image/*,.pdf"
+                onChange={(e) => setScreenshot(e.target.files ? e.target.files[0] : null)}
+                required
+              />
+              <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.5rem' }}>
+                Please upload a clear screenshot of the successful payment showing the UTR and amount.
+              </p>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem' }}>
+              <button 
+                type="button" 
+                className="btn" 
+                style={{ background: 'var(--bg-secondary)', color: 'var(--text-secondary)' }}
+                onClick={() => setIsPaying(false)}
+                disabled={payManualMutation.isPending}
+              >
+                Cancel
+              </button>
+              <button 
+                type="submit" 
+                className="btn btn-primary"
+                disabled={payManualMutation.isPending}
+              >
+                {payManualMutation.isPending ? 'Submitting...' : 'Submit Payment Proof'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 };

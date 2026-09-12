@@ -89,6 +89,28 @@ async def get_withdrawals(
     """Get the borrower's withdrawal requests."""
     return await credit_service.get_withdrawals(current_user.id)
 
+from app.modules.documents.service import DocumentService
+from app.core.s3 import s3_service
+
+@router.get("/withdrawals/{withdrawal_id}/screenshot")
+async def get_withdrawal_screenshot(
+    withdrawal_id: uuid.UUID,
+    current_user: User = Depends(require_borrower),
+    credit_service: CreditService = Depends(get_credit_service)
+):
+    """Get a presigned URL to view the payment screenshot for a withdrawal."""
+    withdrawal = await credit_service.get_withdrawal(withdrawal_id, current_user.id)
+    if not withdrawal or not withdrawal.payment_screenshot_key:
+        raise HTTPException(status_code=404, detail="Screenshot not found.")
+    
+    try:
+        doc_id = uuid.UUID(withdrawal.payment_screenshot_key)
+        document_service = DocumentService(credit_service.uow, s3_service)
+        url, mime_type = await document_service.get_presigned_view_url(doc_id)
+        return {"url": url, "mime_type": mime_type}
+    except Exception as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
 @router.get("/withdrawal-options", response_model=WithdrawalOptionsResponse)
 async def get_withdrawal_options(
     current_user: User = Depends(require_borrower),
@@ -127,6 +149,8 @@ async def generate_agreement(
             term_id=request.term_id
         )
     except Exception as e:
+        import traceback
+        traceback.print_exc()
         raise HTTPException(status_code=400, detail=str(e))
 
 from fastapi.responses import FileResponse
@@ -178,28 +202,39 @@ async def preview_repayment(
         raise HTTPException(status_code=404, detail="Repayment not found.")
     return repayment
 
-@router.post("/repayments/{repayment_id}/create-order", response_model=RepaymentOrderResponse)
-async def create_repayment_order(
+from fastapi import Form, UploadFile, File
+from app.modules.documents.service import DocumentService
+from app.core.s3 import s3_service
+
+@router.post("/repayments/{repayment_id}/pay-manual", response_model=RepaymentResponse)
+async def initiate_manual_repayment(
     repayment_id: uuid.UUID,
+    reference_id: str = Form(...),
+    screenshot: UploadFile = File(...),
     current_user: User = Depends(require_borrower),
     credit_service: CreditService = Depends(get_credit_service)
 ):
-    """Create a Razorpay order to pay the remaining amount."""
+    """Submit manual repayment proof."""
     try:
-        order = await credit_service.create_repayment_order(repayment_id, current_user.id)
-        return order
+        # Upload screenshot
+        doc_service = DocumentService(UnitOfWork(), s3_service)
+        doc = await doc_service.direct_upload(current_user.id, "REPAYMENT_PROOF", screenshot)
+        
+        # Initiate repayment
+        return await credit_service.initiate_manual_repayment(
+            repayment_id, current_user.id, reference_id, str(doc.id)
+        )
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-@router.post("/repayments/{repayment_id}/verify", response_model=RepaymentResponse)
-async def verify_repayment(
-    repayment_id: uuid.UUID,
-    current_user: User = Depends(require_borrower),
-    credit_service: CreditService = Depends(get_credit_service)
-):
-    """Verify the razorpay order server-side manually."""
-    try:
-        return await credit_service.verify_repayment(repayment_id, current_user.id)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+from app.modules.admin.schemas import PlatformPaymentSettingsResponse
+from app.modules.admin.service import AdminSettingsService
 
+@router.get("/platform/payment-settings", response_model=PlatformPaymentSettingsResponse)
+async def get_platform_payment_settings():
+    """Get the platform bank details for manual repayments."""
+    settings_service = AdminSettingsService(UnitOfWork())
+    settings = await settings_service.get_payment_settings()
+    if not settings:
+        return PlatformPaymentSettingsResponse()
+    return settings

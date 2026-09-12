@@ -17,6 +17,7 @@ export const useNotifications = () => {
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectDelayRef = useRef(INITIAL_RECONNECT_DELAY);
   const reconnectTimeoutRef = useRef<number | null>(null);
+  const pingIntervalRef = useRef<number | null>(null);
   const reconnectAttemptsRef = useRef(0);
 
   const connect = async () => {
@@ -52,6 +53,13 @@ export const useNotifications = () => {
         reconnectDelayRef.current = INITIAL_RECONNECT_DELAY;
         reconnectAttemptsRef.current = 0;
         
+        // Setup ping interval every 30 seconds
+        pingIntervalRef.current = window.setInterval(() => {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send("ping");
+          }
+        }, 30000);
+        
         // If we previously connected and got disconnected, we should sync missed notifications
         if (isInitialized) {
           syncUnread();
@@ -59,6 +67,9 @@ export const useNotifications = () => {
       };
 
       ws.onmessage = (event) => {
+        if (event.data === "pong") {
+          return; // Ignore pong responses
+        }
         try {
           const notification = JSON.parse(event.data);
           addNotification(notification);
@@ -105,6 +116,11 @@ export const useNotifications = () => {
     if (reconnectTimeoutRef.current) {
       window.clearTimeout(reconnectTimeoutRef.current);
       reconnectTimeoutRef.current = null;
+    }
+    
+    if (pingIntervalRef.current) {
+      window.clearInterval(pingIntervalRef.current);
+      pingIntervalRef.current = null;
     }
     
     if (wsRef.current) {

@@ -29,6 +29,8 @@ class CreditWithdrawResponse(BaseModel):
     id: uuid.UUID
     credit_account_id: uuid.UUID
     amount: Decimal
+    platform_commission: Optional[Decimal] = None
+    disbursement_amount: Optional[Decimal] = None
     status: str
     bank_account_id: uuid.UUID
     term_id: Optional[uuid.UUID] = None
@@ -37,6 +39,8 @@ class CreditWithdrawResponse(BaseModel):
     interest_amount: Optional[Decimal] = None
     total_repayment: Optional[Decimal] = None
     due_date: Optional[datetime] = None
+    provider_transaction_id: Optional[str] = None
+    payment_screenshot_key: Optional[str] = None
     created_at: datetime
     
     class Config:
@@ -72,6 +76,8 @@ class WithdrawPreviewRequest(BaseModel):
 
 class WithdrawPreviewResponse(BaseModel):
     amount: Decimal
+    platform_commission: Decimal
+    disbursement_amount: Decimal
     term_id: uuid.UUID
     interest_rate: Decimal
     tenure_months: int
@@ -89,6 +95,8 @@ class GenerateAgreementResponse(BaseModel):
     generated_at: datetime
     file_path: str
     amount: Decimal
+    platform_commission: Decimal
+    disbursement_amount: Decimal
     term_id: uuid.UUID
     interest_rate: Decimal
     tenure_months: int

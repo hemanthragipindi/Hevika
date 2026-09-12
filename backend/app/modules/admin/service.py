@@ -477,3 +477,51 @@ class AdminKycService:
                 await uow.commit()
                 await uow.session.refresh(term)
             return term
+
+class AdminSettingsService:
+    def __init__(self, uow: UnitOfWork):
+        self.uow = uow
+
+    async def get_payment_settings(self) -> Any:
+        from app.modules.admin.model import PlatformPaymentSettings
+        async with self.uow as uow:
+            stmt = select(PlatformPaymentSettings).limit(1)
+            res = await uow.session.execute(stmt)
+            return res.scalars().first()
+
+    async def update_payment_settings(self, admin_id: uuid.UUID, bank_details: str | None, upi_id: str | None, document_id: str | None, platform_commission_rate: Decimal | None) -> Any:
+        from app.modules.admin.model import PlatformPaymentSettings
+        from sqlalchemy import text
+        async with self.uow as uow:
+            stmt = select(PlatformPaymentSettings).limit(1)
+            res = await uow.session.execute(stmt)
+            settings = res.scalars().first()
+            
+            if not settings:
+                settings = PlatformPaymentSettings(
+                    bank_details=bank_details,
+                    upi_id=upi_id,
+                    upi_qr_document_id=document_id,
+                    platform_commission_rate=platform_commission_rate if platform_commission_rate is not None else Decimal("2.00")
+                )
+                uow.session.add(settings)
+            else:
+                settings.bank_details = bank_details
+                settings.upi_id = upi_id
+                if platform_commission_rate is not None:
+                    settings.platform_commission_rate = platform_commission_rate
+                if document_id is not None:
+                    settings.upi_qr_document_id = document_id
+                settings.updated_at = text("now()")
+            
+            uow.session.add(create_audit_record(
+                admin_id=admin_id,
+                action="UPDATE_PAYMENT_SETTINGS",
+                resource_type="PlatformPaymentSettings",
+                resource_id="singleton",
+                metadata={"bank_details": bank_details, "upi_id": upi_id, "document_updated": bool(document_id), "platform_commission_rate": str(platform_commission_rate) if platform_commission_rate else None}
+            ))
+            
+            await uow.commit()
+            await uow.session.refresh(settings)
+            return settings

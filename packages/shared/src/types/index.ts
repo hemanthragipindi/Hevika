@@ -62,6 +62,8 @@ export interface Withdrawal {
   created_at: string;
   processed_at?: string;
   reference_id?: string;
+  provider_transaction_id?: string;
+  payment_screenshot_key?: string;
 }
 
 export interface WithdrawalAmountOption {
@@ -75,4 +77,23 @@ export interface CreditTerm {
   tenure_months: number;
   interest_rate: string;
   status: "ACTIVE" | "INACTIVE";
+}
+
+export interface Repayment {
+  id: string;
+  total_due: string;
+  principal_due: string;
+  interest_due: string;
+  remaining_amount: string;
+  status: "PENDING" | "PROCESSING" | "PAID";
+  due_date: string;
+  created_at: string;
+  payment_reference_id?: string;
+  payment_screenshot_key?: string;
+}
+
+export interface PlatformPaymentSettings {
+  bank_details?: string;
+  upi_id?: string;
+  upi_qr_document_id?: string;
 }

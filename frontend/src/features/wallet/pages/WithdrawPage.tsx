@@ -378,6 +378,14 @@ export const WithdrawPage: React.FC = () => {
                     <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>₹{previewData.amount.toLocaleString()}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>Platform Commission</span>
+                    <span style={{ fontWeight: 500, color: 'var(--error)' }}>-₹{previewData.platform_commission.toLocaleString()}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', fontWeight: 500 }}>Disbursement Amount</span>
+                    <span style={{ fontWeight: 600, color: 'var(--success)' }}>₹{previewData.disbursement_amount.toLocaleString()}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>Interest ({previewData.interest_rate}% for {previewData.tenure_months}m)</span>
                     <span style={{ fontWeight: 500, color: 'var(--text-primary)' }}>₹{previewData.interest_amount.toLocaleString()}</span>
                   </div>
@@ -600,7 +608,10 @@ export const WithdrawPage: React.FC = () => {
                 <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
                   <div style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 500 }}>Transferring</div>
                   <div style={{ fontSize: '3.5rem', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em', lineHeight: 1 }}>
-                    ₹{previewData.amount.toLocaleString()}
+                    ₹{previewData.disbursement_amount.toLocaleString()}
+                  </div>
+                  <div style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', marginTop: '0.75rem' }}>
+                    Principal: ₹{previewData.amount.toLocaleString()} | Commission: ₹{previewData.platform_commission.toLocaleString()}
                   </div>
                 </div>
 

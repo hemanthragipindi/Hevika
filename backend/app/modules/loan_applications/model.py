@@ -34,7 +34,7 @@ class LoanApplication(Base, UUIDModel, TimestampMixin, VersionMixin):
     
     application_number: Mapped[str] = mapped_column(String, unique=True, nullable=False)
     user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
-    loan_product_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("loan_products.id", ondelete="RESTRICT"), nullable=False)
+    loan_product_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("loan_products.id", ondelete="RESTRICT"), nullable=False, index=True)
     requested_amount: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False)
     requested_tenure: Mapped[int] = mapped_column(Integer, nullable=False)
     purpose: Mapped[str | None] = mapped_column(String, nullable=True)
@@ -55,10 +55,10 @@ class LoanApplication(Base, UUIDModel, TimestampMixin, VersionMixin):
 class LoanApplicationStatusHistory(Base, UUIDModel):
     __tablename__ = "loan_application_status_history"
     
-    application_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("loan_applications.id", ondelete="RESTRICT"), nullable=False)
+    application_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("loan_applications.id", ondelete="RESTRICT"), nullable=False, index=True)
     previous_status: Mapped[str | None] = mapped_column(String, nullable=True)
     new_status: Mapped[str] = mapped_column(String, nullable=False)
-    changed_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=True)
+    changed_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=True, index=True)
     reason: Mapped[str | None] = mapped_column(String, nullable=True)
     
     # Using 'history_metadata' to avoid conflict with SQLAlchemy's 'metadata' reserved keyword on DeclarativeBase

@@ -35,7 +35,7 @@ class LoanAccount(Base, UUIDModel, TimestampMixin, VersionMixin):
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     offer_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("loan_offers.id", ondelete="RESTRICT"), nullable=False
@@ -66,12 +66,12 @@ class LoanAccountStatusHistory(Base, UUIDModel):
     __tablename__ = "loan_account_status_history"
 
     loan_account_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("loan_accounts.id", ondelete="RESTRICT"), nullable=False
+        ForeignKey("loan_accounts.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     previous_status: Mapped[str | None] = mapped_column(String, nullable=True)
     new_status: Mapped[str] = mapped_column(String, nullable=False)
     changed_by: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("users.id", ondelete="RESTRICT"), nullable=True
+        ForeignKey("users.id", ondelete="RESTRICT"), nullable=True, index=True
     )
     reason: Mapped[str | None] = mapped_column(String, nullable=True)
     
@@ -128,7 +128,7 @@ class Repayment(Base, UUIDModel, TimestampMixin, VersionMixin):
     )
 
     loan_account_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("loan_accounts.id", ondelete="RESTRICT"), nullable=False
+        ForeignKey("loan_accounts.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     amount: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False)
     payment_date: Mapped[datetime] = mapped_column(

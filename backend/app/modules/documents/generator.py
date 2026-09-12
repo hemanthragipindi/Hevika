@@ -14,6 +14,8 @@ class DocumentGenerator:
         borrower_name: str,
         credit_account_id: str,
         amount: Decimal,
+        platform_commission: Decimal,
+        disbursement_amount: Decimal,
         interest_rate: Decimal,
         tenure_months: int,
         interest_amount: Decimal,
@@ -57,21 +59,23 @@ class DocumentGenerator:
         
         c.setFont("Helvetica", 10)
         c.drawString(1 * inch, height - 3.8 * inch, f"Withdrawal Amount: Rs. {amount:,.2f}")
-        c.drawString(1 * inch, height - 4.0 * inch, f"Tenure: {tenure_months} Month(s)")
-        c.drawString(1 * inch, height - 4.2 * inch, f"Interest Rate: {interest_rate}%")
-        c.drawString(1 * inch, height - 4.4 * inch, f"Interest Amount: Rs. {interest_amount:,.2f}")
+        c.drawString(1 * inch, height - 4.0 * inch, f"Platform Commission: Rs. {platform_commission:,.2f}")
+        c.drawString(1 * inch, height - 4.2 * inch, f"Disbursement Amount: Rs. {disbursement_amount:,.2f}")
+        c.drawString(1 * inch, height - 4.4 * inch, f"Tenure: {tenure_months} Month(s)")
+        c.drawString(1 * inch, height - 4.6 * inch, f"Interest Rate: {interest_rate}%")
+        c.drawString(1 * inch, height - 4.8 * inch, f"Interest Amount: Rs. {interest_amount:,.2f}")
         
         c.setFont("Helvetica-Bold", 10)
-        c.drawString(1 * inch, height - 4.8 * inch, f"Total Repayment: Rs. {total_repayment:,.2f}")
-        c.drawString(1 * inch, height - 5.0 * inch, f"Due Date: {due_date.strftime('%d %b %Y')}")
+        c.drawString(1 * inch, height - 5.2 * inch, f"Total Repayment: Rs. {total_repayment:,.2f}")
+        c.drawString(1 * inch, height - 5.4 * inch, f"Due Date: {due_date.strftime('%d %b %Y')}")
         
         c.setFont("Helvetica", 10)
-        c.drawString(1 * inch, height - 5.4 * inch, f"Disbursement Bank Account (Ending in): {bank_account_last4}")
+        c.drawString(1 * inch, height - 5.8 * inch, f"Disbursement Bank Account (Ending in): {bank_account_last4}")
         
         # Terms and Conditions
         c.setFont("Helvetica-Bold", 12)
-        c.drawString(1 * inch, height - 6 * inch, "Terms & Conditions")
-        c.line(1 * inch, height - 6.1 * inch, width - 1 * inch, height - 6.1 * inch)
+        c.drawString(1 * inch, height - 6.4 * inch, "Terms & Conditions")
+        c.line(1 * inch, height - 6.5 * inch, width - 1 * inch, height - 6.5 * inch)
         
         c.setFont("Helvetica", 10)
         terms = [
@@ -79,10 +83,11 @@ class DocumentGenerator:
             "2. Late payments may attract additional penalties as per Hevika's policy.",
             "3. The disbursed amount will be credited to the specified Bank Account.",
             "4. This agreement is electronically generated and acts as a binding contract",
-            "   upon explicit acceptance by the Borrower via the Hevika platform."
+            "   upon explicit acceptance by the Borrower via the Hevika platform.",
+            "5. Platform commission is deducted upfront from the withdrawal amount."
         ]
         
-        y_pos = height - 6.6 * inch
+        y_pos = height - 7.0 * inch
         for term in terms:
             c.drawString(1 * inch, y_pos, term)
             y_pos -= 0.2 * inch

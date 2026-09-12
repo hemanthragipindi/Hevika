@@ -35,13 +35,13 @@ class LenderMatch(Base, UUIDModel, TimestampMixin, VersionMixin):
     )
 
     application_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("loan_applications.id", ondelete="RESTRICT"), nullable=False
+        ForeignKey("loan_applications.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     lender_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("lenders.id", ondelete="RESTRICT"), nullable=False
+        ForeignKey("lenders.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     lender_product_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("lender_products.id", ondelete="RESTRICT"), nullable=False
+        ForeignKey("lender_products.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     status: Mapped[str] = mapped_column(String, nullable=False)
     
@@ -73,12 +73,12 @@ class LenderMatchStatusHistory(Base, UUIDModel):
     __tablename__ = "lender_match_status_history"
 
     lender_match_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("lender_matches.id", ondelete="RESTRICT"), nullable=False
+        ForeignKey("lender_matches.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     previous_status: Mapped[str | None] = mapped_column(String, nullable=True)
     new_status: Mapped[str] = mapped_column(String, nullable=False)
     changed_by: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("users.id", ondelete="RESTRICT"), nullable=True
+        ForeignKey("users.id", ondelete="RESTRICT"), nullable=True, index=True
     )
     reason: Mapped[str | None] = mapped_column(String, nullable=True)
     history_metadata: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
@@ -108,13 +108,13 @@ class LoanOffer(Base, UUIDModel, TimestampMixin, VersionMixin):
     )
 
     application_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("loan_applications.id", ondelete="RESTRICT"), nullable=False
+        ForeignKey("loan_applications.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     lender_match_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("lender_matches.id", ondelete="RESTRICT"), nullable=False
     )
     lender_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("lenders.id", ondelete="RESTRICT"), nullable=False
+        ForeignKey("lenders.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     
     loan_amount: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False)
@@ -154,12 +154,12 @@ class LoanOfferStatusHistory(Base, UUIDModel):
     __tablename__ = "loan_offer_status_history"
 
     loan_offer_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("loan_offers.id", ondelete="RESTRICT"), nullable=False
+        ForeignKey("loan_offers.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     previous_status: Mapped[str | None] = mapped_column(String, nullable=True)
     new_status: Mapped[str] = mapped_column(String, nullable=False)
     changed_by: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("users.id", ondelete="RESTRICT"), nullable=True
+        ForeignKey("users.id", ondelete="RESTRICT"), nullable=True, index=True
     )
     reason: Mapped[str | None] = mapped_column(String, nullable=True)
     history_metadata: Mapped[dict | None] = mapped_column(JSONB, nullable=True)

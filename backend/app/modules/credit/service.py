@@ -75,9 +75,20 @@ class CreditService:
             import datetime
             due_date = datetime.datetime.now(datetime.timezone.utc) + relativedelta(months=term.tenure_months)
 
+            from app.modules.admin.model import PlatformPaymentSettings
+            stmt_settings = select(PlatformPaymentSettings).limit(1)
+            res_settings = await uow.session.execute(stmt_settings)
+            settings = res_settings.scalars().first()
+            
+            platform_commission_rate = settings.platform_commission_rate if settings and settings.platform_commission_rate is not None else Decimal("2.00")
+            platform_commission = (amount * (platform_commission_rate / Decimal("100.0"))).quantize(Decimal('0.01'))
+            disbursement_amount = amount - platform_commission
+
             withdrawal = CreditWithdrawal(
                 credit_account_id=account.id,
                 amount=amount,
+                platform_commission=platform_commission,
+                disbursement_amount=disbursement_amount,
                 bank_account_id=bank_account_id,
                 status="INITIATED",
                 term_id=term_id,
@@ -129,59 +140,43 @@ class CreditService:
             withdrawal_id = withdrawal.id
             await uow.commit()
             
-        # --- PHASE B: EXTERNAL PROVIDER CALL (Outside DB Transaction) ---
-        from app.modules.payments.payout_provider import get_payout_provider
-        provider = get_payout_provider()
-        
-        try:
-            payout_res = await provider.initiate_payout(**provider_kwargs)
-            new_status = payout_res.get("status", "PROCESSING")
-            new_ref = payout_res.get("provider_payout_id")
-            failure_reason = None
-        except Exception as e:
-            import httpx
-            if isinstance(e, httpx.HTTPStatusError):
-                # 400 (Bad Request) and 422 (Unprocessable Entity) are usually definitive validation failures.
-                # 401/403 (Auth), 404 (Not Found), 429 (Rate Limit), 408 (Timeout) might be ambiguous or transient API issues.
-                if e.response.status_code in (400, 422):
-                    new_status = "FAILED"
-                    failure_reason = f"Provider rejected (Definitive): {e.response.status_code} - {e.response.text}"
-                else:
-                    new_status = "PENDING_RECONCILIATION"
-                    failure_reason = f"Provider 4xx/5xx error (Ambiguous): {e.response.status_code} - {e.response.text}"
-            elif isinstance(e, httpx.RequestError):
-                new_status = "PENDING_RECONCILIATION"
-                failure_reason = f"Provider network/timeout error: {str(e)}"
-            else:
-                new_status = "PENDING_RECONCILIATION"
-                failure_reason = f"Unexpected error: {str(e)}"
-            new_ref = None
-            
-        # --- PHASE C: DATABASE TRANSACTION (Update Provider Status) ---
+        return withdrawal
+
+    async def approve_manual_withdrawal(self, withdrawal_id: uuid.UUID, reference_id: str, screenshot_key: str, admin_id: uuid.UUID) -> None:
+        """Approves a manual withdrawal and marks it PROCESSED."""
+        from app.modules.credit.model import CreditWithdrawal
         async with self.uow as uow:
-            stmt_update = select(CreditWithdrawal).where(CreditWithdrawal.id == withdrawal_id).with_for_update()
-            res_update = await uow.session.execute(stmt_update)
-            withdrawal = res_update.scalars().first()
-            if withdrawal:
-                withdrawal.status = new_status
-                if new_ref:
-                    withdrawal.reference_id = new_ref
-                if failure_reason:
-                    withdrawal.failure_reason = failure_reason
+            stmt = select(CreditWithdrawal).where(CreditWithdrawal.id == withdrawal_id).with_for_update()
+            result = await uow.session.execute(stmt)
+            withdrawal = result.scalars().first()
 
-                # Save fund account ID to bank account if generated
-                returned_fund_account_id = payout_res.get("fund_account_id") if 'payout_res' in locals() else None
-                if returned_fund_account_id and returned_fund_account_id != provider_kwargs.get("razorpay_fund_account_id"):
-                    from app.modules.users.model import UserBankAccount
-                    stmt_bank_upd = select(UserBankAccount).where(UserBankAccount.id == bank_account_id).with_for_update()
-                    res_bank_upd = await uow.session.execute(stmt_bank_upd)
-                    bank_acc_to_upd = res_bank_upd.scalars().first()
-                    if bank_acc_to_upd:
-                        bank_acc_to_upd.razorpay_fund_account_id = returned_fund_account_id
+            if not withdrawal:
+                raise ValueError("Withdrawal not found")
+            if withdrawal.status != "INITIATED":
+                raise ValueError(f"Withdrawal is in {withdrawal.status} status, cannot approve manually.")
 
-                await uow.commit()
-                await uow.session.refresh(withdrawal)
-            return withdrawal
+            withdrawal.reference_id = reference_id
+            withdrawal.payment_screenshot_key = screenshot_key
+            await uow.commit()
+
+        await self.process_successful_payout(withdrawal_id, reference_id)
+
+    async def reject_manual_withdrawal(self, withdrawal_id: uuid.UUID, reason: str, admin_id: uuid.UUID) -> None:
+        """Rejects a manual withdrawal and marks it FAILED."""
+        from app.modules.credit.model import CreditWithdrawal
+        async with self.uow as uow:
+            stmt = select(CreditWithdrawal).where(CreditWithdrawal.id == withdrawal_id).with_for_update()
+            result = await uow.session.execute(stmt)
+            withdrawal = result.scalars().first()
+
+            if not withdrawal:
+                raise ValueError("Withdrawal not found")
+            if withdrawal.status != "INITIATED":
+                raise ValueError(f"Withdrawal is in {withdrawal.status} status, cannot reject manually.")
+
+            await uow.commit()
+
+        await self.process_failed_payout(withdrawal_id, "MANUAL_REJECT", reason)
 
     async def mock_process_withdrawal(self, withdrawal_id: uuid.UUID) -> None:
         """Simulates asynchronous webhook processing of a withdrawal."""
@@ -253,6 +248,17 @@ class CreditService:
                     status="PENDING"
                 )
                 uow.session.add(repayment)
+                
+                from app.modules.notifications.service import NotificationService
+                NotificationService.create_notification(
+                    db=uow.session,
+                    user_id=account.user_id,
+                    type="WITHDRAWAL_SUCCESS",
+                    title="Withdrawal Successful",
+                    message=f"Your withdrawal of ₹{withdrawal.amount} was successful.",
+                    entity_type="WITHDRAWAL",
+                    entity_id=withdrawal.id
+                )
             
             await uow.commit()
 
@@ -273,6 +279,21 @@ class CreditService:
             withdrawal.failure_reason = reason
             if not withdrawal.reference_id:
                 withdrawal.reference_id = provider_payout_id
+                
+            stmt_acc = select(CreditAccount).where(CreditAccount.id == withdrawal.credit_account_id)
+            res_acc = await uow.session.execute(stmt_acc)
+            account = res_acc.scalars().first()
+            if account:
+                from app.modules.notifications.service import NotificationService
+                NotificationService.create_notification(
+                    db=uow.session,
+                    user_id=account.user_id,
+                    type="WITHDRAWAL_FAILED",
+                    title="Withdrawal Failed",
+                    message=f"Your withdrawal of ₹{withdrawal.amount} failed. Reason: {reason}",
+                    entity_type="WITHDRAWAL",
+                    entity_id=withdrawal.id
+                )
                 
             await uow.commit()
 
@@ -331,6 +352,19 @@ class CreditService:
             result = await uow.session.execute(stmt)
             return list(result.scalars().all())
 
+    async def get_withdrawal(self, withdrawal_id: uuid.UUID, user_id: uuid.UUID) -> Optional['CreditWithdrawal']:
+        from app.modules.credit.model import CreditWithdrawal
+        async with self.uow as uow:
+            account = await self.get_credit_account(user_id)
+            if not account:
+                return None
+            stmt = select(CreditWithdrawal).where(
+                CreditWithdrawal.id == withdrawal_id,
+                CreditWithdrawal.credit_account_id == account.id
+            )
+            result = await uow.session.execute(stmt)
+            return result.scalar_one_or_none()
+
     async def get_withdrawal_options(self, user_id: uuid.UUID) -> dict:
         from app.modules.credit.model import WithdrawalAmountOption, CreditAccountTerm, CreditTerm, CreditWithdrawal
         from sqlalchemy import func
@@ -372,6 +406,7 @@ class CreditService:
     async def preview_withdrawal(self, user_id: uuid.UUID, amount: Decimal, term_id: uuid.UUID) -> dict:
         from app.core.exceptions import ValidationException
         from app.modules.credit.model import CreditTerm, CreditAccountTerm
+        from app.modules.admin.model import PlatformPaymentSettings
         from dateutil.relativedelta import relativedelta
         import datetime
         
@@ -391,15 +426,25 @@ class CreditService:
             if not term:
                 raise ValidationException("Invalid or unassigned credit term.")
 
+            stmt_settings = select(PlatformPaymentSettings).limit(1)
+            res_settings = await uow.session.execute(stmt_settings)
+            settings = res_settings.scalars().first()
+            
+            platform_commission_rate = settings.platform_commission_rate if settings and settings.platform_commission_rate is not None else Decimal("2.00")
+
             interest_rate = term.interest_rate
             tenure_months = term.tenure_months
             
+            platform_commission = (amount * (platform_commission_rate / Decimal("100.0"))).quantize(Decimal('0.01'))
+            disbursement_amount = amount - platform_commission
             interest_amount = (amount * interest_rate) / Decimal("100.0")
             total_repayment = amount + interest_amount
             due_date = datetime.datetime.now(datetime.timezone.utc) + relativedelta(months=tenure_months)
 
             return {
                 "amount": amount,
+                "platform_commission": platform_commission,
+                "disbursement_amount": disbursement_amount,
                 "term_id": term_id,
                 "interest_rate": interest_rate,
                 "tenure_months": tenure_months,
@@ -422,12 +467,14 @@ class CreditService:
             stmt_prof = select(UserProfile).where(UserProfile.user_id == user_id)
             res_prof = await uow.session.execute(stmt_prof)
             prof = res_prof.scalars().first()
-            borrower_name = f"{prof.first_name} {prof.last_name}"
+            borrower_name = f"{prof.first_name} {prof.last_name}" if prof else "Hevika User"
             
         doc_meta = DocumentGenerator.generate_withdrawal_agreement(
             borrower_name=borrower_name,
             credit_account_id=str(account.id),
             amount=preview["amount"],
+            platform_commission=preview["platform_commission"],
+            disbursement_amount=preview["disbursement_amount"],
             interest_rate=preview["interest_rate"],
             tenure_months=preview["tenure_months"],
             interest_amount=preview["interest_amount"],
@@ -440,7 +487,7 @@ class CreditService:
             "document_id": uuid.UUID(doc_meta["document_id"]),
             "version": doc_meta["version"],
             "generated_at": doc_meta["generated_at"],
-            "file_path": doc_meta["file_path"],
+            "file_path": doc_meta["storage_key"],
             **preview
         }
 
@@ -471,40 +518,133 @@ class CreditService:
             result = await uow.session.execute(stmt)
             return result.scalars().first()
 
-    async def create_repayment_order(self, repayment_id: uuid.UUID, user_id: uuid.UUID) -> dict:
+    async def initiate_manual_repayment(self, repayment_id: uuid.UUID, user_id: uuid.UUID, reference_id: str, screenshot_key: str) -> Any:
         from app.core.exceptions import ValidationException
-        from app.modules.payments.provider import get_payment_provider
-
         repayment = await self.get_repayment(repayment_id, user_id)
         if not repayment:
             raise ValidationException("Repayment not found.")
-        
         if repayment.status == "PAID":
             raise ValidationException("Repayment is already paid.")
-            
         if repayment.remaining_amount <= 0:
             raise ValidationException("No remaining amount to pay.")
+            
+        async with self.uow as uow:
+            uow.session.add(repayment)
+            repayment.status = "PROCESSING"
+            repayment.payment_reference_id = reference_id
+            repayment.payment_screenshot_key = screenshot_key
+            await uow.commit()
+            await uow.session.refresh(repayment)
+            return repayment
 
-        provider = get_payment_provider()
-        
-        # We pass notes containing the repayment_id so it returns in the webhook
-        notes = {
-            "repayment_id": str(repayment.id)
-        }
-        
-        return await provider.create_order(
-            amount=repayment.remaining_amount,
-            receipt_id=str(repayment.id),
-            notes=notes
-        )
-
-    async def verify_repayment(self, repayment_id: uuid.UUID, user_id: uuid.UUID):
-        # Verification is mainly handled by webhooks, but this allows frontend to fetch the current status.
-        repayment = await self.get_repayment(repayment_id, user_id)
+    async def approve_manual_repayment(self, repayment_id: uuid.UUID, admin_id: uuid.UUID) -> Any:
         from app.core.exceptions import ValidationException
-        if not repayment:
-            raise ValidationException("Repayment not found.")
-        return repayment
+        from app.modules.admin.service import create_audit_record
+        
+        async with self.uow as uow:
+            from app.modules.credit.model import Repayment
+            stmt = select(Repayment).where(Repayment.id == repayment_id)
+            res = await uow.session.execute(stmt)
+            repayment = res.scalars().first()
+            
+            if not repayment:
+                raise ValidationException("Repayment not found.")
+            if repayment.status != "PROCESSING":
+                raise ValidationException(f"Cannot approve repayment in status {repayment.status}")
+                
+            amount_to_pay = repayment.remaining_amount
+            reference = repayment.payment_reference_id or f"manual-apprv-{repayment_id}"
+            
+        # Call existing allocate_repayment to handle ledger entries and balances safely
+        await self.allocate_repayment(repayment_id, amount_to_pay, reference)
+        
+        async with self.uow as uow:
+            from app.modules.credit.model import CreditAccount
+            from app.modules.auth.model import User
+            from sqlalchemy.orm import joinedload
+            stmt = select(Repayment).options(
+                joinedload(Repayment.account).joinedload(CreditAccount.user).joinedload(User.profile)
+            ).where(Repayment.id == repayment_id)
+            res = await uow.session.execute(stmt)
+            repayment = res.scalars().first()
+            
+            uow.session.add(create_audit_record(
+                admin_id=admin_id,
+                action="APPROVE_REPAYMENT",
+                resource_type="Repayment",
+                resource_id=str(repayment_id),
+                metadata={"amount": str(amount_to_pay), "reference": reference}
+            ))
+            
+            from app.modules.notifications.service import NotificationService
+            NotificationService.create_notification(
+                db=uow.session,
+                user_id=repayment.user_id,
+                type="REPAYMENT_APPROVED",
+                title="Repayment Approved",
+                message=f"Your repayment of ₹{amount_to_pay} has been approved and allocated.",
+                entity_type="REPAYMENT",
+                entity_id=repayment_id
+            )
+            
+            await uow.commit()
+            await uow.session.refresh(repayment)
+            return repayment
+
+    async def reject_manual_repayment(self, repayment_id: uuid.UUID, admin_id: uuid.UUID, reason: str) -> Any:
+        from app.core.exceptions import ValidationException
+        from app.modules.admin.service import create_audit_record
+        
+        async with self.uow as uow:
+            from app.modules.credit.model import Repayment, CreditAccount
+            from app.modules.auth.model import User
+            from sqlalchemy.orm import joinedload
+            stmt = select(Repayment).options(
+                joinedload(Repayment.account).joinedload(CreditAccount.user).joinedload(User.profile)
+            ).where(Repayment.id == repayment_id)
+            res = await uow.session.execute(stmt)
+            repayment = res.scalars().first()
+            
+            if not repayment:
+                raise ValidationException("Repayment not found.")
+            if repayment.status != "PROCESSING":
+                raise ValidationException(f"Cannot reject repayment in status {repayment.status}")
+                
+            repayment.status = "PENDING"
+            
+            uow.session.add(create_audit_record(
+                admin_id=admin_id,
+                action="REJECT_REPAYMENT",
+                resource_type="Repayment",
+                resource_id=str(repayment_id),
+                reason=reason
+            ))
+            
+            from app.modules.notifications.service import NotificationService
+            NotificationService.create_notification(
+                db=uow.session,
+                user_id=repayment.user_id,
+                type="REPAYMENT_REJECTED",
+                title="Repayment Rejected",
+                message=f"Your repayment was rejected. Reason: {reason}",
+                entity_type="REPAYMENT",
+                entity_id=repayment_id
+            )
+            
+            await uow.commit()
+            await uow.session.refresh(repayment)
+            return repayment
+
+    async def get_processing_repayments(self) -> List[Any]:
+        from app.modules.credit.model import Repayment, CreditAccount
+        from app.modules.auth.model import User
+        from sqlalchemy.orm import joinedload
+        async with self.uow as uow:
+            stmt = select(Repayment).options(
+                joinedload(Repayment.account).joinedload(CreditAccount.user).joinedload(User.profile)
+            ).where(Repayment.status == "PROCESSING").order_by(Repayment.created_at.asc())
+            res = await uow.session.execute(stmt)
+            return list(res.scalars().all())
 
     async def allocate_repayment(self, repayment_id: uuid.UUID, amount: Decimal, reference_id: str) -> None:
         """

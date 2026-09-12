@@ -19,3 +19,4 @@ prometheus-client
 sentry-sdk
 resend
 httpx
+reportlab

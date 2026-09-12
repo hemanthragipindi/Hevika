@@ -43,7 +43,7 @@ class EligibilityRule(Base, UUIDModel, TimestampMixin, VersionMixin):
     __tablename__ = "eligibility_rules"
     
     code: Mapped[str] = mapped_column(String, unique=True, nullable=False)
-    loan_product_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("loan_products.id", ondelete="RESTRICT"), nullable=False)
+    loan_product_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("loan_products.id", ondelete="RESTRICT"), nullable=False, index=True)
     rule_type: Mapped[str] = mapped_column(String, nullable=False)
     operator: Mapped[str] = mapped_column(String, nullable=False)
     value: Mapped[dict | list] = mapped_column(JSONB, nullable=False)
@@ -71,8 +71,8 @@ class LenderProduct(Base, UUIDModel, TimestampMixin, VersionMixin):
         ),
     )
     
-    lender_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("lenders.id", ondelete="RESTRICT"), nullable=False)
-    loan_product_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("loan_products.id", ondelete="RESTRICT"), nullable=False)
+    lender_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("lenders.id", ondelete="RESTRICT"), nullable=False, index=True)
+    loan_product_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("loan_products.id", ondelete="RESTRICT"), nullable=False, index=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     
     interest_rate_min: Mapped[Decimal | None] = mapped_column(Numeric(10, 4), nullable=True)

@@ -14,6 +14,8 @@ interface UnifiedTransaction {
   status: string;
   isDebit: boolean;
   reference?: string;
+  paymentScreenshotKey?: string;
+  isWithdrawal?: boolean;
 }
 
 export const TransactionsPage: React.FC = () => {
@@ -47,7 +49,9 @@ export const TransactionsPage: React.FC = () => {
             date: new Date(w.created_at),
             status: w.status,
             isDebit: false, // For credit account, a withdrawal is increasing exposure
-            reference: w.reference_id
+            reference: w.provider_transaction_id || w.reference_id,
+            paymentScreenshotKey: w.payment_screenshot_key,
+            isWithdrawal: true
           });
         });
         
@@ -281,6 +285,20 @@ export const TransactionsPage: React.FC = () => {
               )}
             </div>
             
+            {selectedTx.isWithdrawal && selectedTx.paymentScreenshotKey && (
+              <button 
+                className="btn btn-primary btn-full-width" 
+                onClick={() => {
+                  if (selectedTx.paymentScreenshotKey) {
+                    window.open(`/api/v1/documents/${selectedTx.paymentScreenshotKey}/file`, '_blank');
+                  }
+                }}
+                style={{ marginBottom: '1rem' }}
+              >
+                View Payment Slip
+              </button>
+            )}
+
             <button className="btn btn-secondary btn-full-width" onClick={() => setSelectedTx(null)}>
               Close
             </button>
