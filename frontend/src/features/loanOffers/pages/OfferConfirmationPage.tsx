@@ -1,3 +1,4 @@
+import { PartyPopper } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { LoanOfferResponse } from '../../offers/types';
@@ -77,7 +78,7 @@ export const OfferConfirmationPage: React.FC = () => {
 
   return (
     <div style={{ padding: '24px', maxWidth: '800px', margin: '0 auto', textAlign: 'center' }}>
-      <div style={{ fontSize: '4rem', marginBottom: '16px' }}>🎉</div>
+      <PartyPopper size={64} style={{ marginBottom: '16px' }} aria-hidden="true" />
       <h1 style={{ margin: '0 0 8px 0', color: '#f8fafc', fontSize: '2rem', fontWeight: 700 }}>
         Offer Accepted!
       </h1>

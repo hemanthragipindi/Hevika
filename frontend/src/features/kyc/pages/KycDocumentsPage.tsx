@@ -11,10 +11,11 @@ import { SelfieCapture } from '../components/SelfieCapture';
 import { InputField } from '../../../components/ui/InputField';
 import { DatePicker } from '../../../components/ui/DatePicker';
 import '../../documents/styles/documents.css';
+import { Badge, CheckCircle, Contact, FileCheck } from 'lucide-react';
 
 const KYC_IDENTITY_DOCS = [
-  { id: 'PAN', title: 'PAN Card', icon: '🪪', required: true },
-  { id: 'AADHAAR', title: 'Aadhaar / ID', icon: '🆔', required: true },
+  { id: 'PAN', title: 'PAN Card', icon: Badge, required: true },
+  { id: 'AADHAAR', title: 'Aadhaar / ID', icon: Contact, required: true },
 ];
 
 export const KycDocumentsPage: React.FC = () => {
@@ -159,7 +160,7 @@ export const KycDocumentsPage: React.FC = () => {
     return (
       <div className="page-container" style={{ maxWidth: '600px', margin: '4rem auto', textAlign: 'center' }}>
         <div className="card" style={{ padding: '3rem' }}>
-          <div style={{ fontSize: '4rem', marginBottom: '1rem' }}>{user?.kyc_status === 'APPROVED' ? '✅' : '✓'}</div>
+          {user?.kyc_status === 'APPROVED' ? <CheckCircle size={64} style={{ marginBottom: '1rem' }} aria-hidden="true" /> : <FileCheck size={64} style={{ marginBottom: '1rem' }} aria-hidden="true" />}
           <h2 style={{ fontSize: '1.75rem', marginBottom: '1rem' }}>
             {user?.kyc_status === 'APPROVED' ? 'KYC Approved' : 'KYC Submitted Successfully'}
           </h2>
@@ -354,7 +355,7 @@ export const KycDocumentsPage: React.FC = () => {
                   )}
                 </div>
                 <div style={{ marginTop: '1.5rem', padding: '1rem', backgroundColor: 'var(--bg-secondary)', borderRadius: '8px', color: 'var(--success)', textAlign: 'center', fontWeight: 500, width: '100%', maxWidth: '400px' }}>
-                  ✓ Selfie uploaded successfully!
+                  <CheckCircle size={17} aria-hidden="true" /> Selfie uploaded successfully!
                 </div>
                 <button 
                   type="button" 

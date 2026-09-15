@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../../store/authStore';
+import { Bell, ChevronDown, Menu } from 'lucide-react';
 import '../styles/dashboard.css';
 
 interface DashboardHeaderProps {
@@ -41,7 +42,7 @@ export const DashboardHeader = ({ onMenuClick }: DashboardHeaderProps) => {
     <header className="dashboard-header">
       <div className="header-left" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
         <button className="hamburger-btn" onClick={onMenuClick}>
-          ☰
+          <Menu size={20} aria-hidden="true" />
         </button>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <img src="/fevicon1.png" alt="Logo" style={{ height: '28px', width: '28px', borderRadius: '6px' }} />
@@ -51,7 +52,7 @@ export const DashboardHeader = ({ onMenuClick }: DashboardHeaderProps) => {
 
       <div className="header-right">
         <button className="notification-btn" aria-label="Notifications">
-          🔔
+          <Bell size={20} aria-hidden="true" />
           <span className="notification-badge"></span>
         </button>
 
@@ -64,7 +65,7 @@ export const DashboardHeader = ({ onMenuClick }: DashboardHeaderProps) => {
               {getInitials(displayName)}
             </div>
             <span className="profile-name">{displayName}</span>
-            <span>▼</span>
+            <ChevronDown size={16} aria-hidden="true" />
           </button>
 
           {isProfileOpen && (

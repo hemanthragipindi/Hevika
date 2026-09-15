@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useBorrowerJourney } from '../../../hooks/api/useBorrowerJourney';
 import { useAuthStore } from '../../../store/authStore';
+import { Ban, Lock } from 'lucide-react';
 
 export const CreditEligibilityPage: React.FC = () => {
   const { user } = useAuthStore();
@@ -16,7 +17,7 @@ export const CreditEligibilityPage: React.FC = () => {
     return (
       <div className="page-container" style={{ maxWidth: '600px', margin: '4rem auto', textAlign: 'center' }}>
         <div className="card" style={{ padding: '3rem' }}>
-          <div style={{ fontSize: '4rem', marginBottom: '1rem' }}>🔒</div>
+          <Lock size={64} style={{ marginBottom: '1rem' }} aria-hidden="true" />
           <h2 style={{ fontSize: '1.75rem', marginBottom: '1rem' }}>Credit Locked</h2>
           <p style={{ color: 'var(--text-secondary)', marginBottom: '2rem' }}>
             Complete your KYC and wait for approval to unlock your credit limit.
@@ -31,7 +32,7 @@ export const CreditEligibilityPage: React.FC = () => {
     return (
       <div className="page-container" style={{ maxWidth: '600px', margin: '4rem auto', textAlign: 'center' }}>
         <div className="card" style={{ padding: '3rem' }}>
-          <div style={{ fontSize: '4rem', marginBottom: '1rem' }}>🚫</div>
+          <Ban size={64} style={{ marginBottom: '1rem' }} aria-hidden="true" />
           <h2 style={{ fontSize: '1.75rem', marginBottom: '1rem' }}>Credit Unavailable</h2>
           <p style={{ color: 'var(--text-secondary)', marginBottom: '2rem' }}>
             Your credit account is currently {credit?.status?.toLowerCase() || 'unavailable'}.

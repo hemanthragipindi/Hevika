@@ -3,6 +3,7 @@ import { Document, DocumentType } from '../types';
 import { DocumentStatusBadge } from './DocumentStatusBadge';
 import { format } from 'date-fns';
 import '../styles/documents.css';
+import { Badge } from 'lucide-react';
 
 interface DocumentCardProps {
   document: Document;
@@ -22,7 +23,7 @@ export const DocumentCard: React.FC<DocumentCardProps> = ({ document, documentTy
           <div className="document-icon" style={{ 
             width: '40px', height: '40px', background: 'var(--bg-tertiary)', borderRadius: 'var(--radius-md)', 
             display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.25rem' 
-          }}>🪪</div>
+          }}><Badge size={22} aria-hidden="true" /></div>
           <div>
             <h3 style={{ fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>{docType?.name || 'Unknown Document'}</h3>
             {latestVersion && (

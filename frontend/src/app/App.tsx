@@ -26,8 +26,12 @@ export const App = () => {
 
   if (isLoading) {
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
-        Loading application...
+      <div className="app-loading" role="status" aria-live="polite">
+        <div className="app-loading__mark" aria-hidden="true">
+          <span className="app-loading__ring" />
+          <span className="app-loading__letter">H</span>
+        </div>
+        <span className="app-loading__text">Preparing your workspace</span>
       </div>
     );
   }

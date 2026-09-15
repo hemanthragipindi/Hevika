@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom';
+import { ArrowLeftRight, BarChart3, CreditCard, FileText, Folder, Headphones, Settings } from 'lucide-react';
 import '../styles/dashboard.css';
 
 interface DashboardSidebarProps {
@@ -30,49 +31,49 @@ export const DashboardSidebar = ({ isOpen, setIsOpen }: DashboardSidebarProps) =
             onClick={closeSidebar}
             end
           >
-            📊 Dashboard
+            <BarChart3 size={17} aria-hidden="true" /> Dashboard
           </NavLink>
           <NavLink 
             to="/account" 
             className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
             onClick={closeSidebar}
           >
-            💳 My Account
+            <CreditCard size={17} aria-hidden="true" /> My Account
           </NavLink>
           <NavLink 
             to="/loans" 
             className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
             onClick={closeSidebar}
           >
-            📄 Loans
+            <FileText size={17} aria-hidden="true" /> Loans
           </NavLink>
           <NavLink 
             to="/wallet/transactions" 
             className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
             onClick={closeSidebar}
           >
-            🔁 Transactions
+            <ArrowLeftRight size={17} aria-hidden="true" /> Transactions
           </NavLink>
           <NavLink 
             to="/documents" 
             className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
             onClick={closeSidebar}
           >
-            📁 Documents
+            <Folder size={17} aria-hidden="true" /> Documents
           </NavLink>
           <NavLink 
             to="/support" 
             className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
             onClick={closeSidebar}
           >
-            🎧 Support
+            <Headphones size={17} aria-hidden="true" /> Support
           </NavLink>
           <NavLink 
             to="/settings" 
             className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
             onClick={closeSidebar}
           >
-            ⚙️ Settings
+            <Settings size={17} aria-hidden="true" /> Settings
           </NavLink>
         </nav>
       </aside>

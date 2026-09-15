@@ -1,3 +1,4 @@
+import { BriefcaseBusiness } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { LoanOfferResponse } from '../../offers/types';
@@ -100,7 +101,7 @@ export const LoanOffersPage: React.FC = () => {
           textAlign: 'center',
           border: '1px dashed rgba(255,255,255,0.1)'
         }}>
-          <div style={{ fontSize: '3rem', marginBottom: '16px', opacity: 0.5 }}>💼</div>
+          <BriefcaseBusiness size={48} style={{ marginBottom: '16px', opacity: 0.5 }} aria-hidden="true" />
           <h3 style={{ color: '#f8fafc', margin: '0 0 8px 0' }}>No offers yet</h3>
           <p style={{ color: '#94a3b8', margin: 0 }}>
             We're still waiting for lenders to respond to your application.

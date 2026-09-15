@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { loanApplicationService } from '../../../services/loanApplications';
 import { documentsService } from '../../documents/services';
@@ -103,7 +104,7 @@ export const DocumentUploadStep = ({ applicationId, onSuccess, onBack }: Documen
           <ul style={{ listStyleType: 'none', padding: 0 }}>
             {uploadedDocs.map((doc, idx) => (
               <li key={idx} style={{ padding: '0.5rem 0', borderBottom: '1px solid var(--border-color)', color: 'var(--text-secondary)' }}>
-                ✓ {doc.name}
+                <Check size={15} aria-hidden="true" /> {doc.name}
               </li>
             ))}
           </ul>

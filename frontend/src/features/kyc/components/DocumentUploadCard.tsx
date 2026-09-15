@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
+import { Check, Clock, FileText, XCircle } from 'lucide-react';
 
 interface DocumentUploadCardProps {
   id: string;
   title: string;
-  icon: string;
+  icon: React.ComponentType<{ size?: number; 'aria-hidden'?: boolean }>;
   statusState: 'NOT_UPLOADED' | 'UPLOADED' | 'UNDER_REVIEW' | 'VERIFIED' | 'REJECTED' | string;
   statusLabel: string;
   statusColor: string;
@@ -30,6 +31,7 @@ export const DocumentUploadCard: React.FC<DocumentUploadCardProps> = ({
   filename
 }) => {
   const [showRemoveConfirm, setShowRemoveConfirm] = useState(false);
+  const DocumentIcon = icon;
 
   const handleRemoveClick = () => {
     setShowRemoveConfirm(true);
@@ -47,7 +49,7 @@ export const DocumentUploadCard: React.FC<DocumentUploadCardProps> = ({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', padding: '1rem 0' }}>
       <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
-        <div style={{ fontSize: '1.75rem', width: '48px', height: '48px', backgroundColor: 'var(--bg-secondary)', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{icon}</div>
+        <div style={{ fontSize: '1.75rem', width: '48px', height: '48px', backgroundColor: 'var(--bg-secondary)', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><DocumentIcon size={26} aria-hidden="true" /></div>
         
         <div style={{ flex: 1 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -60,28 +62,28 @@ export const DocumentUploadCard: React.FC<DocumentUploadCardProps> = ({
           {/* Status Display */}
           {statusState === 'UPLOADED' && (
             <div style={{ fontSize: '0.9rem', color: 'var(--success)', marginTop: '0.25rem', fontWeight: 500 }}>
-              ✓ Uploaded
-              {filename && <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 400, marginTop: '0.25rem', wordBreak: 'break-all' }}>📄 {filename}</div>}
+              <Check size={15} aria-hidden="true" /> Uploaded
+              {filename && <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 400, marginTop: '0.25rem', wordBreak: 'break-all' }}><FileText size={14} aria-hidden="true" /> {filename}</div>}
             </div>
           )}
           {statusState === 'UNDER_REVIEW' && (
             <div style={{ fontSize: '0.9rem', color: 'var(--warning)', marginTop: '0.25rem', fontWeight: 500 }}>
-              ⏳ Under Review
-              {filename && <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 400, marginTop: '0.25rem', wordBreak: 'break-all' }}>📄 {filename}</div>}
+              <Clock size={15} aria-hidden="true" /> Under Review
+              {filename && <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 400, marginTop: '0.25rem', wordBreak: 'break-all' }}><FileText size={14} aria-hidden="true" /> {filename}</div>}
               <p style={{ color: 'var(--text-secondary)', fontWeight: 400, marginTop: '0.25rem' }}>Your document is being reviewed.</p>
             </div>
           )}
           {statusState === 'VERIFIED' && (
             <div style={{ fontSize: '0.9rem', color: 'var(--success)', marginTop: '0.25rem', fontWeight: 500 }}>
-              ✓ Verified
-              {filename && <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 400, marginTop: '0.25rem', wordBreak: 'break-all' }}>📄 {filename}</div>}
+              <Check size={15} aria-hidden="true" /> Verified
+              {filename && <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 400, marginTop: '0.25rem', wordBreak: 'break-all' }}><FileText size={14} aria-hidden="true" /> {filename}</div>}
               <p style={{ color: 'var(--text-secondary)', fontWeight: 400, marginTop: '0.25rem' }}>Your document has been verified.</p>
             </div>
           )}
           {statusState === 'REJECTED' && (
             <div style={{ fontSize: '0.9rem', color: 'var(--error)', marginTop: '0.25rem', fontWeight: 500 }}>
-              ✕ Document Rejected
-              {filename && <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 400, marginTop: '0.25rem', wordBreak: 'break-all' }}>📄 {filename}</div>}
+              <XCircle size={15} aria-hidden="true" /> Document Rejected
+              {filename && <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 400, marginTop: '0.25rem', wordBreak: 'break-all' }}><FileText size={14} aria-hidden="true" /> {filename}</div>}
               <p style={{ color: 'var(--text-secondary)', fontWeight: 400, marginTop: '0.25rem' }}>Reason: {rejectionReason || 'Verification failed. Please ensure the document is clear.'}</p>
             </div>
           )}

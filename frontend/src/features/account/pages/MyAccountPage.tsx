@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { useAuthStore } from '../../../store/authStore';
 import { authService, Session } from '../../../services/auth';
 import { InputField } from '../../../components/ui/InputField';
+import { AlertTriangle, CheckCircle, ClipboardList, Clock, FileText, Laptop, Monitor, Search, Smartphone, User, XCircle } from 'lucide-react';
 import '../styles/account.css';
 
 export const MyAccountPage: React.FC = () => {
@@ -80,11 +81,11 @@ export const MyAccountPage: React.FC = () => {
     }
   };
 
-  const getDeviceEmoji = (userAgent: string | null): string => {
-    if (!userAgent) return '🖥️';
-    if (/mobile|android|iphone/i.test(userAgent)) return '📱';
-    if (/ipad|tablet/i.test(userAgent)) return '📱';
-    return '💻';
+  const getDeviceIcon = (userAgent: string | null) => {
+    if (!userAgent) return Monitor;
+    if (/mobile|android|iphone/i.test(userAgent)) return Smartphone;
+    if (/ipad|tablet/i.test(userAgent)) return Smartphone;
+    return Laptop;
   };
 
   const getDeviceText = (userAgent: string | null): string => {
@@ -194,7 +195,7 @@ export const MyAccountPage: React.FC = () => {
               <h2 className="section-subtitle">Profile</h2>
               <div className="stack-h" style={{ alignItems: 'center' }}>
                 <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: 'rgba(59, 130, 246, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(59, 130, 246, 0.4)', fontSize: '2rem' }}>
-                  <span>👤</span>
+                  <User size={32} aria-hidden="true" />
                 </div>
                 <div className="stack-v" style={{ gap: '6px' }}>
                   <div className="stack-v" style={{ gap: '2px' }}>
@@ -206,7 +207,7 @@ export const MyAccountPage: React.FC = () => {
                     <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', margin: 0 }}>{user.email}</p>
                   </div>
                   <Link to="/kyc" className="btn btn-primary" style={{ padding: '0.25rem 0.75rem', fontSize: '0.875rem', width: 'fit-content' }}>
-                    {user.kyc_status === 'APPROVED' ? '✅ KYC Verified' : user.kyc_status === 'PENDING' ? '⏳ KYC Pending' : '📋 Complete KYC'}
+                    {user.kyc_status === 'APPROVED' ? <><CheckCircle size={15} aria-hidden="true" /> KYC Verified</> : user.kyc_status === 'PENDING' ? <><Clock size={15} aria-hidden="true" /> KYC Pending</> : <><ClipboardList size={15} aria-hidden="true" /> Complete KYC</>}
                   </Link>
                 </div>
               </div>
@@ -234,11 +235,11 @@ export const MyAccountPage: React.FC = () => {
                     }`}
                     style={{ width: 'fit-content' }}
                   >
-                    {user.kyc_status === 'APPROVED' ? '✅ Verified'
-                      : user.kyc_status === 'PENDING' ? '⏳ Pending'
-                      : user.kyc_status === 'REJECTED' ? '❌ Rejected'
-                      : user.kyc_status === 'SUBMITTED' ? '🔍 Under Review'
-                      : '⚠️ Not Started'}
+                    {user.kyc_status === 'APPROVED' ? <><CheckCircle size={14} aria-hidden="true" /> Verified</>
+                      : user.kyc_status === 'PENDING' ? <><Clock size={14} aria-hidden="true" /> Pending</>
+                      : user.kyc_status === 'REJECTED' ? <><XCircle size={14} aria-hidden="true" /> Rejected</>
+                      : user.kyc_status === 'SUBMITTED' ? <><Search size={14} aria-hidden="true" /> Under Review</>
+                      : <><AlertTriangle size={14} aria-hidden="true" /> Not Started</>}
                   </span>
                 </div>
                 <div className="stack-v" style={{ gap: '0.25rem' }}>
@@ -418,7 +419,10 @@ export const MyAccountPage: React.FC = () => {
                     {sessions.map(session => (
                       <div key={session.jti} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', padding: '0.875rem', background: 'var(--bg-primary)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-outset)', flexWrap: 'wrap' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1, minWidth: '180px' }}>
-                          <div style={{ fontSize: '1.5rem' }}>{getDeviceEmoji(session.user_agent)}</div>
+                          {(() => {
+                            const DeviceIcon = getDeviceIcon(session.user_agent);
+                            return <DeviceIcon size={24} aria-hidden="true" />;
+                          })()}
                           <div className="stack-v" style={{ gap: '2px' }}>
                             <div style={{ fontWeight: 500, fontSize: '0.9rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                               {getDeviceText(session.user_agent)} · {getBrowserLabel(session.user_agent)}

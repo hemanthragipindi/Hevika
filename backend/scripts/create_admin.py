@@ -10,8 +10,8 @@ from app.core.security import hash_password
 from sqlalchemy import select
 
 async def create_admin():
-    email = "admin@hevika.com"
-    password = "Admin!2026"
+    email = "hevikafunds@gmail.com"
+    password = "Hevika@7132"
     
     async for session in get_db():
         # Check if exists

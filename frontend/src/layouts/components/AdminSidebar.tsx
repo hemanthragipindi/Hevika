@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom';
+import { ArrowDownCircle, ArrowLeftRight, BarChart3, ClipboardList, CreditCard, FileText, Landmark, Settings, Users, WalletCards } from 'lucide-react';
 
 interface AdminSidebarProps {
   isOpen: boolean;
@@ -29,70 +30,70 @@ export const AdminSidebar = ({ isOpen, setIsOpen }: AdminSidebarProps) => {
             onClick={closeSidebar}
             end
           >
-            📊 Dashboard
+            <BarChart3 size={17} aria-hidden="true" /> Dashboard
           </NavLink>
           <NavLink 
             to="/admin/users" 
             className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
             onClick={closeSidebar}
           >
-            👥 Users
+            <Users size={17} aria-hidden="true" /> Users
           </NavLink>
           <NavLink 
             to="/admin/kyc" 
             className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
             onClick={closeSidebar}
           >
-            📋 KYC Reviews
+            <ClipboardList size={17} aria-hidden="true" /> KYC Reviews
           </NavLink>
           <NavLink 
             to="/admin/credit" 
             className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
             onClick={closeSidebar}
           >
-            💳 Credit Management
+            <CreditCard size={17} aria-hidden="true" /> Credit Management
           </NavLink>
           <NavLink 
             to="/admin/transactions" 
             className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
             onClick={closeSidebar}
           >
-            🔁 Transactions
+            <ArrowLeftRight size={17} aria-hidden="true" /> Transactions
           </NavLink>
           <NavLink 
             to="/admin/withdrawals" 
             className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
             onClick={closeSidebar}
           >
-            💸 Withdrawals
+            <ArrowDownCircle size={17} aria-hidden="true" /> Withdrawals
           </NavLink>
           <NavLink 
             to="/admin/repayments" 
             className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
             onClick={closeSidebar}
           >
-            💰 Repayments
+            <WalletCards size={17} aria-hidden="true" /> Repayments
           </NavLink>
           <NavLink 
             to="/admin/payment-settings" 
             className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
             onClick={closeSidebar}
           >
-            🏦 Bank Settings
+            <Landmark size={17} aria-hidden="true" /> Bank Settings
           </NavLink>
           <NavLink 
             to="/admin/audit" 
             className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
             onClick={closeSidebar}
           >
-            📝 Audit Logs
+            <FileText size={17} aria-hidden="true" /> Audit Logs
           </NavLink>
           <NavLink 
             to="/admin/settings" 
             className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
             onClick={closeSidebar}
           >
-            ⚙️ Settings
+            <Settings size={17} aria-hidden="true" /> Settings
           </NavLink>
         </nav>
       </aside>

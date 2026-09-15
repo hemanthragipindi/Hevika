@@ -5,6 +5,7 @@ import { usePushNotifications } from '../../../hooks/usePushNotifications';
 import { userApi, UserProfileUpdate } from '../../../services/userApi';
 import { authService } from '../../../services/auth';
 import { InputField } from '../../../components/ui/InputField';
+import { Bell, Palette, Settings, Shield, User } from 'lucide-react';
 
 type TabType = 'profile' | 'general' | 'notifications' | 'security' | 'appearance';
 
@@ -141,7 +142,7 @@ export const SettingsPage: React.FC = () => {
             onClick={() => setActiveTab('profile')}
             style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '1rem 1.25rem', borderRadius: '12px', background: activeTab === 'profile' ? 'var(--bg-secondary)' : 'transparent', color: activeTab === 'profile' ? 'var(--primary)' : 'var(--text-secondary)', border: 'none', textAlign: 'left', cursor: 'pointer', fontWeight: 500 }}
           >
-            <span style={{ fontSize: '1.25rem' }}>👤</span>
+            <User size={19} aria-hidden="true" />
             Profile
           </button>
           <button 
@@ -149,7 +150,7 @@ export const SettingsPage: React.FC = () => {
             onClick={() => setActiveTab('general')}
             style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '1rem 1.25rem', borderRadius: '12px', background: activeTab === 'general' ? 'var(--bg-secondary)' : 'transparent', color: activeTab === 'general' ? 'var(--primary)' : 'var(--text-secondary)', border: 'none', textAlign: 'left', cursor: 'pointer', fontWeight: 500 }}
           >
-            <span style={{ fontSize: '1.25rem' }}>⚙️</span>
+            <Settings size={19} aria-hidden="true" />
             General
           </button>
           <button 
@@ -157,7 +158,7 @@ export const SettingsPage: React.FC = () => {
             onClick={() => setActiveTab('notifications')}
             style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '1rem 1.25rem', borderRadius: '12px', background: activeTab === 'notifications' ? 'var(--bg-secondary)' : 'transparent', color: activeTab === 'notifications' ? 'var(--primary)' : 'var(--text-secondary)', border: 'none', textAlign: 'left', cursor: 'pointer', fontWeight: 500 }}
           >
-            <span style={{ fontSize: '1.25rem' }}>🔔</span>
+            <Bell size={19} aria-hidden="true" />
             Notifications
           </button>
           <button 
@@ -165,7 +166,7 @@ export const SettingsPage: React.FC = () => {
             onClick={() => setActiveTab('security')}
             style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '1rem 1.25rem', borderRadius: '12px', background: activeTab === 'security' ? 'var(--bg-secondary)' : 'transparent', color: activeTab === 'security' ? 'var(--primary)' : 'var(--text-secondary)', border: 'none', textAlign: 'left', cursor: 'pointer', fontWeight: 500 }}
           >
-            <span style={{ fontSize: '1.25rem' }}>🛡️</span>
+            <Shield size={19} aria-hidden="true" />
             Security
           </button>
           <button 
@@ -173,7 +174,7 @@ export const SettingsPage: React.FC = () => {
             onClick={() => setActiveTab('appearance')}
             style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '1rem 1.25rem', borderRadius: '12px', background: activeTab === 'appearance' ? 'var(--bg-secondary)' : 'transparent', color: activeTab === 'appearance' ? 'var(--primary)' : 'var(--text-secondary)', border: 'none', textAlign: 'left', cursor: 'pointer', fontWeight: 500 }}
           >
-            <span style={{ fontSize: '1.25rem' }}>✨</span>
+            <Palette size={19} aria-hidden="true" />
             Appearance
           </button>
         </div>

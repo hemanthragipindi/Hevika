@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { usePendingApplications } from '../hooks/useAdminKyc';
+import { PartyPopper } from 'lucide-react';
 
 export const AdminKycDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -59,7 +60,7 @@ export const AdminKycDashboard: React.FC = () => {
           </div>
         ) : (
           <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-secondary)' }}>
-            <span style={{ fontSize: '2rem' }}>🎉</span>
+            <PartyPopper size={32} aria-hidden="true" />
             <p>No pending applications to review.</p>
           </div>
         )}

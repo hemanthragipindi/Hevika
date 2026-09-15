@@ -104,7 +104,7 @@ const LoginPage = () => {
             <div style={{ width: 40, height: 40, borderRadius: 8, background: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginRight: '1rem', fontWeight: 'bold', fontSize: '1.5rem' }}>
               F
             </div>
-            <h1 style={{ fontSize: '1.5rem', fontWeight: 700 }}>FintechPlatform</h1>
+            <h1 style={{ fontSize: '1.5rem', fontWeight: 700 }}>HevikaPlatform</h1>
           </div>
           <h2 style={{ fontSize: '3rem', fontWeight: 700, lineHeight: 1.1, marginBottom: '1.5rem' }}>
             The new standard in <br /><span style={{ color: 'var(--primary)' }}>digital lending</span>.

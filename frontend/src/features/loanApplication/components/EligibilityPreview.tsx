@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { loanApplicationService } from '../../../services/loanApplications';
 import { EligibilityResponse } from '../types';
+import { CheckCircle, XCircle } from 'lucide-react';
 
 interface EligibilityPreviewProps {
   productId: string;
@@ -51,7 +52,7 @@ export const EligibilityPreview = ({ productId, onSuccess, onBack }: Eligibility
       
       {result?.eligible ? (
         <div style={{ textAlign: 'center', padding: '2rem 0' }}>
-          <div style={{ fontSize: '3rem', color: 'var(--success-color)', marginBottom: '1rem' }}>✓</div>
+          <CheckCircle size={48} color="var(--success-color)" style={{ marginBottom: '1rem' }} aria-hidden="true" />
           <h3 style={{ fontSize: '1.25rem', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>You are Eligible!</h3>
           <p style={{ color: 'var(--text-secondary)', marginBottom: '2rem' }}>You meet all the requirements for this loan product.</p>
           <button 
@@ -64,7 +65,7 @@ export const EligibilityPreview = ({ productId, onSuccess, onBack }: Eligibility
       ) : (
         <div>
           <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-            <div style={{ fontSize: '3rem', color: 'var(--error-color)', marginBottom: '1rem' }}>✗</div>
+            <XCircle size={48} color="var(--error-color)" style={{ marginBottom: '1rem' }} aria-hidden="true" />
             <h3 style={{ fontSize: '1.25rem', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Eligibility Check Failed</h3>
             <p style={{ color: 'var(--text-secondary)' }}>Unfortunately, you do not meet the criteria for this loan product.</p>
           </div>

@@ -1,3 +1,4 @@
+import { CheckCircle } from 'lucide-react';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { walletService } from '../services';
@@ -52,7 +53,7 @@ export const AddMoneyPage: React.FC = () => {
 
         {success ? (
           <div style={{ textAlign: 'center', padding: '32px 0' }}>
-            <div style={{ color: 'var(--success)', fontSize: '3rem', marginBottom: '16px' }}>✓</div>
+            <CheckCircle size={48} color="var(--success)" style={{ marginBottom: '16px' }} aria-hidden="true" />
             <h3 style={{ color: 'var(--text-primary)', margin: '0 0 8px 0' }}>Payment Initiated</h3>
             <p style={{ color: 'var(--text-secondary)' }}>Redirecting you back to wallet...</p>
           </div>

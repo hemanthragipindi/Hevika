@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { Search } from 'lucide-react';
 import { adminApi, AdminWithdrawalResponse } from '../../../services/adminApi';
 
 export const AdminWithdrawals: React.FC = () => {
@@ -87,15 +88,30 @@ export const AdminWithdrawals: React.FC = () => {
         </div>
       </div>
 
-      <div className="card" style={{ padding: '24px', marginBottom: '24px' }}>
-        <input 
-          type="text" 
-          placeholder="Search by User Name, Email, or ID..." 
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="input-field"
-          style={{ width: '100%', maxWidth: '400px' }}
-        />
+      <div className="card" style={{ padding: '16px', marginBottom: '24px' }}>
+        <div style={{ position: 'relative', width: '100%', maxWidth: '480px' }}>
+          <Search
+            size={18}
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              left: '1rem',
+              top: '50%',
+              transform: 'translateY(-50%)',
+              color: 'var(--text-secondary)',
+              pointerEvents: 'none',
+            }}
+          />
+          <input
+            type="text"
+            className="form-control"
+            placeholder="Search by user name, email, or ID..."
+            aria-label="Search withdrawals"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            style={{ paddingLeft: '2.75rem' }}
+          />
+        </div>
       </div>
 
       {loading ? (

@@ -1,3 +1,4 @@
+import { ClipboardPen } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LoanApplicationResponse } from '../types';
@@ -123,7 +124,7 @@ export const MyApplicationsPage: React.FC = () => {
           textAlign: 'center',
           border: '1px dashed rgba(255,255,255,0.1)'
         }}>
-          <div style={{ fontSize: '3rem', marginBottom: '16px', opacity: 0.5 }}>📝</div>
+          <ClipboardPen size={48} style={{ marginBottom: '16px', opacity: 0.5 }} aria-hidden="true" />
           <h3 style={{ color: '#f8fafc', margin: '0 0 8px 0' }}>No applications found</h3>
           <p style={{ color: '#94a3b8', margin: 0 }}>
             {filter === 'ALL' 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { loanApplicationService } from '../../../services/loanApplications';
 import { LoanApplicationResponse, LoanProductAvailable } from '../types';
+import { ClipboardPen } from 'lucide-react';
 
 interface ReviewSubmitProps {
   applicationId: string;
@@ -28,7 +29,7 @@ export const ReviewSubmit = ({ applicationId, product, onSuccess, onBack }: Revi
   return (
     <div className="card" style={{ maxWidth: '600px', margin: '2rem auto', padding: '3rem' }}>
       <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-        <span style={{ fontSize: '3rem' }}>📝</span>
+        <ClipboardPen size={48} aria-hidden="true" />
         <h2 style={{ fontSize: '2rem', fontWeight: 700, margin: '1rem 0 0.5rem 0' }}>Review & Submit</h2>
         <p style={{ color: 'var(--text-secondary)', margin: 0 }}>You're almost there! Review your application details.</p>
       </div>

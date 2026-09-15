@@ -1,4 +1,5 @@
 import { LoanProductAvailable } from '../types';
+import { Inbox } from 'lucide-react';
 
 interface ProductSelectionProps {
   products: LoanProductAvailable[];
@@ -15,7 +16,7 @@ export const ProductSelection = ({ products, onSelect }: ProductSelectionProps) 
       
       {products.length === 0 ? (
         <div className="card" style={{ textAlign: 'center', padding: '4rem 2rem' }}>
-          <span style={{ fontSize: '3rem' }}>📭</span>
+          <Inbox size={48} aria-hidden="true" />
           <h3 style={{ marginTop: '1rem', fontSize: '1.25rem' }}>No products available</h3>
           <p style={{ color: 'var(--text-secondary)' }}>Check back later or contact support.</p>
         </div>

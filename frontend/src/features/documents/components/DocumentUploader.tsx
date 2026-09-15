@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { DocumentType } from '../types';
+import { FileText, Upload, X } from 'lucide-react';
 import '../styles/documents.css';
 
 interface DocumentUploaderProps {
@@ -134,7 +135,7 @@ export const DocumentUploader: React.FC<DocumentUploaderProps> = ({
             onChange={handleChange}
             style={{ display: 'none' }}
           />
-          <div className="dropzone-icon">📤</div>
+          <Upload className="dropzone-icon" size={32} aria-hidden="true" />
           <div className="dropzone-text">
             <span className="dropzone-main">Drag & Drop your document</span>
             <span className="dropzone-sub">or click to browse</span>
@@ -144,14 +145,14 @@ export const DocumentUploader: React.FC<DocumentUploaderProps> = ({
       ) : (
         <div className="file-selected" style={{ background: 'var(--bg-tertiary)', border: '1px solid var(--border)' }}>
           <div className="file-info">
-            <div className="document-icon">📄</div>
+            <FileText className="document-icon" size={24} aria-hidden="true" />
             <div>
               <div className="file-name">{selectedFile.name}</div>
               <div className="file-size">{(selectedFile.size / (1024 * 1024)).toFixed(2)} MB</div>
             </div>
           </div>
           <button className="remove-file" onClick={removeFile} disabled={isUploading}>
-            ✕
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
       )}

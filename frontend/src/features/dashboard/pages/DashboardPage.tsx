@@ -4,7 +4,7 @@ import { useAuthStore } from '../../../store/authStore';
 import { useBorrowerJourney } from '../../../hooks/api/useBorrowerJourney';
 import { Card, CardContent } from '../../../components/ui/Card';
 import { Progress } from '../../../components/ui/Progress';
-import { CheckCircle2, Clock, AlertCircle, ChevronRight, Download, Activity, FileText, ArrowDownCircle, User } from 'lucide-react';
+import { CheckCircle2, Clock, AlertCircle, ChevronRight, Download, Activity, FileText, ArrowDownCircle, User, Hand } from 'lucide-react';
 import { WithdrawalStatusTracker } from '../components/WithdrawalStatusTracker';
 import { UpcomingRepaymentCard } from '../components/UpcomingRepaymentCard';
 
@@ -219,7 +219,7 @@ export default function DashboardPage() {
       
       <div style={{ marginBottom: '2rem' }}>
         <h1 style={{ fontSize: '1.5rem', fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 0.5rem 0' }}>
-          {getGreeting()}, {firstName} 👋
+          {getGreeting()}, {firstName} <Hand size={24} aria-hidden="true" />
         </h1>
         <p style={{ color: 'var(--text-secondary)', margin: 0, fontSize: '0.95rem' }}>
           Here's your financial overview

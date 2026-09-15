@@ -4,6 +4,7 @@ import { DisbursementResponse } from '../types';
 import { disbursementsService } from '../services';
 import { loanOffersService } from '../../offers/services';
 import { LoanOfferResponse } from '../../offers/types';
+import { ArrowDownCircle, Check, X } from 'lucide-react';
 
 export const DisbursementStatusPage: React.FC = () => {
   const { offerId } = useParams<{ offerId: string }>();
@@ -62,7 +63,7 @@ export const DisbursementStatusPage: React.FC = () => {
         <div style={{ position: 'relative', width: '80px', height: '80px', margin: '0 auto 2rem auto' }}>
           <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, border: '4px solid var(--border)', borderRadius: '50%' }}></div>
           <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, border: '4px solid transparent', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
-          <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: '1.5rem' }}>💸</div>
+          <ArrowDownCircle size={24} style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }} aria-hidden="true" />
         </div>
         <h2 style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>Loading Status</h2>
         <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
@@ -89,7 +90,7 @@ export const DisbursementStatusPage: React.FC = () => {
     {
       title: 'Offer Accepted',
       desc: 'Your acceptance was received.',
-      icon: '✓',
+      icon: <Check size={20} aria-hidden="true" />,
       done: activeStep >= 0,
       active: activeStep === 0,
       color: 'var(--success)'
@@ -97,7 +98,7 @@ export const DisbursementStatusPage: React.FC = () => {
     {
       title: 'Processing',
       desc: 'Disbursement initiated with the lender.',
-      icon: activeStep > 1 ? '✓' : (activeStep === 1 ? '...' : '2'),
+      icon: activeStep > 1 ? <Check size={20} aria-hidden="true" /> : (activeStep === 1 ? '...' : '2'),
       done: activeStep >= 1,
       active: activeStep === 1,
       color: activeStep > 1 ? 'var(--success)' : (activeStep === 1 ? 'var(--primary)' : 'var(--bg-secondary)')
@@ -105,7 +106,7 @@ export const DisbursementStatusPage: React.FC = () => {
     {
       title: status === 'FAILED' ? 'Failed' : 'Completed',
       desc: activeStep === 2 ? (status === 'COMPLETED' ? 'Funds transferred.' : 'Disbursement failed.') : 'Pending completion.',
-      icon: activeStep === 2 ? (status === 'COMPLETED' ? '✓' : '✕') : '3',
+      icon: activeStep === 2 ? (status === 'COMPLETED' ? <Check size={20} aria-hidden="true" /> : <X size={20} aria-hidden="true" />) : '3',
       done: activeStep >= 2,
       active: activeStep === 2,
       color: activeStep === 2 && status === 'COMPLETED' ? 'var(--success)' : (activeStep === 2 && status === 'FAILED' ? 'var(--error)' : 'var(--bg-secondary)')
@@ -115,7 +116,7 @@ export const DisbursementStatusPage: React.FC = () => {
   return (
     <div className="page-container" style={{ maxWidth: '600px', margin: '0 auto', paddingTop: '2rem' }}>
       <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
-        <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>💸</div>
+        <ArrowDownCircle size={48} style={{ marginBottom: '1rem' }} aria-hidden="true" />
         <h1 style={{ margin: '0 0 0.5rem 0', fontSize: '2rem', fontWeight: 700 }}>
           Disbursement Status
         </h1>

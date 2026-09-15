@@ -1,3 +1,4 @@
+import { Camera } from 'lucide-react';
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 
 interface SelfieCaptureProps {
@@ -176,7 +177,7 @@ export const SelfieCapture: React.FC<SelfieCaptureProps> = ({ onCapture, isUploa
             disabled={!stream || isCameraStarting || !!error}
             style={{ width: '100%', padding: '1rem', borderRadius: '50px' }}
           >
-            📸 Take Photo
+            <Camera size={18} aria-hidden="true" /> Take Photo
           </button>
         )}
       </div>

@@ -72,6 +72,68 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+.app-loading {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+}
+
+.app-loading__mark {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  display: grid;
+  place-items: center;
+  border-radius: 24px;
+  background: var(--bg-secondary);
+  box-shadow: var(--shadow-outset);
+}
+
+.app-loading__letter {
+  position: relative;
+  z-index: 1;
+  color: var(--primary);
+  font-size: 1.75rem;
+  font-weight: 800;
+}
+
+.app-loading__ring {
+  position: absolute;
+  inset: -7px;
+  border: 3px solid transparent;
+  border-top-color: var(--primary);
+  border-right-color: var(--primary);
+  border-radius: 50%;
+  animation: app-loading-spin 1s linear infinite;
+}
+
+.app-loading__text {
+  font-size: 0.9rem;
+  letter-spacing: 0.02em;
+  animation: app-loading-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes app-loading-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes app-loading-pulse {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-loading__ring,
+  .app-loading__text {
+    animation: none;
+  }
+}
+
 a {
   color: var(--primary);
   text-decoration: none;

@@ -6,6 +6,7 @@ import { lenderMatchingService } from '../services';
 import { lendersService } from '../../lenders/services';
 import { LenderMatchCard } from '../components/LenderMatchCard';
 import { loanApplicationService } from '../../../services/loanApplications';
+import { RadioTower, Search, Sparkles, TriangleAlert } from 'lucide-react';
 
 export const LenderMatchesPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -47,7 +48,7 @@ export const LenderMatchesPage: React.FC = () => {
         <div style={{ position: 'relative', width: '120px', height: '120px', margin: '0 auto 2rem auto' }}>
           <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, border: '4px solid rgba(59, 130, 246, 0.2)', borderRadius: '50%' }}></div>
           <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, border: '4px solid transparent', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin 1.5s cubic-bezier(0.68, -0.55, 0.265, 1.55) infinite' }}></div>
-          <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: '2rem' }}>🔍</div>
+          <Search size={32} style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }} aria-hidden="true" />
         </div>
         <h2 style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>Finding the Best Lenders</h2>
         <p style={{ color: 'var(--text-secondary)' }}>Scanning our network for optimal matches...</p>
@@ -60,7 +61,7 @@ export const LenderMatchesPage: React.FC = () => {
     return (
       <div className="page-container" style={{ textAlign: 'center', marginTop: '4rem' }}>
         <div className="card" style={{ padding: '3rem', display: 'inline-block' }}>
-          <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>⚠️</div>
+          <TriangleAlert size={48} style={{ marginBottom: '1rem' }} aria-hidden="true" />
           <p style={{ color: 'var(--error)', fontWeight: 500, marginBottom: '1.5rem' }}>{error}</p>
           <button className="btn btn-primary" onClick={() => navigate(`/loan-applications/${id}`)}>
             Back to Details
@@ -108,7 +109,7 @@ export const LenderMatchesPage: React.FC = () => {
           <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: '400px', height: '400px', border: '1px dashed rgba(59, 130, 246, 0.1)', borderRadius: '50%' }}></div>
           
           <div style={{ position: 'relative', zIndex: 1 }}>
-            <div style={{ fontSize: '4rem', marginBottom: '1rem' }}>📡</div>
+            <RadioTower size={64} style={{ marginBottom: '1rem' }} aria-hidden="true" />
             <h3 style={{ fontSize: '1.5rem', marginBottom: '0.5rem', fontWeight: 600 }}>Analyzing Lender Network</h3>
             <p style={{ color: 'var(--text-secondary)', maxWidth: '400px', margin: '0 auto', lineHeight: 1.6 }}>
               Our matching engine is actively negotiating with lenders to get you the best possible terms. Please wait a moment.
@@ -142,7 +143,7 @@ export const LenderMatchesPage: React.FC = () => {
               boxShadow: '0 8px 20px -8px rgba(37, 99, 235, 0.5)'
             }}
           >
-            Review Your Offers ✨
+            <Sparkles size={18} aria-hidden="true" /> Review Your Offers
           </button>
         </div>
       )}

@@ -4,7 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { api } from '../../../services/api';
 import { creditApi } from '../../../services/creditApi';
 import { formatCurrency } from '../../../utils/formatters';
-import { ArrowLeft, CheckCircle, AlertCircle, Clock, Upload, Copy, Info } from 'lucide-react';
+import { ArrowLeft, CheckCircle, AlertCircle, Clock, Upload, Copy, Info, CreditCard } from 'lucide-react';
 
 interface Repayment {
   id: string;
@@ -205,7 +205,7 @@ export const RepaymentDetailsPage: React.FC = () => {
               style={{ padding: '0.875rem 2.5rem', fontSize: '1rem', minWidth: '180px' }}
               onClick={() => setIsPaying(true)}
             >
-              💳 Pay Now
+              <CreditCard size={18} aria-hidden="true" /> Pay Now
             </button>
           </div>
         )}

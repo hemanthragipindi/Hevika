@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuthStore } from '../../../store/authStore';
 import { userApi, UserProfileUpdate } from '../../../services/userApi';
 import { InputField } from '../../../components/ui/InputField';
+import { User } from 'lucide-react';
 import '../styles/account.css';
 
 export const ProfilePage: React.FC = () => {
@@ -95,7 +96,7 @@ export const ProfilePage: React.FC = () => {
         <div className="account-section glass" style={{ border: 'none', boxShadow: 'var(--shadow-outset)', borderRadius: 'var(--radius-lg)', padding: '2rem' }}>
           <div className="profile-info" style={{ marginBottom: '2rem' }}>
             <div className="profile-avatar" style={{ width: '80px', height: '80px', fontSize: '2.5rem', background: 'var(--bg-secondary)', border: 'none', boxShadow: 'var(--shadow-outset)', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%' }}>
-              <span className="avatar-icon">👤</span>
+              <User className="avatar-icon" size={40} aria-hidden="true" />
             </div>
             <div className="profile-details" style={{ marginLeft: '1.5rem' }}>
               <h2 className="profile-email" style={{ fontSize: '1.5rem', color: 'var(--text-primary)' }}>{user.email}</h2>

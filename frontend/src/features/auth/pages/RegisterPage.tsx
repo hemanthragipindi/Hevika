@@ -8,6 +8,7 @@ import { InputField } from '../../../components/ui/InputField';
 import { Button } from '../../../components/ui/Button';
 import { Toast } from '../../../components/ui/Toast';
 import { api } from '../../../services/api';
+import { Check, Mail, Wrench } from 'lucide-react';
 
 // Steps:
 // 1 → Enter phone → send SMS OTP
@@ -240,7 +241,7 @@ const RegisterPage = () => {
               />
               {generatedPhoneOtp && (
                 <div style={{ marginTop: '-0.5rem', marginBottom: '1rem', fontSize: '0.875rem', color: 'var(--primary)', fontWeight: 500, background: 'rgba(59,130,246,0.08)', padding: '0.5rem 0.75rem', borderRadius: '6px' }}>
-                  🔧 Dev Mode OTP: <strong>{generatedPhoneOtp}</strong>
+                  <Wrench size={15} aria-hidden="true" /> Dev Mode OTP: <strong>{generatedPhoneOtp}</strong>
                 </div>
               )}
               <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem' }}>
@@ -320,7 +321,7 @@ const RegisterPage = () => {
           {step === 4 && capturedFormData && (
             <div>
               <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
-                <div style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>📧</div>
+                <Mail size={40} style={{ marginBottom: '0.5rem' }} aria-hidden="true" />
                 <p style={{ fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 4px' }}>
                   Check your inbox
                 </p>
@@ -339,12 +340,12 @@ const RegisterPage = () => {
 
               {generatedEmailOtp && (
                 <div style={{ marginTop: '-0.5rem', marginBottom: '1rem', fontSize: '0.875rem', color: 'var(--primary)', fontWeight: 500, background: 'rgba(59,130,246,0.08)', padding: '0.5rem 0.75rem', borderRadius: '6px' }}>
-                  🔧 Dev Mode OTP: <strong>{generatedEmailOtp}</strong>
+                  <Wrench size={15} aria-hidden="true" /> Dev Mode OTP: <strong>{generatedEmailOtp}</strong>
                 </div>
               )}
 
               <Button fullWidth onClick={handleVerifyEmailOtp} isLoading={emailOtpLoading} disabled={emailOtp.length !== 6} style={{ marginTop: '0.75rem' }}>
-                Verify & Complete Registration ✓
+                <Check size={17} aria-hidden="true" /> Verify & Complete Registration
               </Button>
 
               <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>

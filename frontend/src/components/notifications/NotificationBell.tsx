@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useNotificationStore } from '../../store/notificationStore';
 import { useAuthStore } from '../../store/authStore';
 import { formatDistanceToNow } from 'date-fns';
+import { ArrowDownCircle, Bell, CreditCard, FileText, Handshake } from 'lucide-react';
 import './notifications.css';
 
 export const NotificationBell: React.FC = () => {
@@ -33,11 +34,11 @@ export const NotificationBell: React.FC = () => {
   const toggleDropdown = () => setIsOpen(!isOpen);
 
   const getIconForType = (type: string) => {
-    if (type.includes('LOAN')) return '📄';
-    if (type.includes('WALLET') || type.includes('PAYMENT')) return '💳';
-    if (type.includes('DISBURSEMENT')) return '💸';
-    if (type.includes('MATCH')) return '🤝';
-    return '🔔';
+    if (type.includes('LOAN')) return FileText;
+    if (type.includes('WALLET') || type.includes('PAYMENT')) return CreditCard;
+    if (type.includes('DISBURSEMENT')) return ArrowDownCircle;
+    if (type.includes('MATCH')) return Handshake;
+    return Bell;
   };
 
   const handleNotificationClick = (notification: any) => {
@@ -61,7 +62,7 @@ export const NotificationBell: React.FC = () => {
         className={`notification-bell-btn ${isOpen ? 'active' : ''}`}
         onClick={toggleDropdown}
       >
-        🔔
+        <Bell size={20} aria-hidden="true" />
         {unreadCount > 0 && (
           <span className="notification-badge">
             {unreadCount > 99 ? '99+' : unreadCount}
@@ -93,7 +94,10 @@ export const NotificationBell: React.FC = () => {
                   onClick={() => handleNotificationClick(notification)}
                 >
                   <div className="notification-icon">
-                    {getIconForType(notification.type)}
+                    {(() => {
+                      const Icon = getIconForType(notification.type);
+                      return <Icon size={18} aria-hidden="true" />;
+                    })()}
                   </div>
                   <div className="notification-content">
                     <h4 className="notification-title">{notification.title}</h4>

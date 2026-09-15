@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { WalletCards } from 'lucide-react';
 
 interface WalletCardProps {
   balance: number;
@@ -14,7 +15,7 @@ export const WalletCard = ({ balance }: WalletCardProps) => {
     <div className="card">
       <div className="card-header">
         <span className="card-title">Wallet</span>
-        <span>💰</span>
+        <WalletCards size={18} aria-hidden="true" />
       </div>
       
       <div className="wallet-balance-container" style={{ margin: '1rem 0 1.5rem' }}>
