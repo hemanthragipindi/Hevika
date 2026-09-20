@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useAuthStore } from '../../../store/authStore';
-import { userApi, UserProfileUpdate } from '../../../services/userApi';
+import { userApi, UserProfileUpdate, UserAddress } from '../../../services/userApi';
 import { InputField } from '../../../components/ui/InputField';
+import { Select } from '../../../components/ui/Select';
+import { DatePicker } from '../../../components/ui/DatePicker';
 import { User } from 'lucide-react';
 import '../styles/account.css';
 
@@ -16,7 +18,18 @@ export const ProfilePage: React.FC = () => {
     gender: ''
   });
   
+  const [addressData, setAddressData] = useState<UserAddress>({
+    address_type: 'CURRENT',
+    address_line1: '',
+    address_line2: '',
+    city: '',
+    state: '',
+    postal_code: '',
+    country: 'IN'
+  });
+
   const [originalData, setOriginalData] = useState<UserProfileUpdate | null>(null);
+  const [originalAddressData, setOriginalAddressData] = useState<UserAddress | null>(null);
   
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -41,6 +54,12 @@ export const ProfilePage: React.FC = () => {
       };
       setProfileData(profile);
       setOriginalData(profile);
+
+      const addresses = await userApi.getAddresses();
+      if (addresses && addresses.length > 0) {
+        setAddressData(addresses[0]);
+        setOriginalAddressData(addresses[0]);
+      }
     } catch (err) {
       console.error('Failed to fetch profile', err);
     } finally {
@@ -51,6 +70,9 @@ export const ProfilePage: React.FC = () => {
   const handleCancel = () => {
     if (originalData) {
       setProfileData(originalData);
+    }
+    if (originalAddressData) {
+      setAddressData(originalAddressData);
     }
     setIsEditing(false);
     setError(null);
@@ -72,7 +94,15 @@ export const ProfilePage: React.FC = () => {
       if (!payload.middle_name) delete payload.middle_name;
 
       await userApi.updateProfile(payload);
+      
+      if (addressData.id) {
+        await userApi.updateAddress(addressData.id, addressData);
+      } else {
+        await userApi.addAddress(addressData);
+      }
+
       setOriginalData({ ...profileData });
+      setOriginalAddressData({ ...addressData });
       setSuccess(true);
       setIsEditing(false);
       setTimeout(() => setSuccess(false), 3000);
@@ -140,63 +170,84 @@ export const ProfilePage: React.FC = () => {
                   disabled={!isEditing}
                 />
                 
-                <div className="form-group" style={{ marginBottom: '1rem' }}>
-                  <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>
-                    Gender
-                  </label>
-                  <select
-                    value={profileData.gender}
-                    onChange={(e) => setProfileData({...profileData, gender: e.target.value})}
-                    disabled={!isEditing}
-                    style={{
-                      width: '100%',
-                      padding: '0.75rem 1rem',
-                      background: 'var(--bg-secondary)',
-                      border: 'none',
-                      borderRadius: 'var(--radius-md)',
-                      color: 'var(--text-primary)',
-                      outline: 'none',
-                      transition: 'box-shadow var(--transition-fast)',
-                      boxShadow: 'var(--shadow-inset)',
-                      appearance: 'none',
-                      opacity: isEditing ? 1 : 0.7,
-                      cursor: isEditing ? 'auto' : 'not-allowed'
-                    }}
-                  >
-                    <option value="">Select Gender</option>
-                    <option value="MALE">Male</option>
-                    <option value="FEMALE">Female</option>
-                    <option value="OTHER">Other</option>
-                  </select>
-                </div>
+                <Select
+                  label="Gender"
+                  value={profileData.gender}
+                  onChange={(e) => setProfileData({...profileData, gender: e.target.value})}
+                  disabled={!isEditing}
+                  options={[
+                    { label: 'Select Gender', value: '' },
+                    { label: 'Male', value: 'MALE' },
+                    { label: 'Female', value: 'FEMALE' },
+                    { label: 'Other', value: 'OTHER' }
+                  ]}
+                  style={{
+                    opacity: isEditing ? 1 : 0.7,
+                    cursor: isEditing ? 'pointer' : 'not-allowed',
+                    pointerEvents: isEditing ? 'auto' : 'none'
+                  }}
+                />
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.5rem' }}>
-                <InputField 
-                  label="Date of Birth"
-                  type="date"
-                  value={profileData.dob}
-                  onChange={(e) => setProfileData({...profileData, dob: e.target.value})}
-                  disabled={!isEditing}
-                />
-                <div className="form-group" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                  <label style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Email Address (Read-only)</label>
-                  <input 
-                    type="email" 
-                    value={user.email} 
-                    disabled 
-                    style={{ 
-                      width: '100%',
-                      padding: '0.75rem 1rem',
-                      background: 'var(--bg-primary)',
-                      border: 'none',
-                      borderRadius: 'var(--radius-md)',
-                      color: 'var(--text-secondary)',
-                      boxShadow: 'var(--shadow-inset)',
-                      opacity: 0.7
-                    }}
+                <div style={{ opacity: isEditing ? 1 : 0.7, pointerEvents: isEditing ? 'auto' : 'none' }}>
+                  <DatePicker 
+                    label="Date of Birth"
+                    value={profileData.dob || ''}
+                    onChange={(date) => setProfileData({...profileData, dob: date})}
                   />
                 </div>
+                
+                <InputField 
+                  label="Email Address (Read-only)"
+                  type="email" 
+                  value={user.email} 
+                  disabled 
+                  style={{ opacity: 0.7, cursor: 'not-allowed' }}
+                />
+              </div>
+
+              <div className="top-row-divider" style={{ margin: '1rem 0', height: '1px', background: 'var(--border)' }}></div>
+              <h3 className="section-title" style={{ marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Address Details</h3>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.5rem' }}>
+                <InputField 
+                  label="Address Line 1"
+                  value={addressData.address_line1}
+                  onChange={(e) => setAddressData({...addressData, address_line1: e.target.value})}
+                  required
+                  disabled={!isEditing}
+                />
+                <InputField 
+                  label="Address Line 2 (Optional)"
+                  value={addressData.address_line2 || ''}
+                  onChange={(e) => setAddressData({...addressData, address_line2: e.target.value})}
+                  disabled={!isEditing}
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.5rem' }}>
+                <InputField 
+                  label="City"
+                  value={addressData.city}
+                  onChange={(e) => setAddressData({...addressData, city: e.target.value})}
+                  required
+                  disabled={!isEditing}
+                />
+                <InputField 
+                  label="State"
+                  value={addressData.state}
+                  onChange={(e) => setAddressData({...addressData, state: e.target.value})}
+                  required
+                  disabled={!isEditing}
+                />
+                <InputField 
+                  label="PIN Code"
+                  value={addressData.postal_code}
+                  onChange={(e) => setAddressData({...addressData, postal_code: e.target.value})}
+                  required
+                  disabled={!isEditing}
+                />
               </div>
 
               {error && (

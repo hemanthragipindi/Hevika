@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminApi, CreditAccountSummaryResponse } from '../../../services/adminApi';
+import { InputField } from '../../../components/ui/InputField';
 
 export const AdminCreditManagement: React.FC = () => {
   const queryClient = useQueryClient();
@@ -122,11 +123,10 @@ export const AdminCreditManagement: React.FC = () => {
                 <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>
                   New Limit (₹)
                 </label>
-                <input 
+                <InputField 
                   type="number" 
                   value={newLimit}
                   onChange={(e) => setNewLimit(e.target.value)}
-                  className="input-field" 
                   style={{ width: '100%' }}
                   placeholder="e.g. 75000"
                   required
@@ -136,10 +136,9 @@ export const AdminCreditManagement: React.FC = () => {
                 <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>
                   Reason (Audit Trail)
                 </label>
-                <textarea 
+                <textarea className="form-control" 
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  className="input-field" 
                   style={{ width: '100%', minHeight: '80px', resize: 'vertical' }}
                   placeholder="e.g. Income increased from new job..."
                   required

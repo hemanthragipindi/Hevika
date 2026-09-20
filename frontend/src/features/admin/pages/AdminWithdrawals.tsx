@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Search } from 'lucide-react';
 import { adminApi, AdminWithdrawalResponse } from '../../../services/adminApi';
+import { InputField } from '../../../components/ui/InputField';
 
 export const AdminWithdrawals: React.FC = () => {
   const [withdrawals, setWithdrawals] = useState<AdminWithdrawalResponse[]>([]);
@@ -102,9 +103,8 @@ export const AdminWithdrawals: React.FC = () => {
               pointerEvents: 'none',
             }}
           />
-          <input
+          <InputField
             type="text"
-            className="form-control"
             placeholder="Search by user name, email, or ID..."
             aria-label="Search withdrawals"
             value={searchTerm}
@@ -241,7 +241,7 @@ export const AdminWithdrawals: React.FC = () => {
               <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem', color: '#666' }}>
                 Transaction Reference ID
               </label>
-              <input
+              <InputField
                 type="text"
                 value={referenceId}
                 onChange={(e) => setReferenceId(e.target.value)}
@@ -263,7 +263,7 @@ export const AdminWithdrawals: React.FC = () => {
               <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem', color: '#666' }}>
                 Payment Screenshot
               </label>
-              <input
+              <InputField
                 type="file"
                 accept="image/*"
                 ref={fileInputRef}
@@ -304,7 +304,7 @@ export const AdminWithdrawals: React.FC = () => {
               </button>
               
               <div style={{ display: 'flex', gap: '8px' }}>
-                <input
+                <InputField
                   type="text"
                   placeholder="Reason for rejection"
                   value={rejectReason}

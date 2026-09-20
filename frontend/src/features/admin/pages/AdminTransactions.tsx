@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { adminApi } from '../../../services/adminApi';
+import { InputField } from '../../../components/ui/InputField';
 
 interface AdminTransaction {
   id: string;
@@ -49,12 +50,11 @@ export const AdminTransactions: React.FC = () => {
       </div>
 
       <div className="card" style={{ padding: '24px', marginBottom: '24px' }}>
-        <input 
+        <InputField 
           type="text" 
           placeholder="Search by User Name or Transaction ID..." 
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="input-field"
           style={{ width: '100%', maxWidth: '400px' }}
         />
       </div>

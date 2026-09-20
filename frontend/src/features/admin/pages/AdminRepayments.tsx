@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminApi, AdminRepaymentResponse } from '../../../services/adminApi';
 import { formatCurrency } from '../../../utils/formatters';
 import { Search, CheckCircle, XCircle, AlertCircle, Eye, ExternalLink } from 'lucide-react';
+import { InputField } from '../../../components/ui/InputField';
 
 export const AdminRepayments: React.FC = () => {
   const queryClient = useQueryClient();
@@ -57,9 +58,8 @@ export const AdminRepayments: React.FC = () => {
       <div className="card" style={{ marginBottom: '1.5rem', padding: '1rem', display: 'flex', gap: '1rem' }}>
         <div style={{ flex: 1, position: 'relative' }}>
           <Search size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }} />
-          <input
+          <InputField
             type="text"
-            className="form-control"
             placeholder="Search by user name, email or reference ID..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -156,9 +156,8 @@ export const AdminRepayments: React.FC = () => {
 
             <div style={{ marginBottom: '1.5rem' }}>
               <label>Rejection Reason (only if rejecting)</label>
-              <input 
+              <InputField 
                 type="text" 
-                className="form-control" 
                 placeholder="E.g. Invalid UTR, Amount mismatch" 
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}

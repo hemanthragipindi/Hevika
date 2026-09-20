@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useMyKyc, useSubmitDocument, useSubmitKycPackage, useRemoveDocument } from '../hooks/useKyc';
 import { documentsService } from '../../documents/services';
 import { Document } from '../../documents/types';
-import { userApi, UserProfileUpdate } from '../../../services/userApi';
+import { userApi, UserProfileUpdate, UserAddress } from '../../../services/userApi';
 import { useAuthStore } from '../../../store/authStore';
 import { DocumentUploadCard } from '../components/DocumentUploadCard';
 import { DocumentPreviewModal } from '../components/DocumentPreviewModal';
@@ -12,6 +12,7 @@ import { InputField } from '../../../components/ui/InputField';
 import { DatePicker } from '../../../components/ui/DatePicker';
 import '../../documents/styles/documents.css';
 import { Badge, CheckCircle, Contact, FileCheck } from 'lucide-react';
+import { Select } from '../../../components/ui/Select';
 
 const KYC_IDENTITY_DOCS = [
   { id: 'PAN', title: 'PAN Card', icon: Badge, required: true },
@@ -33,7 +34,39 @@ export const KycDocumentsPage: React.FC = () => {
     dob: '',
     gender: 'MALE',
   });
+  
+  const [addressDetails, setAddressDetails] = useState<UserAddress>({
+    address_type: 'CURRENT',
+    address_line1: '',
+    address_line2: '',
+    city: '',
+    state: '',
+    postal_code: '',
+    country: 'IN'
+  });
   const [isSavingProfile, setIsSavingProfile] = useState(false);
+
+  useEffect(() => {
+    const fetchUserData = async () => {
+      try {
+        const profile = await userApi.getProfile();
+        setPersonalDetails({
+          first_name: profile.first_name || '',
+          last_name: profile.last_name || '',
+          dob: profile.dob || '',
+          gender: profile.gender || 'MALE',
+        });
+        const addresses = await userApi.getAddresses();
+        if (addresses && addresses.length > 0) {
+          setAddressDetails(addresses[0]);
+        }
+      } catch (e) {
+        // Ignore if not found
+      }
+    };
+    fetchUserData();
+  }, []);
+
 
   const { data: kycRecords, isLoading: isLoadingKyc, refetch: refetchKyc } = useMyKyc();
   const submitDocMutation = useSubmitDocument();
@@ -91,9 +124,14 @@ export const KycDocumentsPage: React.FC = () => {
     setIsSavingProfile(true);
     try {
       await userApi.updateProfile(personalDetails);
+      if (addressDetails.id) {
+        await userApi.updateAddress(addressDetails.id, addressDetails);
+      } else {
+        await userApi.addAddress(addressDetails);
+      }
       setCurrentStep(2);
     } catch (err: any) {
-      alert(err?.message || 'Failed to update profile');
+      alert(err?.message || 'Failed to update profile or address');
     } finally {
       setIsSavingProfile(false);
     }
@@ -261,34 +299,58 @@ export const KycDocumentsPage: React.FC = () => {
                 value={personalDetails.dob || ''}
                 onChange={date => setPersonalDetails({...personalDetails, dob: date})}
               />
-              <div className="form-group" style={{ margin: 0 }}>
-                <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>Gender</label>
-                <div style={{ position: 'relative' }}>
-                  <select 
-                    value={personalDetails.gender} 
-                    onChange={e => setPersonalDetails({...personalDetails, gender: e.target.value})} 
-                    style={{ 
-                      width: '100%',
-                      padding: '0.75rem 1rem',
-                      background: 'var(--bg-secondary)',
-                      border: 'none',
-                      borderRadius: 'var(--radius-md)',
-                      color: 'var(--text-primary)',
-                      outline: 'none',
-                      transition: 'box-shadow var(--transition-fast)',
-                      boxShadow: 'var(--shadow-inset)',
-                      appearance: 'none'
-                    }}
-                  >
-                    <option value="MALE">Male</option>
-                    <option value="FEMALE">Female</option>
-                    <option value="OTHER">Other</option>
-                  </select>
-                  <div style={{ position: 'absolute', right: '1rem', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: 'var(--text-secondary)' }}>
-                    ▼
-                  </div>
-                </div>
-              </div>
+              <Select
+                label="Gender"
+                value={personalDetails.gender}
+                onChange={e => setPersonalDetails({...personalDetails, gender: e.target.value})}
+                options={[
+                  { label: 'Male', value: 'MALE' },
+                  { label: 'Female', value: 'FEMALE' },
+                  { label: 'Other', value: 'OTHER' }
+                ]}
+                style={{ margin: 0 }}
+              />
+            </div>
+
+            <h3 style={{ fontSize: '1.25rem', margin: '1rem 0 0' }}>Address Details</h3>
+            <div className="grid-responsive" style={{ gridTemplateColumns: '1fr', gap: '1.5rem', marginBottom: '0.5rem' }}>
+              <InputField 
+                label="Address Line 1"
+                type="text"
+                required
+                value={addressDetails.address_line1}
+                onChange={e => setAddressDetails({...addressDetails, address_line1: e.target.value})}
+              />
+              <InputField 
+                label="Address Line 2 (Optional)"
+                type="text"
+                value={addressDetails.address_line2 || ''}
+                onChange={e => setAddressDetails({...addressDetails, address_line2: e.target.value})}
+              />
+            </div>
+            
+            <div className="grid-responsive" style={{ gridTemplateColumns: '1fr 1fr 1fr', gap: '1.5rem' }}>
+              <InputField 
+                label="City"
+                type="text"
+                required
+                value={addressDetails.city}
+                onChange={e => setAddressDetails({...addressDetails, city: e.target.value})}
+              />
+              <InputField 
+                label="State"
+                type="text"
+                required
+                value={addressDetails.state}
+                onChange={e => setAddressDetails({...addressDetails, state: e.target.value})}
+              />
+              <InputField 
+                label="PIN Code"
+                type="text"
+                required
+                value={addressDetails.postal_code}
+                onChange={e => setAddressDetails({...addressDetails, postal_code: e.target.value})}
+              />
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1rem' }}>

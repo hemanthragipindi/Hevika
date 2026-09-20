@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminApi } from '../../../services/adminApi';
 import { Save, AlertCircle, CheckCircle } from 'lucide-react';
+import { InputField } from '../../../components/ui/InputField';
 
 export const AdminRepaymentSettings: React.FC = () => {
   const queryClient = useQueryClient();
@@ -80,8 +81,7 @@ export const AdminRepaymentSettings: React.FC = () => {
 
           <div className="form-group" style={{ marginBottom: '1.5rem' }}>
             <label>Bank Account Details (Formatted)</label>
-            <textarea
-              className="form-control"
+            <textarea className="form-control"
               style={{ minHeight: '120px', fontFamily: 'inherit' }}
               placeholder="e.g.&#10;Bank Name: State Bank of India&#10;Account Name: Hevika Finance&#10;Account No: 1234567890&#10;IFSC: SBIN0001234"
               value={bankDetails}
@@ -94,9 +94,8 @@ export const AdminRepaymentSettings: React.FC = () => {
 
           <div className="form-group" style={{ marginBottom: '1.5rem' }}>
             <label>UPI ID</label>
-            <input
+            <InputField
               type="text"
-              className="form-control"
               placeholder="e.g. hevika@sbi"
               value={upiId}
               onChange={(e) => setUpiId(e.target.value)}
@@ -105,9 +104,8 @@ export const AdminRepaymentSettings: React.FC = () => {
 
           <div className="form-group" style={{ marginBottom: '2rem' }}>
             <label>Update UPI QR Code (Optional)</label>
-            <input
+            <InputField
               type="file"
-              className="form-control"
               accept="image/*"
               onChange={(e) => setQrFile(e.target.files ? e.target.files[0] : null)}
             />

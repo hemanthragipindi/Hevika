@@ -89,7 +89,7 @@ class VerifyEmailOTPRequest(BaseModel):
 async def send_email_otp(req: SendEmailOTPRequest, auth_service: AuthService = Depends(get_auth_service)):
     """Send a 6-digit OTP to the provided email for registration verification."""
     otp = await auth_service.send_email_otp(req.email)
-    return {"message": "OTP sent to email", "otp": otp}  # otp returned for dev/testing
+    return {"message": "OTP sent to email"}
 
 @router.post("/verify-email-otp", status_code=status.HTTP_200_OK, dependencies=[Depends(RateLimiter(5, 60))])
 async def verify_email_otp(req: VerifyEmailOTPRequest, auth_service: AuthService = Depends(get_auth_service)):

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../../../services/api';
 import { WithdrawalAmountOption, CreditTerm } from '@hevika/shared';
 import '../../../styles/components.css';
+import { InputField } from '../../../components/ui/InputField';
 
 export const AdminCreditSettings: React.FC = () => {
   const [amounts, setAmounts] = useState<WithdrawalAmountOption[]>([]);
@@ -92,10 +93,9 @@ export const AdminCreditSettings: React.FC = () => {
         </p>
         
         <form onSubmit={handleAddAmount} style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
-          <input 
+          <InputField 
             type="number" 
             placeholder="Amount (e.g. 5000)" 
-            className="input-field"
             value={newAmount}
             onChange={(e) => setNewAmount(e.target.value)}
             required
@@ -141,19 +141,17 @@ export const AdminCreditSettings: React.FC = () => {
         </p>
 
         <form onSubmit={handleAddTerm} style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
-          <input 
+          <InputField 
             type="number" 
             placeholder="Tenure (Months)" 
-            className="input-field"
             value={newTenure}
             onChange={(e) => setNewTenure(e.target.value)}
             required
           />
-          <input 
+          <InputField 
             type="number" 
             step="0.1"
             placeholder="Interest Rate (%)" 
-            className="input-field"
             value={newInterest}
             onChange={(e) => setNewInterest(e.target.value)}
             required

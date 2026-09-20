@@ -5,6 +5,7 @@ import { adminApi } from '../../../services/adminApi';
 import { api } from '../../../services/api';
 import { CreditTerm } from '@hevika/shared';
 import { useQuery } from '@tanstack/react-query';
+import { InputField } from '../../../components/ui/InputField';
 
 const AdminUserRepayments: React.FC<{ userId: string }> = ({ userId }) => {
   const { data: repayments, isLoading } = useQuery({
@@ -228,11 +229,10 @@ export const AdminKycDetail: React.FC = () => {
               <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>
                 Maximum Credit Limit (₹)
               </label>
-              <input 
+              <InputField 
                 type="number" 
                 value={creditLimit}
                 onChange={(e) => setCreditLimit(Number(e.target.value))}
-                className="input-field" 
                 style={{ fontSize: '1.25rem', padding: '0.75rem', maxWidth: '300px' }}
                 placeholder="e.g. 50000"
               />
@@ -249,7 +249,7 @@ export const AdminKycDetail: React.FC = () => {
               <div className="stack-v" style={{ gap: '0.5rem' }}>
                 {availableTerms.map(term => (
                   <label key={term.id} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
-                    <input 
+                    <InputField 
                       type="checkbox" 
                       checked={selectedTermIds.has(term.id)}
                       onChange={(e) => {

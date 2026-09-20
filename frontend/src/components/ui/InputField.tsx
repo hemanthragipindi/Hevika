@@ -1,7 +1,7 @@
 import React, { InputHTMLAttributes, forwardRef } from 'react';
 
 interface InputFieldProps extends InputHTMLAttributes<HTMLInputElement> {
-  label: string;
+  label?: string;
   error?: string;
   icon?: React.ReactNode;
 }
@@ -9,10 +9,12 @@ interface InputFieldProps extends InputHTMLAttributes<HTMLInputElement> {
 export const InputField = forwardRef<HTMLInputElement, InputFieldProps>(
   ({ label, error, icon, className = '', style, ...props }, ref) => {
     return (
-      <div className={`form-group ${className}`} style={{ marginBottom: '1rem', ...style }}>
-        <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>
-          {label}
-        </label>
+      <div className={`form-group ${className}`} style={{ marginBottom: label ? '1rem' : '0', ...style }}>
+        {label && (
+          <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>
+            {label}
+          </label>
+        )}
         <div style={{ position: 'relative' }}>
           <input
             ref={ref}
